@@ -2,6 +2,8 @@
 
 **English** · [Deutsch](README.de.md)
 
+![Infravo dashboard](.github/screenshot.png)
+
 IT operations application for IT departments, built with Laravel 13 and Filament 5, with an English and German interface. There are two panels: `/infravo` for IT and `/support` as a portal for employees.
 
 **Language:** the interface is available in English (default) and German. Administrators set the default language under **Settings → General → Language**, and every user can choose their own language in their profile. E-mails are sent in the recipient's language; the e-mail template texts can be adjusted per language. For new installations, `APP_LOCALE` in `.env` sets the default language until it is changed in the settings.

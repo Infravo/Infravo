@@ -2,6 +2,8 @@
 
 [English](README.md) · **Deutsch**
 
+![Infravo-Dashboard](.github/screenshot.png)
+
 IT-Operations-Anwendung für die IT-Abteilung mit Laravel 13 und Filament 5, Oberfläche auf Englisch und Deutsch. Es gibt zwei Panels: `/infravo` für die IT und `/support` als Portal für Mitarbeitende.
 
 **Sprache:** Die Oberfläche gibt es auf Englisch (Standard) und Deutsch. Administratoren legen die Standardsprache unter **Einstellungen → Allgemein → Sprache** fest, jeder Benutzer kann in seinem Profil eine eigene Sprache wählen. E-Mails gehen in der Sprache des Empfängers hinaus; die Texte der E-Mail-Vorlagen lassen sich je Sprache anpassen. Für neue Installationen bestimmt `APP_LOCALE` in der `.env` die Standardsprache, bis sie in den Einstellungen geändert wird.
