@@ -1,0 +1,99 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    tests:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v4
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.5'
+                  extensions: bcmath, exif, gd, intl, ldap, pdo_sqlite, sodium, zip
+                  coverage: none
+                  ini-values: memory_limit=2G
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 26
+                  cache: npm
+            - run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+            - run: npm ci && npm run build
+            - run: composer run-script post-autoload-dump
+            - run: cp .env.example .env && php artisan key:generate --no-interaction
+            - run: vendor/bin/pint --test
+            - run: vendor/bin/phpunit
+
+    secrets:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+            - name: Scan for secrets (full history)
+              run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --redact --no-banner -v
+
+    scripts:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+            - name: Check shell scripts
+              run: |
+                  sudo apt-get update && sudo apt-get install -y shellcheck
+                  shellcheck -x -S warning cli/infravo install.sh docker/entrypoint.sh .github/scripts/*.sh
+            - name: Check release metadata (dry run with the next patch version)
+              run: |
+                  latest="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo v0.0.0)"
+                  next="$(echo "${latest#v}" | awk -F. '{printf "%d.%d.%d", $1, $2, $3 + 1}')"
+                  .github/scripts/check-release.sh "$next" "$latest"
+
+    image:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v4
+            - uses: docker/setup-buildx-action@v3
+            - name: Build application image (not published)
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  file: docker/Dockerfile
+                  target: app
+                  push: false
+                  load: true
+                  tags: infravo:ci
+                  cache-from: type=gha
+                  cache-to: type=gha,mode=max
+            - name: Build web image (not published)
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  file: docker/Dockerfile
+                  target: web
+                  push: false
+                  tags: infravo-web:ci
+                  cache-from: type=gha
+            - name: Build updater image (not published)
+              uses: docker/build-push-action@v6
+              with:
+                  context: .
+                  file: docker/Dockerfile
+                  target: updater
+                  push: false
+                  tags: infravo-updater:ci
+                  cache-from: type=gha
+            - name: Check image
+              run: |
+                  docker run --rm --entrypoint php infravo:ci -m | grep -E '^(ldap|redis|gd|intl|pdo_mysql|zip)$' | sort | tr '\n' ' '
+                  docker run --rm --entrypoint php infravo:ci artisan --version

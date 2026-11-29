@@ -1,0 +1,13 @@
+title = "Infravo"
+
+[extend]
+useDefault = true
+
+# Testdaten, Fabriken und die Vorlage .env.example enthalten nur Platzhalter, keine echten Zugangsdaten.
+[allowlist]
+description = "Platzhalter und Testdaten"
+paths = [
+    '''^tests/''',
+    '''^database/factories/''',
+    '''^\.env\.example$''',
+]

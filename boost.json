@@ -1,0 +1,10 @@
+{
+    "agents": [
+        "codex",
+        "claude_code"
+    ],
+    "guidelines": true,
+    "packages": [
+        "romansulzhyk/filament-import"
+    ]
+}

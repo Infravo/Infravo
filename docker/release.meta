@@ -1,0 +1,7 @@
+# Values for the release manifest (release.json). Check and adjust before each release.
+# Oldest version that can update directly (otherwise an intermediate version must be installed first).
+min_upgrade_from=0.0.0
+# Oldest CLI version that can install this release (a newer CLI is downloaded automatically during the update).
+requires_cli=0.0.0
+# Flags changes that need attention (e.g. removed features, changed defaults).
+breaking=false

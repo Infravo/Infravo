@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Infravo</title>
+  <rect width="512" height="512" rx="113" fill="#10192B"/>
+  <g transform="translate(88.6 88.6) scale(5.23)">
+    <circle cx="16" cy="13" r="6" fill="#FF6B2C"/>
+    <rect x="11" y="24" width="10" height="30" rx="4" fill="#F4F5F7"/>
+    <polyline points="29,26 40,51 52,26" fill="none" stroke="#F4F5F7" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

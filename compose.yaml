@@ -1,0 +1,179 @@
+name: infravo
+
+x-runtime: &runtime
+    image: infravo-sail:8.5
+    pull_policy: never
+    environment:
+        WWWUSER: '${WWWUSER:-1000}'
+        LARAVEL_SAIL: 1
+        XDEBUG_MODE: '${SAIL_XDEBUG_MODE:-off}'
+    volumes:
+        - .:/var/www/html
+    networks:
+        - sail
+        - ocr
+    restart: unless-stopped
+    depends_on:
+        mysql:
+            condition: service_healthy
+        redis:
+            condition: service_healthy
+
+services:
+    ollama:
+        image: ollama/ollama:0.40.18@sha256:1cabd20e1762a7a8444bf4a7110b346d923cd77ab6c97c984434140638c913ec
+        environment:
+            OLLAMA_HOST: '0.0.0.0:11434'
+            OLLAMA_MODELS: /models
+            OLLAMA_NO_CLOUD: '1'
+            OLLAMA_NUM_PARALLEL: '1'
+            OLLAMA_MAX_LOADED_MODELS: '1'
+        volumes:
+            - invoice-models:/models:ro
+        networks:
+            - ocr
+        read_only: true
+        tmpfs:
+            - /tmp:size=256m,mode=1777
+            - /root/.ollama:size=16m,mode=0700
+        mem_limit: 6g
+        cpus: 4
+        pids_limit: 256
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+        restart: unless-stopped
+        healthcheck:
+            test: ['CMD', 'ollama', 'list']
+            interval: 15s
+            timeout: 5s
+            retries: 5
+            start_period: 15s
+
+    ollama-setup:
+        image: ollama/ollama:0.40.18@sha256:1cabd20e1762a7a8444bf4a7110b346d923cd77ab6c97c984434140638c913ec
+        profiles: [setup]
+        environment:
+            OLLAMA_HOST: '127.0.0.1:11434'
+            OLLAMA_MODELS: /models
+            OLLAMA_NO_CLOUD: '1'
+            INVOICE_LLM_MODEL: '${INVOICE_LLM_MODEL:-qwen3:4b}'
+        volumes:
+            - invoice-models:/models
+        networks:
+            - sail
+        entrypoint: ['/bin/sh', '-ec']
+        command:
+            - |
+                ollama serve >/tmp/ollama-setup.log 2>&1 &
+                server_pid=$$!
+                trap 'kill $$server_pid' EXIT
+                attempts=0
+                until ollama list >/dev/null 2>&1; do
+                    attempts=$$((attempts + 1))
+                    if [ "$$attempts" -ge 30 ]; then cat /tmp/ollama-setup.log; exit 1; fi
+                    sleep 1
+                done
+                ollama pull "$$INVOICE_LLM_MODEL"
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+
+    ocr:
+        build:
+            context: .
+            dockerfile: Dockerfile.ocr
+        environment:
+            INVOICE_OCR_TOKEN: '${INVOICE_OCR_TOKEN:-}'
+        networks:
+            - ocr
+        read_only: true
+        tmpfs:
+            - /tmp:size=256m,mode=1777
+        mem_limit: 768m
+        cpus: 2
+        pids_limit: 64
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+        restart: unless-stopped
+        healthcheck:
+            test: ['CMD', 'python', '-c', 'import urllib.request; urllib.request.urlopen("http://localhost:8080/health", timeout=2)']
+            interval: 15s
+            timeout: 5s
+            retries: 5
+
+    laravel.test:
+        <<: *runtime
+        build:
+            context: ./vendor/laravel/sail/runtimes/8.5
+            args:
+                WWWGROUP: '${WWWGROUP:-1000}'
+        ports:
+            - '${APP_BIND_HOST:-127.0.0.1}:${APP_PORT:-8000}:80'
+            - '${APP_BIND_HOST:-127.0.0.1}:${VITE_PORT:-5173}:5173'
+        healthcheck:
+            test: ['CMD', 'curl', '--fail', '--silent', 'http://localhost/up']
+            interval: 10s
+            timeout: 5s
+            retries: 6
+            start_period: 30s
+
+    queue:
+        <<: *runtime
+        command: ['php', 'artisan', 'queue:work', 'redis', '--sleep=3', '--tries=3', '--timeout=300', '--max-time=3600']
+        stop_grace_period: 330s
+
+    scheduler:
+        <<: *runtime
+        command: ['php', 'artisan', 'schedule:work']
+
+    mysql:
+        image: mysql:9.7
+        environment:
+            MYSQL_ROOT_PASSWORD: '${MYSQL_ROOT_PASSWORD:?Run php artisan infravo:configure-local first}'
+            MYSQL_DATABASE: '${DB_DATABASE:-infravo}'
+            MYSQL_USER: '${DB_USERNAME:-infravo}'
+            MYSQL_PASSWORD: '${DB_PASSWORD:?Run php artisan infravo:configure-local first}'
+        volumes:
+            - sail-mysql:/var/lib/mysql
+            - ./vendor/laravel/sail/database/mysql/create-testing-database.sh:/docker-entrypoint-initdb.d/10-create-testing-database.sh:ro
+        networks:
+            - sail
+        restart: unless-stopped
+        healthcheck:
+            test: ['CMD-SHELL', 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysqladmin ping --host=127.0.0.1 --user=root --silent']
+            interval: 5s
+            timeout: 5s
+            retries: 20
+            start_period: 30s
+
+    redis:
+        image: redis:8.12-alpine
+        environment:
+            REDIS_PASSWORD: '${REDIS_PASSWORD:?Run php artisan infravo:configure-local first}'
+        command: ['sh', '-c', 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
+        volumes:
+            - sail-redis:/data
+        networks:
+            - sail
+        restart: unless-stopped
+        healthcheck:
+            test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+networks:
+    sail:
+        driver: bridge
+    ocr:
+        internal: true
+
+volumes:
+    invoice-models:
+    sail-mysql:
+    sail-redis:

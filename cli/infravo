@@ -1,0 +1,1921 @@
+#!/usr/bin/env bash
+# infravo – installs and operates Infravo (Docker Compose).
+# Usage: infravo help
+set -euo pipefail
+
+CLI_VERSION="__CLI_VERSION__"
+# Version of the Compose/.env template this CLI knows (see env_upgrade).
+CLI_TEMPLATE=3
+INFRAVO_HOME="${INFRAVO_HOME:-/opt/infravo}"
+SELF_PATH="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+RELEASE_BASE="${INFRAVO_RELEASE_BASE:-https://github.com/infravo/infravo/releases}"
+MIN_DOCKER_MAJOR=24
+
+if [ -t 1 ]; then
+    C_RED=$'\033[31m'; C_GREEN=$'\033[32m'; C_YELLOW=$'\033[33m'; C_BLUE=$'\033[34m'; C_BOLD=$'\033[1m'; C_OFF=$'\033[0m'
+else
+    C_RED=''; C_GREEN=''; C_YELLOW=''; C_BLUE=''; C_BOLD=''; C_OFF=''
+fi
+
+info() { printf '%s==>%s %s\n' "$C_BLUE" "$C_OFF" "$*"; }
+ok() { printf '%s ok%s %s\n' "$C_GREEN" "$C_OFF" "$*"; }
+warn() { printf '%s !!%s %s\n' "$C_YELLOW" "$C_OFF" "$*" >&2; }
+err() { printf '%s xx%s %s\n' "$C_RED" "$C_OFF" "$*" >&2; }
+die() { err "$*"; exit 1; }
+
+has() { command -v "$1" >/dev/null 2>&1; }
+
+# Reads input from the terminal, even when the script was started through a pipe.
+ask() {
+    local prompt="$1" default="${2:-}" answer=''
+    if [ -r /dev/tty ] && [ -w /dev/tty ]; then
+        printf '%s%s%s%s: ' "$C_BOLD" "$prompt" "$C_OFF" "${default:+ [$default]}" >/dev/tty
+        IFS= read -r answer </dev/tty || true
+    fi
+    printf '%s' "${answer:-$default}"
+}
+
+have_tty() { [ -r /dev/tty ] && [ -w /dev/tty ]; }
+
+rand_hex() {
+    if has openssl; then openssl rand -hex "$1"; else head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; fi
+}
+
+rand_key() {
+    if has openssl; then printf 'base64:%s' "$(openssl rand -base64 32)"; else printf 'base64:%s' "$(head -c 32 /dev/urandom | base64)"; fi
+}
+
+env_file() { printf '%s/.env' "$INFRAVO_HOME"; }
+
+env_get() {
+    [ -f "$(env_file)" ] || return 0
+    awk -F= -v key="$1" '$1 == key { sub(/^[^=]*=/, ""); gsub(/^"|"$/, ""); print; exit }' "$(env_file)"
+}
+
+env_set() {
+    local key="$1" value="$2" file tmp
+    file="$(env_file)"; tmp="$(mktemp "$INFRAVO_HOME/.env.XXXXXX")"
+    if grep -q "^${key}=" "$file" 2>/dev/null; then
+        awk -v key="$key" -v value="$value" 'BEGIN { FS = OFS = "=" } $1 == key { print key "=" value; next } { print }' "$file" >"$tmp"
+    else
+        cat "$file" >"$tmp" 2>/dev/null || true
+        printf '%s=%s\n' "$key" "$value" >>"$tmp"
+    fi
+    chmod 600 "$tmp"; mv "$tmp" "$file"
+}
+
+run_dir() { printf '%s/run' "$INFRAVO_HOME"; }
+
+# Folders shared with the updater: status/ (only the updater writes, the application reads) and requests/ (the application drops jobs there).
+ensure_run_dirs() {
+    mkdir -p "$(run_dir)/status" "$(run_dir)/requests" 2>/dev/null || return 0
+    chmod 755 "$(run_dir)" "$(run_dir)/status" 2>/dev/null || true
+    chmod 1777 "$(run_dir)/requests" 2>/dev/null || true
+}
+
+compose() {
+    ensure_run_dirs
+    local files=(-f "$INFRAVO_HOME/compose.yaml")
+    [ -f "$INFRAVO_HOME/compose.override.yaml" ] && files+=(-f "$INFRAVO_HOME/compose.override.yaml")
+    [ -f "$INFRAVO_HOME/compose.custom.yaml" ] && files+=(-f "$INFRAVO_HOME/compose.custom.yaml")
+    COMPOSE_PROGRESS=quiet docker compose --project-directory "$INFRAVO_HOME" "${files[@]}" --env-file "$(env_file)" "$@"
+}
+
+require_installed() {
+    [ -f "$INFRAVO_HOME/compose.yaml" ] && [ -f "$(env_file)" ] || die "Infravo is not installed in $INFRAVO_HOME. Set it up with 'infravo install' or set INFRAVO_HOME."
+}
+
+sha256_of() {
+    if has sha256sum; then sha256sum "$1" | awk '{print $1}'; else shasum -a 256 "$1" | awk '{print $1}'; fi
+}
+
+fetch() {
+    # fetch URL ZIEL
+    if has curl; then curl -fsSL --retry 3 --connect-timeout 10 -o "$2" "$1"; else wget -q -O "$2" "$1"; fi
+}
+
+release_url() {
+    # release_url VERSION FILE
+    if [ "$1" = latest ]; then printf '%s/latest/download/%s' "$RELEASE_BASE" "$2"; else printf '%s/download/v%s/%s' "$RELEASE_BASE" "${1#v}" "$2"; fi
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Requirements
+# ---------------------------------------------------------------------------------------------------------------------
+
+preflight() {
+    local failed=0
+    has docker || { err "Docker is not installed (https://docs.docker.com/engine/install/)."; return 1; }
+    docker info >/dev/null 2>&1 || { err "Docker is not running or this user may not use it (group 'docker' or sudo)."; return 1; }
+    local major; major="$(docker version --format '{{.Server.Version}}' 2>/dev/null | cut -d. -f1)"
+    if [ -n "$major" ] && [ "$major" -lt "$MIN_DOCKER_MAJOR" ] 2>/dev/null; then err "Docker $MIN_DOCKER_MAJOR or newer is required (found: $major)."; failed=1; fi
+    docker compose version >/dev/null 2>&1 || { err "'docker compose' (version 2) is missing."; failed=1; }
+    has openssl || warn "openssl is missing; keys are generated from /dev/urandom instead."
+    local mem_kb; mem_kb="$(awk '/MemTotal/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)"
+    if [ "${mem_kb:-0}" -gt 0 ] && [ "$mem_kb" -lt 3500000 ]; then warn "Less than 4 GB of memory; Infravo runs, but only just, and without the local AI."; fi
+    local free_kb; free_kb="$(df -Pk "$(dirname "$INFRAVO_HOME")" 2>/dev/null | awk 'NR==2 {print $4}')"
+    if [ -n "${free_kb:-}" ] && [ "$free_kb" -lt 10000000 ]; then warn "Less than 10 GB of free disk space in $(dirname "$INFRAVO_HOME")."; fi
+    return "$failed"
+}
+
+port_in_use() {
+    # port_in_use PORT
+    if has ss; then ss -ltn "sport = :$1" 2>/dev/null | grep -q LISTEN; elif has lsof; then lsof -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; else return 1; fi
+}
+
+wait_healthy() {
+    # wait_healthy SERVICE SECONDS
+    local service="$1" timeout="${2:-180}" waited=0 id status
+    while [ "$waited" -lt "$timeout" ]; do
+        id="$(compose ps -q "$service" 2>/dev/null | head -n1)"
+        if [ -n "$id" ]; then
+            status="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$id" 2>/dev/null || true)"
+            case "$status" in healthy | running) return 0 ;; unhealthy | exited | dead) ;; esac
+        fi
+        sleep 3; waited=$((waited + 3))
+    done
+    return 1
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------------------------------------------------
+
+cmd_install() {
+    local domain='' proxy='' tls='' cert='' key='' acme_url='' acme_root='' http_port='' https_port='' bind='' public_url=''
+    local version='latest' with_llm=0 skip_admin=0 assume_yes=0 bundle=''
+    WITH_UPDATER=1; CHANNEL=''
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --no-updater) WITH_UPDATER=0; shift ;;
+            --channel) CHANNEL="$2"; shift 2 ;;
+            --bundle) bundle="$2"; shift 2 ;;
+            --domain) domain="$2"; shift 2 ;;
+            --proxy) proxy="$2"; shift 2 ;;
+            --tls) tls="$2"; shift 2 ;;
+            --cert) cert="$2"; shift 2 ;;
+            --key) key="$2"; shift 2 ;;
+            --acme-url) acme_url="$2"; shift 2 ;;
+            --acme-root) acme_root="$2"; shift 2 ;;
+            --http-port) http_port="$2"; shift 2 ;;
+            --https-port) https_port="$2"; shift 2 ;;
+            --bind) bind="$2"; shift 2 ;;
+            --public-url) public_url="$2"; shift 2 ;;
+            --version) version="$2"; shift 2 ;;
+            --with-llm) with_llm=1; shift ;;
+            --no-admin) skip_admin=1; shift ;;
+            -y | --yes) assume_yes=1; shift ;;
+            *) die "Unknown option: $1 (see 'infravo help')" ;;
+        esac
+    done
+    [ -f "$(env_file)" ] && die "Infravo is already installed in $INFRAVO_HOME. For maintenance see 'infravo help'."
+
+    info "Checking requirements"
+    preflight || die "Please meet the requirements above and start again."
+    ok "Docker and Compose are available"
+
+    if [ -z "$domain" ]; then
+        [ "$assume_yes" = 1 ] && die "--yes requires --domain."
+        domain="$(ask 'Domain or IP address Infravo should be reachable at (e.g. infravo.example.internal)' "$(hostname -f 2>/dev/null || hostname)")"
+    fi
+    [ -n "$domain" ] || die "A domain or IP address is required."
+    case "$domain" in *://* | */* | *' '*) die "Please enter the host name only, without protocol and path." ;; esac
+
+    # --- Reverse proxy: bundled Caddy or your own -----------------------------------------------------------------------
+    if [ -z "$proxy" ]; then
+        if [ -n "$cert" ] || [ -n "$acme_url" ]; then proxy=caddy
+        elif [ "$assume_yes" = 1 ]; then die "--yes requires --proxy caddy or --proxy external."
+        elif have_tty; then
+            printf '\n  1) Install a Caddy server as well (handles HTTPS, e.g. with a certificate from your own CA)\n  2) Use your own reverse proxy (Infravo serves plain HTTP, you terminate TLS)\n\n' >/dev/tty
+            case "$(ask 'How should Infravo be reached' 1)" in 1) proxy=caddy ;; 2) proxy=external ;; *) die "Invalid choice." ;; esac
+        else die "Without a terminal, --proxy caddy or --proxy external is required."; fi
+    fi
+    case "$proxy" in caddy | external) ;; *) die "--proxy must be caddy or external." ;; esac
+
+    local app_url scheme=https
+    if [ "$proxy" = caddy ]; then
+        [ -n "$tls" ] || { [ -n "$cert" ] && tls=files; } || { [ -n "$acme_url" ] && tls=acme-custom; } || true
+        if [ -z "$tls" ]; then
+            [ "$assume_yes" = 1 ] && die "--yes with --proxy caddy requires --tls (files, internal, acme, acme-custom) or --cert."
+            have_tty || die "Without a terminal, --tls is required."
+            printf '\n  1) Certificate and key from your own CA (PEM files)\n  2) Caddy'\''s internal CA (self-generated certificate, browsers warn at first)\n  3) Let'\''s Encrypt (publicly reachable server)\n  4) Your own ACME server (e.g. step-ca)\n\n' >/dev/tty
+            case "$(ask 'Where should the certificate come from' 1)" in 1) tls=files ;; 2) tls=internal ;; 3) tls=acme ;; 4) tls=acme-custom ;; *) die "Invalid choice." ;; esac
+        fi
+        case "$tls" in files | internal | acme | acme-custom) ;; *) die "--tls must be files, internal, acme or acme-custom." ;; esac
+        if [ "$tls" = files ]; then
+            [ -n "$cert" ] || { [ "$assume_yes" = 1 ] && die "--cert and --key are required."; cert="$(ask 'Path to the certificate file (PEM, including intermediate certificates)')"; }
+            [ -n "$key" ] || key="$(ask 'Path to the private key (PEM)')"
+            validate_cert "$cert" "$key" "$domain" || die "The certificate was not accepted."
+        fi
+        if [ "$tls" = acme-custom ]; then
+            [ -n "$acme_url" ] || acme_url="$(ask 'URL of the ACME directory (e.g. https://ca.example.internal/acme/acme/directory)')"
+            [ -n "$acme_url" ] || die "The ACME URL is required."
+            [ -z "$acme_root" ] || [ -r "$acme_root" ] || die "The root certificate $acme_root is not readable."
+        fi
+        if [ "$tls" = acme ] && { printf '%s' "$domain" | grep -Eq '^[0-9.:]+$' || [ "$domain" = localhost ]; }; then
+            die "Let's Encrypt does not issue certificates for IP addresses or 'localhost'. Please choose --tls files, internal or acme-custom."
+        fi
+        http_port="${http_port:-80}"; https_port="${https_port:-443}"; bind="${bind:-0.0.0.0}"
+        for port in "$http_port" "$https_port"; do port_in_use "$port" && die "Port $port is already in use. Choose another port with --http-port/--https-port."; done
+        app_url="https://${domain}"; [ "$https_port" = 443 ] || app_url="${app_url}:${https_port}"
+    else
+        http_port="${http_port:-8080}"; bind="${bind:-127.0.0.1}"
+        port_in_use "$http_port" && die "Port $http_port is already in use. Choose another port with --http-port."
+        app_url="${public_url:-https://${domain}}"
+        case "$app_url" in http://*) scheme=http ;; esac
+    fi
+
+    case "${CHANNEL:-stable}" in stable | beta) ;; *) die "--channel must be stable or beta." ;; esac
+    if [ -n "$bundle" ]; then
+        info "Opening the offline bundle"
+        bundle_open "$bundle"; local bundle_dir="$BUNDLE_DIR"
+        bundle_load "$bundle_dir" || die "The bundle's images could not be loaded."
+        export INFRAVO_SOURCE_DIR="$bundle_dir" INFRAVO_SKIP_PULL=1
+        ok "Bundle loaded (version $(tr -d '[:space:]' <"$bundle_dir/VERSION"))"
+    fi
+    if [ "$version" = latest ]; then
+        version="$(latest_version "${CHANNEL:-stable}")" || die "The current version could not be determined ($RELEASE_BASE)."
+    fi
+    version="${version#v}"
+    info "Installing Infravo $version to $INFRAVO_HOME"
+
+    mkdir -p "$INFRAVO_HOME"
+    chmod 750 "$INFRAVO_HOME"
+    install_compose_file "$version"
+    if [ "$proxy" = caddy ]; then
+        mkdir -p "$INFRAVO_HOME/caddy" "$INFRAVO_HOME/certs"
+        [ "$tls" = files ] && store_cert "$cert" "$key"
+        [ -n "$acme_root" ] && { cp "$acme_root" "$INFRAVO_HOME/certs/acme-root.pem"; chmod 644 "$INFRAVO_HOME/certs/acme-root.pem"; }
+        write_caddyfile "$domain" "$tls" "$acme_url" "$([ -n "$acme_root" ] && echo 1 || echo 0)" "$https_port"
+        ok "Caddy configuration written"
+    fi
+    write_override "$proxy" "$bind" "$http_port" "${https_port:-}"
+    write_env "$app_url" "$proxy" "${tls:-}" "$version" "$with_llm" "$domain" "$scheme"
+    ok "Configuration written ($(env_file), permissions 600)"
+
+    if [ -z "${INFRAVO_SKIP_PULL:-}" ]; then info "Pulling images"; compose pull --quiet || die "The images could not be pulled."; fi
+
+    info "Starting database and cache"
+    compose up -d mysql redis >/dev/null
+    wait_healthy mysql 180 || die "MySQL did not become ready in time. Logs: infravo logs mysql"
+    wait_healthy redis 60 || die "Redis did not become ready in time."
+    ok "Database and cache are running"
+
+    info "Setting up the tamper-proof audit log"
+    local provision
+    provision="$(compose run --rm --no-deps -T app artisan audit:provision | compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" 2>&1')" || die "The audit schema could not be created."
+    if printf '%s' "$provision" | grep -q '^ERROR'; then die "The audit schema could not be created: $(printf '%s' "$provision" | grep '^ERROR' | head -n1)"; fi
+    ok "Audit schema created with its own write-only user"
+
+    info "Setting up the database"
+    compose run --rm --no-deps -T app artisan migrate --force --no-interaction >/dev/null
+    compose run --rm --no-deps -T app artisan db:seed --force --no-interaction >/dev/null
+    ok "Migrations and base data applied"
+
+    if [ "$with_llm" = 1 ]; then
+        info "Pulling the local language model (may take a few minutes)"
+        compose up -d ollama >/dev/null
+        compose exec -T ollama ollama pull "$(env_get INVOICE_LLM_MODEL)" || warn "The model could not be pulled; later: infravo exec ollama ollama pull <model>"
+    fi
+
+    info "Starting Infravo"
+    compose up -d >/dev/null
+    wait_healthy app 240 || { err "The application did not become ready in time. Logs: infravo logs app"; exit 1; }
+    wait_healthy web 120 || { err "The web server did not become ready in time. Logs: infravo logs web"; exit 1; }
+    [ "$proxy" = caddy ] && { wait_healthy caddy 120 || { err "Caddy did not become ready in time. Logs: infravo logs caddy"; exit 1; }; }
+    ok "Infravo is running"
+
+    if [ "$skip_admin" = 0 ] && have_tty; then
+        info "Creating an administrator"
+        compose exec app php artisan infravo:create-admin </dev/tty || warn "No administrator created. Later: infravo admin create"
+    else
+        warn "No administrator yet. Create one with 'infravo admin create'."
+    fi
+
+    printf '\n%sInfravo is set up.%s\n  Address: %s/infravo\n  Status:  infravo status\n  Help:    infravo help\n\n' "$C_GREEN$C_BOLD" "$C_OFF" "$app_url"
+    if [ "$proxy" = external ]; then
+        printf 'Your own reverse proxy: forward %s to http://%s:%s and set the headers Host, X-Forwarded-Proto and X-Forwarded-For.\n' "$domain" "$bind" "$http_port"
+    elif [ "$tls" = internal ]; then
+        printf "Caddy's internal CA: the root certificate is in the volume 'caddy-data' (infravo tls status shows the path). Distribute it to the clients so browsers do not warn.\n"
+    elif [ "$tls" = acme ]; then
+        printf 'The certificate is obtained on the first request. The domain %s must point to this server, and ports 80 and 443 must be reachable from the internet.\n' "$domain"
+    fi
+    return 0
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Certificates and Caddy
+# ---------------------------------------------------------------------------------------------------------------------
+
+# Checks certificate and key (readable, matching pair, expiry, names). Errors abort, notices only warn.
+validate_cert() {
+    local cert="$1" key="$2" domain="$3" strict="${4:-0}"
+    [ -r "$cert" ] || { err "Certificate not readable: $cert"; return 1; }
+    [ -r "$key" ] || { err "Key not readable: $key"; return 1; }
+    has openssl || { warn "openssl is missing; certificate and key are not checked."; return 0; }
+    openssl x509 -in "$cert" -noout >/dev/null 2>&1 || { err "$cert is not a valid PEM certificate."; return 1; }
+    local cert_pub key_pub
+    cert_pub="$(openssl x509 -in "$cert" -noout -pubkey 2>/dev/null | openssl sha256 2>/dev/null)"
+    key_pub="$(openssl pkey -in "$key" -pubout 2>/dev/null | openssl sha256 2>/dev/null)"
+    [ -n "$key_pub" ] || { err "$key is not a readable PEM key (encrypted keys are not supported)."; return 1; }
+    [ "$cert_pub" = "$key_pub" ] || { err "Certificate and key do not match."; return 1; }
+    openssl x509 -in "$cert" -noout -checkend 0 >/dev/null 2>&1 || { err "The certificate has expired."; return 1; }
+    openssl x509 -in "$cert" -noout -checkend 2592000 >/dev/null 2>&1 || warn "The certificate expires in less than 30 days."
+    if [ -n "$domain" ]; then
+        local names; names="$(openssl x509 -in "$cert" -noout -ext subjectAltName 2>/dev/null | tr ',' '\n' | sed 's/^ *//')"
+        local suffix=".${domain#*.}"
+        if ! printf '%s\n' "$names" | grep -Eiq "^(DNS|IP Address):${domain}\$" && ! printf '%s\n' "$names" | grep -Fiq "DNS:*${suffix}"; then
+            if [ "$strict" = 1 ]; then err "The certificate does not list '${domain}' in its alternative names."; return 1; fi
+            warn "The certificate does not list '${domain}' in its alternative names; browsers will reject it."
+        fi
+    fi
+    ok "Certificate checked ($(openssl x509 -in "$cert" -noout -enddate | sed 's/notAfter=/valid until /'))"
+}
+
+store_cert() {
+    mkdir -p "$INFRAVO_HOME/certs"
+    install -m 644 "$1" "$INFRAVO_HOME/certs/cert.pem"
+    install -m 600 "$2" "$INFRAVO_HOME/certs/key.pem"
+}
+
+write_caddyfile() {
+    local domain="$1" tls="$2" acme_url="$3" has_root="$4" https_port="$5"
+    local suffix=''; [ "$https_port" = 443 ] || suffix=":$https_port"
+    {
+        printf '# Generated by infravo install. Certificates are in %s/certs.\n' "$INFRAVO_HOME"
+        printf '%s {\n' "$domain"
+        case "$tls" in
+            files) printf '    tls /certs/cert.pem /certs/key.pem\n' ;;
+            internal) printf '    tls internal\n' ;;
+            acme-custom)
+                printf '    tls {\n        issuer acme {\n            dir %s\n' "$acme_url"
+                [ "$has_root" = 1 ] && printf '            trusted_roots /certs/acme-root.pem\n'
+                printf '        }\n    }\n'
+                ;;
+        esac
+        printf '    encode zstd gzip\n    header -Server\n    reverse_proxy web:8080\n}\n\n'
+        printf 'http://%s {\n    redir https://%s%s{uri} permanent\n}\n' "$domain" "$domain" "$suffix"
+    } >"$INFRAVO_HOME/caddy/Caddyfile"
+}
+
+cmd_tls() {
+    require_installed
+    [ "$(env_get INFRAVO_PROXY)" = caddy ] || die "Caddy is not installed (own reverse proxy)."
+    case "${1:-status}" in
+        status)
+            printf 'Certificate source: %s\n' "$(env_get INFRAVO_TLS_MODE)"
+            if [ -f "$INFRAVO_HOME/certs/cert.pem" ] && has openssl; then
+                openssl x509 -in "$INFRAVO_HOME/certs/cert.pem" -noout -subject -issuer -dates | sed 's/^/  /'
+            elif [ "$(env_get INFRAVO_TLS_MODE)" = internal ]; then
+                printf "  Root certificate of Caddy's internal CA: infravo exec caddy cat /data/caddy/pki/authorities/local/root.crt\n"
+            fi
+            ;;
+        install)
+            shift
+            local cert='' key='' domain
+            while [ $# -gt 0 ]; do case "$1" in --cert) cert="$2"; shift 2 ;; --key) key="$2"; shift 2 ;; *) die "Unknown option: $1" ;; esac; done
+            [ "$(env_get INFRAVO_TLS_MODE)" = files ] || die "Certificates can only be replaced in mode 'files'."
+            [ -n "$cert" ] && [ -n "$key" ] || die "Usage: infravo tls install --cert FILE --key FILE"
+            domain="$(env_get INFRAVO_DOMAIN)"
+            validate_cert "$cert" "$key" "$domain" 1 || die "The certificate was not accepted; the current one stays active."
+            store_cert "$cert" "$key"
+            compose exec -T caddy caddy reload --force --config /etc/caddy/Caddyfile >/dev/null 2>&1 || compose restart caddy >/dev/null
+            ok "The new certificate is active."
+            ;;
+        *) die "Usage: infravo tls status | infravo tls install --cert FILE --key FILE" ;;
+    esac
+}
+
+install_compose_file() {
+    local version="$1" target="$INFRAVO_HOME/compose.yaml"
+    if [ -n "${INFRAVO_SOURCE_DIR:-}" ]; then
+        cp "$INFRAVO_SOURCE_DIR/compose.yaml" "$target"
+    else
+        local sums tmp; sums="$(mktemp)"; tmp="$(mktemp)"
+        fetch "$(release_url "$version" compose.yaml)" "$tmp" || die "compose.yaml for version $version could not be downloaded."
+        fetch "$(release_url "$version" SHA256SUMS)" "$sums" || die "SHA256SUMS for version $version could not be downloaded."
+        local expected; expected="$(awk '$2 == "compose.yaml" || $2 == "*compose.yaml" {print $1}' "$sums")"
+        [ -n "$expected" ] && [ "$expected" = "$(sha256_of "$tmp")" ] || die "The checksum of compose.yaml does not match. Aborting."
+        mv "$tmp" "$target"; rm -f "$sums"
+    fi
+    chmod 640 "$target"
+}
+
+write_override() {
+    local proxy="$1" bind="$2" http_port="$3" https_port="$4"
+    {
+        printf '# Generated by infravo install. Published ports.\nservices:\n'
+        if [ "$proxy" = caddy ]; then
+            printf '  caddy:\n    ports:\n      - "%s:%s:80"\n      - "%s:%s:443"\n' "$bind" "$http_port" "$bind" "$https_port"
+        else
+            printf '  web:\n    ports:\n      - "%s:%s:8080"\n' "$bind" "$http_port"
+        fi
+    } >"$INFRAVO_HOME/compose.override.yaml"
+}
+
+write_env() {
+    local app_url="$1" proxy="$2" tls="$3" version="$4" with_llm="$5" domain="$6" scheme="$7"
+    local file profiles=''; file="$(env_file)"
+    [ "$proxy" = caddy ] && profiles='caddy'
+    [ "$with_llm" = 1 ] && profiles="${profiles:+$profiles,}llm"
+    [ "${WITH_UPDATER:-1}" = 1 ] && profiles="${profiles:+$profiles,}updater"
+    umask 077
+    cat >"$file" <<ENVEOF
+# Generated by 'infravo install'. Do not share the secrets; keep permissions at 600.
+INFRAVO_VERSION=${version}
+INFRAVO_IMAGE=${INFRAVO_IMAGE:-ghcr.io/infravo/infravo}
+INFRAVO_WEB_IMAGE=${INFRAVO_WEB_IMAGE:-ghcr.io/infravo/infravo-web}
+INFRAVO_OCR_IMAGE=${INFRAVO_OCR_IMAGE:-ghcr.io/infravo/infravo-ocr}
+INFRAVO_PULL_POLICY=${INFRAVO_PULL_POLICY:-missing}
+INFRAVO_TEMPLATE=${CLI_TEMPLATE}
+INFRAVO_CHANNEL=${CHANNEL:-stable}
+INFRAVO_PROXY=${proxy}
+INFRAVO_TLS_MODE=${tls}
+INFRAVO_DOMAIN=${domain}
+COMPOSE_PROFILES=${profiles}
+INFRAVO_HOME=${INFRAVO_HOME}
+INFRAVO_UPDATER_IMAGE=${INFRAVO_UPDATER_IMAGE:-ghcr.io/infravo/infravo-updater}
+INFRAVO_UPDATE_CHECK=1
+INFRAVO_RELEASE_BASE=${RELEASE_BASE}
+TRUSTED_PROXIES=*
+
+APP_NAME=Infravo
+APP_ENV=production
+APP_KEY=$(rand_key)
+APP_DEBUG=false
+APP_URL=${app_url}
+APP_LOCALE=en
+APP_FALLBACK_LOCALE=en
+APP_MAINTENANCE_DRIVER=file
+BCRYPT_ROUNDS=12
+
+LOG_CHANNEL=stack
+LOG_STACK=daily,stderr
+LOG_LEVEL=info
+LOG_DAILY_DAYS=30
+
+DB_CONNECTION=mysql
+DB_HOST=mysql
+DB_PORT=3306
+DB_DATABASE=infravo
+DB_USERNAME=infravo
+DB_PASSWORD=$(rand_hex 24)
+MYSQL_ROOT_PASSWORD=$(rand_hex 24)
+
+# Tamper-proof audit log: separate schema, user with INSERT/SELECT only
+AUDIT_DB_CONNECTION=mysql_audit
+AUDIT_DB_DATABASE=infravo_audit
+AUDIT_DB_USERNAME=infravo_audit
+AUDIT_DB_PASSWORD=$(rand_hex 24)
+AUDIT_HMAC_KEY=$(rand_hex 32)
+
+SESSION_DRIVER=redis
+SESSION_LIFETIME=120
+SESSION_SECURE_COOKIE=$([ "$scheme" = https ] && echo true || echo false)
+BROADCAST_CONNECTION=log
+FILESYSTEM_DISK=local
+QUEUE_CONNECTION=redis
+REDIS_QUEUE_RETRY_AFTER=660
+CACHE_STORE=redis
+REDIS_CLIENT=phpredis
+REDIS_HOST=redis
+REDIS_PASSWORD=$(rand_hex 24)
+REDIS_PORT=6379
+
+# Outgoing mail is configured under Settings → E-mail
+MAIL_MAILER=log
+MAIL_FROM_ADDRESS=infravo@${domain}
+MAIL_FROM_NAME=Infravo
+
+INVOICE_OCR_URL=http://ocr:8080
+INVOICE_OCR_TOKEN=$(rand_hex 24)
+INVOICE_LLM_ENABLED=$([ "$with_llm" = 1 ] && echo true || echo false)
+INVOICE_LLM_URL=http://ollama:11434
+INVOICE_LLM_MODEL=qwen3:4b
+ENVEOF
+    chmod 600 "$file"
+}
+
+cmd_start() { require_installed; compose up -d "$@"; }
+cmd_stop() { require_installed; compose stop "$@"; }
+cmd_restart() { require_installed; compose restart "$@"; }
+
+cmd_status() {
+    require_installed
+    printf '%sInfravo %s%s   (CLI %s)\n  Address: %s/infravo\n  Folder:  %s\n\n' "$C_BOLD" "$(env_get INFRAVO_VERSION)" "$C_OFF" "$CLI_VERSION" "$(env_get APP_URL)" "$INFRAVO_HOME"
+    if [ "$(json_get "$(status_file)" available 2>/dev/null)" = true ]; then
+        printf '\n%sUpdate available:%s %s (infravo update)\n' "$C_GREEN" "$C_OFF" "$(json_get "$(status_file)" latest)"
+    fi
+    printf '\n'
+    compose ps
+}
+
+cmd_logs() {
+    require_installed
+    if [ $# -eq 0 ]; then compose logs --tail 100 -f; else compose logs "$@"; fi
+}
+
+cmd_artisan() {
+    require_installed
+    if [ -n "$(compose ps -q --status running app 2>/dev/null)" ]; then compose exec app php artisan "$@"; else compose run --rm --no-deps app artisan "$@"; fi
+}
+
+cmd_shell() { require_installed; compose exec "${1:-app}" sh; }
+cmd_exec() { require_installed; compose exec "$@"; }
+
+cmd_admin() {
+    case "${1:-}" in
+        create) require_installed; compose exec app php artisan infravo:create-admin ;;
+        *) die "Usage: infravo admin create" ;;
+    esac
+}
+
+cmd_demo() {
+    local assume_yes=0 arg
+    for arg in "$@"; do
+        case "$arg" in -y | --yes) assume_yes=1 ;; *) die "Unknown option: $arg" ;; esac
+    done
+    require_installed
+    warn "Demo mode: creates demo data and the user 'Admin' with the password 'Admin'."
+    warn "For test and demo systems only – never run this on a production system."
+    [ "$assume_yes" = 1 ] || [ "$(ask 'Type DEMO to confirm')" = 'DEMO' ] || die "Cancelled."
+    cmd_artisan infravo:demo --force
+}
+
+cmd_doctor() {
+    local failed=0 warned=0
+    check() {
+        # check STATUS TEXT  (STATUS: ok|warn|fail)
+        case "$1" in
+            ok) ok "$2" ;;
+            warn) warn "$2"; warned=$((warned + 1)) ;;
+            fail) err "$2"; failed=$((failed + 1)) ;;
+        esac
+    }
+    has docker && check ok "Docker found" || check fail "Docker is missing"
+    docker info >/dev/null 2>&1 && check ok "Docker is running" || { check fail "Docker is not running"; return 1; }
+    docker compose version >/dev/null 2>&1 && check ok "docker compose is available" || check fail "docker compose is missing"
+    if [ ! -f "$(env_file)" ]; then check fail "No installation in $INFRAVO_HOME"; return 1; fi
+    local mode; mode="$(stat -c '%a' "$(env_file)" 2>/dev/null || stat -f '%Lp' "$(env_file)" 2>/dev/null || echo '?')"
+    [ "$mode" = 600 ] && check ok ".env has permissions 600" || check warn ".env has permissions $mode (recommended: 600)"
+    local free_kb; free_kb="$(df -Pk "$INFRAVO_HOME" | awk 'NR==2 {print $4}')"
+    [ "${free_kb:-0}" -ge 5000000 ] && check ok "Free disk space: $((free_kb / 1024 / 1024)) GB" || check warn "Low free disk space: $((free_kb / 1024)) MB"
+    local service id status
+    local services=(app web queue scheduler mysql redis ocr)
+    [ "$(env_get INFRAVO_PROXY)" = caddy ] && services+=(caddy)
+    for service in "${services[@]}"; do
+        id="$(compose ps -q "$service" 2>/dev/null | head -n1)"
+        if [ -z "$id" ]; then check fail "Service $service is not running"; continue; fi
+        status="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$id")"
+        case "$status" in healthy | running) check ok "Service $service: $status" ;; starting) check warn "Service $service is still starting" ;; *) check fail "Service $service: $status" ;; esac
+    done
+    if [ -n "$(compose ps -q --status running app 2>/dev/null)" ]; then
+        compose exec -T app php artisan audit:verify >/dev/null 2>&1 && check ok "Audit log hash chain is unchanged" || check fail "Audit log: verification failed (infravo artisan audit:verify)"
+    fi
+    local last_backup; last_backup="$(list_backups "$(backup_dir)" | head -n1)"
+    if [ -z "$last_backup" ]; then check warn "There is no backup yet (infravo backup)"; else
+        local age_days=$(( ( $(date +%s) - $(stat -c %Y "$last_backup" 2>/dev/null || stat -f %m "$last_backup") ) / 86400 ))
+        [ "$age_days" -le 2 ] && check ok "Last backup $age_days day(s) ago" || check warn "The last backup is $age_days days old (infravo backup schedule --daily 02:30)"
+    fi
+    local url; url="$(env_get APP_URL)"
+    if [ "$(env_get INFRAVO_TLS_MODE)" = files ] && [ -f "$INFRAVO_HOME/certs/cert.pem" ] && has openssl; then
+        openssl x509 -in "$INFRAVO_HOME/certs/cert.pem" -noout -checkend 0 >/dev/null 2>&1 || check fail "The certificate has expired (infravo tls install --cert … --key …)"
+        openssl x509 -in "$INFRAVO_HOME/certs/cert.pem" -noout -checkend 1209600 >/dev/null 2>&1 && check ok "Certificate: $(openssl x509 -in "$INFRAVO_HOME/certs/cert.pem" -noout -enddate | sed 's/notAfter=/valid until /')" || check warn "The certificate expires in less than 14 days (infravo tls install)"
+    fi
+    curl -fsSk --max-time 8 -o /dev/null "$url/up" 2>/dev/null && check ok "$url/up responds" || check warn "$url/up is not reachable from here (check DNS, port or reverse proxy)"
+    printf '\n'
+    [ "$failed" = 0 ] && { ok "No errors${warned:+, $warned warning(s)}"; return 0; }
+    err "$failed error(s)"; return 1
+}
+
+cmd_uninstall() {
+    local purge=0 assume_yes=0 arg
+    for arg in "$@"; do
+        case "$arg" in --purge) purge=1 ;; -y | --yes) assume_yes=1 ;; *) die "Unknown option: $arg" ;; esac
+    done
+    require_installed
+    if [ "$purge" = 1 ]; then
+        warn "ALL data (database, files, certificates) will be deleted permanently."
+        [ "$assume_yes" = 1 ] || [ "$(ask 'Type DELETE to confirm')" = 'DELETE' ] || die "Cancelled."
+        compose down -v --remove-orphans
+        rm -rf "$INFRAVO_HOME"
+        ok "Infravo and all data have been removed."
+    else
+        compose down --remove-orphans
+        ok "The containers have been removed. Data and configuration remain in $INFRAVO_HOME and the Docker volumes (--purge deletes everything)."
+    fi
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Backup and restore
+# ---------------------------------------------------------------------------------------------------------------------
+
+TMP_PATHS=()
+MAINTENANCE_ON=0
+
+cleanup() {
+    local path
+    if [ "$MAINTENANCE_ON" = 1 ]; then compose exec -T app php artisan up >/dev/null 2>&1 || true; MAINTENANCE_ON=0; fi
+    for path in "${TMP_PATHS[@]+"${TMP_PATHS[@]}"}"; do rm -rf "$path"; done
+    return 0
+}
+trap cleanup EXIT
+
+conf_file() { printf '%s/backup.conf' "$INFRAVO_HOME"; }
+
+conf_get() {
+    [ -f "$(conf_file)" ] || return 0
+    awk -F= -v key="$1" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "$(conf_file)"
+}
+
+conf_set() {
+    local key="$1" value="$2" file tmp
+    file="$(conf_file)"; touch "$file"; chmod 600 "$file"
+    tmp="$(mktemp "$INFRAVO_HOME/.conf.XXXXXX")"
+    if grep -q "^${key}=" "$file"; then
+        awk -v key="$key" -v value="$value" 'BEGIN { FS = OFS = "=" } $1 == key { print key "=" value; next } { print }' "$file" >"$tmp"
+    else
+        cat "$file" >"$tmp"; printf '%s=%s\n' "$key" "$value" >>"$tmp"
+    fi
+    chmod 600 "$tmp"; mv "$tmp" "$file"
+}
+
+conf_unset() {
+    [ -f "$(conf_file)" ] || return 0
+    local tmp; tmp="$(mktemp "$INFRAVO_HOME/.conf.XXXXXX")"
+    grep -v "^$1=" "$(conf_file)" >"$tmp" || true
+    chmod 600 "$tmp"; mv "$tmp" "$(conf_file)"
+}
+
+backup_dir() {
+    local dir="${INFRAVO_BACKUP_DIR:-$(conf_get BACKUP_DIR)}"
+    printf '%s' "${dir:-$INFRAVO_HOME/backups}"
+}
+
+sha256_check() {
+    # sha256_check DIRECTORY FILE: checks the checksum file relative to the directory
+    if has sha256sum; then (cd "$1" && sha256sum -c "$2" >/dev/null 2>&1); else (cd "$1" && shasum -a 256 -c "$2" >/dev/null 2>&1); fi
+}
+
+sha256_write() {
+    # sha256_write DIRECTORY: writes checksums.sha256 for all files (except itself)
+    if has sha256sum; then (cd "$1" && find . -type f ! -name checksums.sha256 | sort | xargs sha256sum >checksums.sha256); else (cd "$1" && find . -type f ! -name checksums.sha256 | sort | xargs shasum -a 256 >checksums.sha256); fi
+}
+
+# Determines the passphrase and sets PASS_SPEC (for openssl -pass): option, environment, backup.conf. Without a passphrase PASS_SPEC stays empty.
+PASS_SPEC=''
+resolve_passphrase() {
+    local given="${1:-}" configured
+    PASS_SPEC=''
+    if [ -n "$given" ]; then [ -r "$given" ] || die "Passphrase file not readable: $given"; PASS_SPEC="file:$given"; return 0; fi
+    if [ -n "${INFRAVO_BACKUP_PASSPHRASE_FILE:-}" ]; then PASS_SPEC="file:$INFRAVO_BACKUP_PASSPHRASE_FILE"; return 0; fi
+    if [ -n "${INFRAVO_BACKUP_PASSPHRASE:-}" ]; then PASS_SPEC='env:INFRAVO_BACKUP_PASSPHRASE'; return 0; fi
+    configured="$(conf_get PASSPHRASE_FILE)"
+    if [ -n "$configured" ] && [ -r "$configured" ]; then PASS_SPEC="file:$configured"; fi
+    return 0
+}
+
+prompt_passphrase() {
+    have_tty || return 0
+    local answer=''
+    printf 'Backup passphrase: ' >/dev/tty; IFS= read -rs answer </dev/tty || true; printf '\n' >/dev/tty
+    [ -n "$answer" ] || return 0
+    INFRAVO_BACKUP_PASSPHRASE="$answer"; export INFRAVO_BACKUP_PASSPHRASE
+    PASS_SPEC='env:INFRAVO_BACKUP_PASSPHRASE'
+}
+
+encrypt_file() { openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass "$PASS_SPEC" -in "$1" -out "$2"; }
+decrypt_file() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "$PASS_SPEC" -in "$1" -out "$2" 2>/dev/null; }
+
+mysql_root() {
+    # mysql_root [mysql arguments]: reads SQL from standard input
+    compose exec -T -e "AUDIT_SCHEMA=$(env_get AUDIT_DB_DATABASE)" mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot "$@"' sh "$@"
+}
+
+backup_note() {
+    # backup_note EVENT DESCRIPTION SEVERITY [key=value ...]
+    local event="$1" text="$2" severity="$3" args=() pair; shift 3
+    for pair in "$@"; do args+=(--property "$pair"); done
+    compose exec -T app php artisan audit:note "$event" "$text" --severity "$severity" ${args[@]+"${args[@]}"} >/dev/null 2>&1 || true
+}
+
+backup_fail() {
+    err "$1"
+    write_backup_status failed '' '' false
+    backup_note backup.failed "Backup failed" critical "reason=$1"
+    exit 1
+}
+
+cmd_backup() {
+    case "${1:-}" in
+        list) shift; backup_list ;;
+        verify) shift; backup_verify "$@" ;;
+        schedule) shift; backup_schedule "$@" ;;
+        *) backup_create "$@" ;;
+    esac
+}
+
+backup_create() {
+    local dir='' keep='' pass_file='' encrypt=0 maintenance='' include_env=1 quiet=0 label=''
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --dir) dir="$2"; shift 2 ;;
+            --keep) keep="$2"; shift 2 ;;
+            --passphrase-file) pass_file="$2"; encrypt=1; shift 2 ;;
+            --encrypt) encrypt=1; shift ;;
+            --maintenance) maintenance=1; shift ;;
+            --no-env) include_env=0; shift ;;
+            --label) label="$2"; shift 2 ;;
+            --quiet) quiet=1; shift ;;
+            *) die "Unknown option: $1 (see 'infravo help')" ;;
+        esac
+    done
+    require_installed
+    [ -n "$(compose ps -q --status running mysql 2>/dev/null)" ] || die "The database is not running. Run 'infravo start' first."
+    [ -n "$dir" ] && export INFRAVO_BACKUP_DIR="$dir"
+    [ -n "$keep" ] || keep="$(conf_get KEEP)"
+    [ -n "$maintenance" ] || maintenance="$(conf_get MAINTENANCE)"
+    local pass=''
+    if [ "$encrypt" = 1 ] || [ -n "$(conf_get PASSPHRASE_FILE)" ]; then
+        has openssl || die "Encrypted backups require openssl."
+        resolve_passphrase "$pass_file"
+        [ -n "$PASS_SPEC" ] || die "No passphrase found. Provide one with --passphrase-file FILE or INFRAVO_BACKUP_PASSPHRASE."
+        pass="$PASS_SPEC"
+    fi
+
+    local target stamp version stage name
+    target="$(backup_dir)"; mkdir -p "$target"; chmod 700 "$target"
+    stamp="$(date +%Y%m%d-%H%M%S)"; version="$(env_get INFRAVO_VERSION)"
+    name="infravo-${version}-${stamp}${label:+-$label}"
+    stage="$(mktemp -d "$target/.stage.XXXXXX")"; TMP_PATHS+=("$stage")
+    mkdir -p "$stage/db" "$stage/files" "$stage/config"
+    [ "$quiet" = 1 ] || info "Backup $name"
+
+    if [ "$maintenance" = 1 ]; then
+        compose exec -T app php artisan down --retry=60 >/dev/null 2>&1 && MAINTENANCE_ON=1 || warn "Maintenance mode could not be enabled."
+    fi
+
+    local mysql_dump='MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot --single-transaction --routines --triggers --events --no-tablespaces --default-character-set=utf8mb4 --databases "$1"'
+    compose exec -T mysql sh -c "$mysql_dump" sh "$(env_get DB_DATABASE)" | gzip -c >"$stage/db/app.sql.gz" || backup_fail "The database could not be backed up."
+    gunzip -c "$stage/db/app.sql.gz" | tail -n 2 | grep -q "Dump completed" || backup_fail "The database dump is incomplete."
+    [ "$quiet" = 1 ] || ok "Database backed up"
+    if [ -n "$(env_get AUDIT_DB_CONNECTION)" ]; then
+        compose exec -T mysql sh -c "$mysql_dump" sh "$(env_get AUDIT_DB_DATABASE)" | gzip -c >"$stage/db/audit.sql.gz" || backup_fail "The audit log could not be backed up."
+        gunzip -c "$stage/db/audit.sql.gz" | tail -n 2 | grep -q "Dump completed" || backup_fail "The audit log dump is incomplete."
+        [ "$quiet" = 1 ] || ok "Audit-Log gesichert"
+    fi
+
+    compose run --rm --no-deps -T --entrypoint tar app -cf - -C /var/www/html/storage app | gzip -c >"$stage/files/storage.tar.gz" || backup_fail "The files (attachments, branding, pictures) could not be backed up."
+    [ "$quiet" = 1 ] || ok "Files backed up"
+    if [ "$(env_get INFRAVO_PROXY)" = caddy ] && [ "$(env_get INFRAVO_TLS_MODE)" != files ]; then
+        docker run --rm -v "infravo_caddy-data:/data:ro" --entrypoint tar "$(compose config --images 2>/dev/null | grep -m1 caddy || echo caddy:2.11-alpine)" -cf - -C /data . | gzip -c >"$stage/files/caddy-data.tar.gz" || warn "Caddy's certificate data could not be backed up."
+    fi
+
+    [ "$include_env" = 1 ] && install -m 600 "$(env_file)" "$stage/config/.env"
+    local file
+    for file in compose.yaml compose.override.yaml compose.custom.yaml backup.conf; do [ -f "$INFRAVO_HOME/$file" ] && [ "$file" != backup.conf ] && cp "$INFRAVO_HOME/$file" "$stage/config/$file"; done
+    [ -d "$INFRAVO_HOME/caddy" ] && cp -R "$INFRAVO_HOME/caddy" "$stage/config/caddy"
+    [ -d "$INFRAVO_HOME/certs" ] && cp -R "$INFRAVO_HOME/certs" "$stage/config/certs"
+    if [ "$MAINTENANCE_ON" = 1 ]; then compose exec -T app php artisan up >/dev/null 2>&1 || true; MAINTENANCE_ON=0; fi
+
+    {
+        printf '{\n  "format": 1,\n  "created_at": "%s",\n  "infravo_version": "%s",\n  "cli_version": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$version" "$CLI_VERSION"
+        printf '  "host": "%s",\n  "domain": "%s",\n  "proxy": "%s",\n  "tls_mode": "%s",\n' "$(hostname)" "$(env_get INFRAVO_DOMAIN)" "$(env_get INFRAVO_PROXY)" "$(env_get INFRAVO_TLS_MODE)"
+        printf '  "db_schema": "%s",\n  "audit_schema": "%s",\n  "includes_env": %s,\n  "label": "%s"\n}\n' "$(env_get DB_DATABASE)" "$(env_get AUDIT_DB_DATABASE)" "$([ "$include_env" = 1 ] && echo true || echo false)" "$label"
+    } >"$stage/manifest.json"
+    sha256_write "$stage"
+
+    local archive="$target/$name.tar.gz" plain
+    plain="$target/.$name.tar.gz.partial"; TMP_PATHS+=("$plain")
+    tar -C "$stage" -czf "$plain" . || backup_fail "The archive could not be created."
+    if [ -n "$pass" ]; then
+        archive="$archive.enc"
+        encrypt_file "$plain" "$archive.partial" || backup_fail "Encryption failed."
+        mv "$archive.partial" "$archive"
+    else
+        mv "$plain" "$archive"
+        [ "$include_env" = 0 ] || warn "The backup is not encrypted and contains the .env with all secrets. Better: --passphrase-file or 'infravo backup schedule --passphrase-file …'."
+    fi
+    chmod 600 "$archive"
+    (cd "$target" && if has sha256sum; then sha256sum "$(basename "$archive")"; else shasum -a 256 "$(basename "$archive")"; fi >"$(basename "$archive").sha256")
+    chmod 600 "$archive.sha256"
+
+    local size; size="$(du -h "$archive" | awk '{print $1}')"
+    [ "$quiet" = 1 ] || ok "Backup created: $archive ($size)"
+    write_backup_status ok "$archive" "$size" "$([ -n "$pass" ] && echo true || echo false)"
+    backup_note backup.completed "Backup created" info "file=$(basename "$archive")" "size=$size" "encrypted=$([ -n "$pass" ] && echo yes || echo no)"
+
+    if [ -n "$keep" ] && [ "$keep" -gt 0 ] 2>/dev/null; then backup_prune "$target" "$keep"; fi
+    local hook; hook="$(conf_get POST_HOOK)"
+    if [ -n "$hook" ]; then
+        info "Post hook: $hook"
+        INFRAVO_BACKUP_FILE="$archive" sh -c "$hook" || warn "The post-hook command failed (the backup itself exists)."
+    fi
+    printf '%s\n' "$archive" >"$INFRAVO_HOME/.last-backup"
+    return 0
+}
+
+# Prints the backup files in a folder, newest first.
+list_backups() {
+    local dir="$1" name
+    [ -d "$dir" ] || return 0
+    # shellcheck disable=SC2045
+    for name in $(ls -1t "$dir" 2>/dev/null); do
+        case "$name" in infravo-*.tar.gz | infravo-*.tar.gz.enc) printf '%s/%s\n' "$dir" "$name" ;; esac
+    done
+    return 0
+}
+
+backup_prune() {
+    local target="$1" keep="$2" count=0 file
+    for file in $(list_backups "$target"); do
+        count=$((count + 1))
+        if [ "$count" -gt "$keep" ]; then rm -f "$file" "$file.sha256"; info "Old backup removed: $(basename "$file")"; fi
+    done
+    return 0
+}
+
+backup_list() {
+    require_installed
+    local target; target="$(backup_dir)"
+    [ -d "$target" ] || { info "No backups in $target yet"; return 0; }
+    printf '%-52s %8s  %s\n' "File" "Size" "Encrypted"
+    local file found=0 encrypted
+    for file in $(list_backups "$target"); do
+        found=1; encrypted=nein
+        [ "${file%.enc}" != "$file" ] && encrypted=ja
+        printf '%-52s %8s  %s\n' "$(basename "$file")" "$(du -h "$file" | awk '{print $1}')" "$encrypted"
+    done
+    [ "$found" = 1 ] || info "No backups in $target yet"
+    return 0
+}
+
+# Resolves "latest", a file name or a path to a backup file.
+backup_resolve() {
+    local ref="${1:-latest}" target file
+    target="$(backup_dir)"
+    if [ "$ref" = latest ]; then
+        file="$(list_backups "$target" | head -n1)"
+        [ -n "$file" ] || die "No backup found in $target."
+    elif [ -f "$ref" ]; then file="$ref"
+    elif [ -f "$target/$ref" ]; then file="$target/$ref"
+    else die "Backup not found: $ref"; fi
+    printf '%s' "$file"
+}
+
+# Checks checksum and archive, decrypts if needed and extracts into a temporary directory (path in OPENED_DIR).
+# Deliberately called without command substitution so the temporary directory (decrypted content) is removed on exit.
+OPENED_DIR=''
+backup_open() {
+    local file="$1" pass_flag="${2:-}" work archive
+    has tar || die "tar is missing."
+    if [ -f "$file.sha256" ]; then
+        sha256_check "$(dirname "$file")" "$(basename "$file").sha256" || die "The backup checksum does not match: the file is damaged or has been modified."
+    else
+        warn "No checksum file next to the backup; only the inner checksums are checked." >&2
+    fi
+    work="$(mktemp -d "$(dirname "$file")/.open.XXXXXX")"; TMP_PATHS+=("$work")
+    archive="$file"
+    case "$file" in
+        *.enc)
+            has openssl || die "Decryption requires openssl."
+            resolve_passphrase "$pass_flag"
+            [ -n "$PASS_SPEC" ] || prompt_passphrase
+            [ -n "$PASS_SPEC" ] || die "The backup is encrypted; please provide --passphrase-file."
+            archive="$work/archive.tar.gz"
+            decrypt_file "$file" "$archive" || die "Decryption failed (wrong passphrase or damaged file)."
+            ;;
+    esac
+    mkdir -p "$work/content"
+    tar -xzf "$archive" -C "$work/content" || die "The archive cannot be extracted (wrong passphrase or damaged)."
+    [ -f "$work/content/manifest.json" ] && [ -f "$work/content/checksums.sha256" ] || die "This is not a valid Infravo backup."
+    sha256_check "$work/content" checksums.sha256 || die "The backup content is damaged (checksums do not match)."
+    OPENED_DIR="$work/content"
+}
+
+manifest_get() { sed -n "s/^ *\"$2\": *\"\{0,1\}\([^\",]*\)\"\{0,1\},\{0,1\}$/\1/p" "$1/manifest.json" | head -n1; }
+
+backup_verify() {
+    local ref='' deep=0 pass_flag=''
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --deep) deep=1; shift ;;
+            --passphrase-file) pass_flag="$2"; shift 2 ;;
+            *) ref="$1"; shift ;;
+        esac
+    done
+    require_installed
+    local file content; file="$(backup_resolve "$ref")"
+    case "$file" in *.enc) resolve_passphrase "$pass_flag"; [ -n "$PASS_SPEC" ] || prompt_passphrase ;; esac
+    info "Checking $(basename "$file")"
+    backup_open "$file" "$pass_flag"; content="$OPENED_DIR"
+    ok "Checksums and archive are fine (version $(manifest_get "$content" infravo_version), created $(manifest_get "$content" created_at))"
+    [ -f "$content/db/app.sql.gz" ] && gunzip -t "$content/db/app.sql.gz" && ok "Database dump is readable"
+    [ "$deep" = 1 ] || { printf "Tip: 'infravo backup verify --deep' restores the backup into a throwaway database as a test.\n"; return 0; }
+
+    info "Test restore into a throwaway database"
+    local net="infravo-verify-$$" db="infravo-verify-db-$$" root_pw; root_pw="$(rand_hex 12)"
+    docker network create "$net" >/dev/null
+    TMP_PATHS+=("")
+    trap 'docker rm -f "'"$db"'" >/dev/null 2>&1; docker network rm "'"$net"'" >/dev/null 2>&1; cleanup' EXIT
+    docker run -d --name "$db" --network "$net" --network-alias tmpdb -e MYSQL_ROOT_PASSWORD="$root_pw" --tmpfs /var/lib/mysql:rw,size=2g mysql:9.7 >/dev/null
+    local waited=0
+    until docker exec -e MYSQL_PWD="$root_pw" "$db" mysqladmin ping -uroot --silent >/dev/null 2>&1; do
+        sleep 3; waited=$((waited + 3)); [ "$waited" -lt 180 ] || die "The throwaway database did not become ready."
+    done
+    # The MySQL container answers "ping" while it is still initialising; wait briefly until it answers steadily.
+    sleep 8
+    gunzip -c "$content/db/app.sql.gz" | docker exec -i -e MYSQL_PWD="$root_pw" "$db" mysql -uroot || die "The database dump cannot be restored."
+    [ -f "$content/db/audit.sql.gz" ] && { gunzip -c "$content/db/audit.sql.gz" | docker exec -i -e MYSQL_PWD="$root_pw" "$db" mysql -uroot || die "The audit dump cannot be restored."; }
+    local tables users
+    tables="$(docker exec -e MYSQL_PWD="$root_pw" "$db" mysql -uroot -N -e "select count(*) from information_schema.tables where table_schema='$(manifest_get "$content" db_schema)'")"
+    users="$(docker exec -e MYSQL_PWD="$root_pw" "$db" mysql -uroot -N -e "select count(*) from \`$(manifest_get "$content" db_schema)\`.users")"
+    [ "${tables:-0}" -gt 20 ] || die "The restored database contains only $tables tables."
+    ok "Database restored: $tables tables, $users users"
+
+    if [ -f "$content/config/.env" ] && [ -f "$content/db/audit.sql.gz" ]; then
+        local image; image="$(awk -F= '$1=="INFRAVO_IMAGE" {print $2}' "$content/config/.env"):$(manifest_get "$content" infravo_version)"
+        if docker image inspect "$image" >/dev/null 2>&1; then
+            if docker run --rm --network "$net" --env-file "$content/config/.env" -e DB_HOST=tmpdb -e DB_USERNAME=root -e DB_PASSWORD="$root_pw" -e AUDIT_DB_USERNAME=root -e AUDIT_DB_PASSWORD="$root_pw" -e CACHE_STORE=array -e SESSION_DRIVER=array -e QUEUE_CONNECTION=sync "$image" artisan audit:verify 2>&1 | tail -n 1 | grep -q "unver"; then
+                ok "The restored audit log's hash chain is unchanged"
+            else
+                die "The restored audit log's hash chain is broken."
+            fi
+        else
+            warn "The image $image is not available locally; the hash chain was not checked."
+        fi
+    fi
+    ok "The backup can be restored."
+}
+
+cmd_restore() {
+    local ref='' assume_yes=0 pass_flag='' safety=1 skip_pull="${INFRAVO_SKIP_PULL:-}"
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            -y | --yes) assume_yes=1; shift ;;
+            --passphrase-file) pass_flag="$2"; shift 2 ;;
+            --no-safety-backup) safety=0; shift ;;
+            *) ref="$1"; shift ;;
+        esac
+    done
+    [ -n "$ref" ] || die "Usage: infravo restore <file|latest> [--yes] [--passphrase-file FILE]"
+    has docker || die "Docker is missing."
+    local file content fresh=0
+    if [ ! -f "$(env_file)" ]; then fresh=1; mkdir -p "$INFRAVO_HOME"; fi
+    file="$(backup_resolve "$ref")"
+    case "$file" in *.enc) resolve_passphrase "$pass_flag"; [ -n "$PASS_SPEC" ] || prompt_passphrase ;; esac
+    info "Lese $(basename "$file")"
+    backup_open "$file" "$pass_flag"; content="$OPENED_DIR"
+    local backup_version installed_version
+    backup_version="$(manifest_get "$content" infravo_version)"
+    ok "Backup from $(manifest_get "$content" created_at), version $backup_version, domain $(manifest_get "$content" domain)"
+
+    if [ "$fresh" = 1 ]; then
+        [ -f "$content/config/.env" ] || die "The backup contains no .env (created with --no-env). A new installation cannot be restored from it."
+        info "New server: taking the configuration from the backup"
+        preflight || die "Please meet the requirements above and start again."
+        chmod 750 "$INFRAVO_HOME"
+        local item
+        for item in .env compose.yaml compose.override.yaml compose.custom.yaml; do [ -f "$content/config/$item" ] && install -m 600 "$content/config/$item" "$INFRAVO_HOME/$item"; done
+        [ -d "$content/config/caddy" ] && { rm -rf "$INFRAVO_HOME/caddy"; cp -R "$content/config/caddy" "$INFRAVO_HOME/caddy"; }
+        [ -d "$content/config/certs" ] && { rm -rf "$INFRAVO_HOME/certs"; cp -R "$content/config/certs" "$INFRAVO_HOME/certs"; chmod 600 "$INFRAVO_HOME/certs/key.pem" 2>/dev/null || true; }
+        chmod 640 "$INFRAVO_HOME/compose.yaml"
+        [ -z "$skip_pull" ] && { info "Pulling images"; compose pull --quiet || die "The images could not be pulled."; }
+    else
+        installed_version="$(env_get INFRAVO_VERSION)"
+        if [ "$(printf '%s\n%s\n' "$backup_version" "$installed_version" | sort -V | tail -n1)" != "$installed_version" ]; then
+            die "The backup is from version $backup_version, installed is $installed_version. Update to at least $backup_version first."
+        fi
+        if [ -f "$content/config/.env" ]; then
+            for key in APP_KEY AUDIT_HMAC_KEY; do
+                [ "$(awk -F= -v k="$key" '$1==k {print substr($0, index($0,"=")+1); exit}' "$content/config/.env")" = "$(env_get "$key")" ] \
+                    || die "The backup is from a different installation ($key differs). To move it to a new server: 'infravo uninstall --purge', then 'infravo restore'."
+            done
+        fi
+        if [ "$assume_yes" != 1 ]; then
+            warn "All current data (database, files, audit log) will be replaced by the backup."
+            [ "$(ask 'Type RESTORE to confirm')" = 'RESTORE' ] || die "Cancelled."
+        fi
+    fi
+
+    info "Stopping services"
+    local stop=(app web queue scheduler); [ "$(env_get INFRAVO_PROXY)" = caddy ] && stop+=(caddy)
+    compose stop "${stop[@]}" >/dev/null 2>&1 || true
+    compose up -d mysql redis >/dev/null
+    wait_healthy mysql 180 || die "MySQL did not become ready in time."
+    wait_healthy redis 60 || die "Redis did not become ready in time."
+
+    local safety_file=''
+    if [ "$fresh" = 0 ] && [ "$safety" = 1 ]; then
+        info "Safety copy of the current state"
+        local safety_args=(--quiet --label pre-restore)
+        resolve_passphrase "$pass_flag"
+        case "$PASS_SPEC" in file:*) safety_args+=(--passphrase-file "${PASS_SPEC#file:}") ;; env:*) safety_args+=(--encrypt) ;; esac
+        backup_create "${safety_args[@]}" || die "The safety copy failed; nothing was changed."
+        safety_file="$(cat "$INFRAVO_HOME/.last-backup" 2>/dev/null || true)"
+        ok "Safety copy: ${safety_file:-available}"
+    fi
+    restore_failed() { err "$1"; [ -n "$safety_file" ] && err "The previous state is in $safety_file (infravo restore $safety_file)."; exit 1; }
+
+    info "Restoring the database"
+    mysql_root -e 'DROP DATABASE IF EXISTS `'"$(env_get DB_DATABASE)"'`' </dev/null || restore_failed "The old database could not be removed."
+    gunzip -c "$content/db/app.sql.gz" | mysql_root || restore_failed "The database dump could not be restored."
+    if [ -f "$content/db/audit.sql.gz" ]; then
+        mysql_root -e 'DROP DATABASE IF EXISTS `'"$(env_get AUDIT_DB_DATABASE)"'`' </dev/null || restore_failed "The old audit schema could not be removed."
+        gunzip -c "$content/db/audit.sql.gz" | mysql_root || restore_failed "The audit dump could not be restored."
+        compose run --rm --no-deps -T app artisan audit:provision | mysql_root >/dev/null || restore_failed "The audit write user could not be set up."
+    fi
+    ok "Database and audit log restored"
+
+    info "Restoring files"
+    compose run --rm --no-deps -T --entrypoint sh app -c 'rm -rf /var/www/html/storage/app && mkdir -p /var/www/html/storage && tar -xzf - -C /var/www/html/storage' <"$content/files/storage.tar.gz" || restore_failed "The files could not be restored."
+    if [ -f "$content/files/caddy-data.tar.gz" ]; then
+        docker run --rm -i -v "infravo_caddy-data:/data" --entrypoint sh "$(compose config --images 2>/dev/null | grep -m1 caddy || echo caddy:2.11-alpine)" -c 'tar -xzf - -C /data' <"$content/files/caddy-data.tar.gz" || warn "Caddy's certificate data could not be restored."
+    fi
+    ok "Files restored"
+
+    info "Running the migrations of the installed version"
+    compose run --rm --no-deps -T app artisan migrate --force --no-interaction >/dev/null || restore_failed "The migrations failed."
+    compose run --rm --no-deps -T app artisan cache:clear >/dev/null 2>&1 || true
+
+    info "Starting Infravo"
+    up_all
+    wait_healthy app 240 || restore_failed "The application did not become ready in time."
+    wait_healthy web 120 || restore_failed "The web server did not become ready in time."
+    compose exec -T app php artisan up >/dev/null 2>&1 || true
+    backup_note restore.completed "Backup restored" warning "file=$(basename "$file")" "backup_created=$(manifest_get "$content" created_at)" "backup_version=$backup_version"
+    if compose exec -T app php artisan audit:verify >/dev/null 2>&1; then ok "Audit log hash chain is unchanged"; else warn "The audit log hash chain is broken (infravo artisan audit:verify)."; fi
+    printf '\n%sRestore completed.%s\n  Address: %s/infravo\n' "$C_GREEN$C_BOLD" "$C_OFF" "$(env_get APP_URL)"
+    printf 'Audit log entries after the backup time are now missing; the restore is recorded in the audit log. Redis content (sessions, queued jobs) was not backed up: users have to sign in again.\n'
+}
+
+backup_schedule() {
+    local time='' keep='' pass_file='' dir='' maintenance='' hook='' disable=0 show=0 print_only=0
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --daily) time="$2"; shift 2 ;;
+            --keep) keep="$2"; shift 2 ;;
+            --passphrase-file) pass_file="$2"; shift 2 ;;
+            --dir) dir="$2"; shift 2 ;;
+            --maintenance) maintenance=1; shift ;;
+            --post-hook) hook="$2"; shift 2 ;;
+            --disable) disable=1; shift ;;
+            --show) show=1; shift ;;
+            --print) print_only=1; shift ;;
+            *) die "Unknown option: $1" ;;
+        esac
+    done
+    require_installed
+    if [ "$show" = 1 ]; then
+        printf 'Time: %s\nRetention: %s backups\nFolder: %s\nEncryption: %s\nMaintenance mode: %s\nPost hook: %s\n' "${time:-$(conf_get TIME)}" "$(conf_get KEEP)" "$(backup_dir)" "$([ -n "$(conf_get PASSPHRASE_FILE)" ] && echo yes || echo no)" "$([ "$(conf_get MAINTENANCE)" = 1 ] && echo yes || echo no)" "$(conf_get POST_HOOK)"
+        return 0
+    fi
+    local self; self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+    if [ "$disable" = 1 ]; then
+        if has systemctl && [ -f /etc/systemd/system/infravo-backup.timer ]; then systemctl disable --now infravo-backup.timer >/dev/null 2>&1 || true; rm -f /etc/systemd/system/infravo-backup.timer /etc/systemd/system/infravo-backup.service; systemctl daemon-reload || true; fi
+        rm -f /etc/cron.d/infravo-backup
+        conf_unset TIME
+        ok "The schedule has been removed. Existing backups are kept."
+        return 0
+    fi
+    [ -n "$time" ] || time="$(conf_get TIME)"
+    [ -n "$time" ] || die "Usage: infravo backup schedule --daily HH:MM [--keep N] [--passphrase-file FILE] [--dir FOLDER] [--maintenance] [--post-hook COMMAND]"
+    printf '%s' "$time" | grep -Eq '^([01][0-9]|2[0-3]):[0-5][0-9]$' || die "The time must be HH:MM, e.g. 02:30."
+    if [ -n "$pass_file" ]; then
+        [ -r "$pass_file" ] || die "Passphrase file not readable: $pass_file"
+        has openssl || die "Encrypted backups require openssl."
+        conf_set PASSPHRASE_FILE "$(cd "$(dirname "$pass_file")" && pwd)/$(basename "$pass_file")"
+    fi
+    conf_set TIME "$time"
+    conf_set KEEP "${keep:-$(conf_get KEEP)}"; [ -n "$(conf_get KEEP)" ] || conf_set KEEP 14
+    [ -n "$dir" ] && { mkdir -p "$dir"; conf_set BACKUP_DIR "$(cd "$dir" && pwd)"; }
+    [ -n "$maintenance" ] && conf_set MAINTENANCE 1
+    [ -n "$hook" ] && conf_set POST_HOOK "$hook"
+    [ -n "$(conf_get PASSPHRASE_FILE)" ] || warn "Without --passphrase-file the scheduled backups are unencrypted and contain the .env with all secrets."
+
+    local hh="${time%:*}" mm="${time#*:}" log; log="$(backup_dir)/backup.log"
+    if has systemctl && [ -d /run/systemd/system ] && [ "$(id -u)" = 0 ]; then
+        local service timer
+        service="[Unit]\nDescription=Infravo backup\nAfter=docker.service\nRequires=docker.service\n\n[Service]\nType=oneshot\nEnvironment=INFRAVO_HOME=${INFRAVO_HOME}\nExecStart=${self} backup\nNice=10\n"
+        timer="[Unit]\nDescription=Daily Infravo backup\n\n[Timer]\nOnCalendar=*-*-* ${hh}:${mm}:00\nPersistent=true\nRandomizedDelaySec=120\n\n[Install]\nWantedBy=timers.target\n"
+        if [ "$print_only" = 1 ]; then printf '# infravo-backup.service\n%b\n# infravo-backup.timer\n%b\n' "$service" "$timer"; return 0; fi
+        printf '%b' "$service" >/etc/systemd/system/infravo-backup.service
+        printf '%b' "$timer" >/etc/systemd/system/infravo-backup.timer
+        systemctl daemon-reload && systemctl enable --now infravo-backup.timer >/dev/null
+        ok "Daily backup at $time set up (systemd timer infravo-backup.timer; status: systemctl list-timers infravo-backup)"
+    else
+        local line="${mm#0} ${hh#0} * * * root INFRAVO_HOME=${INFRAVO_HOME} ${self} backup >>${log} 2>&1"
+        if [ "$print_only" = 1 ]; then printf '# /etc/cron.d/infravo-backup\n%s\n' "$line"; return 0; fi
+        [ "$(id -u)" = 0 ] && [ -d /etc/cron.d ] || die "Setting up the schedule needs root privileges (systemd timer or /etc/cron.d). Alternatively print the entry with --print and schedule it yourself."
+        printf '%s\n' "$line" >/etc/cron.d/infravo-backup
+        chmod 644 /etc/cron.d/infravo-backup
+        ok "Daily backup at $time set up (/etc/cron.d/infravo-backup, log: $log)"
+    fi
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Updates
+# ---------------------------------------------------------------------------------------------------------------------
+
+state_file() { printf '%s/update.state' "$INFRAVO_HOME"; }
+status_file() { printf '%s/status/update-status.json' "$(run_dir)"; }
+
+kv_get() {
+    [ -f "$1" ] || return 0
+    awk -F= -v key="$2" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "$1"
+}
+
+kv_set() {
+    local file="$1" key="$2" value="$3" tmp
+    touch "$file"; chmod 600 "$file"
+    tmp="$(mktemp "$INFRAVO_HOME/.kv.XXXXXX")"
+    if grep -q "^${key}=" "$file"; then
+        awk -v key="$key" -v value="$value" 'BEGIN { FS = OFS = "=" } $1 == key { print key "=" value; next } { print }' "$file" >"$tmp"
+    else
+        cat "$file" >"$tmp"; printf '%s=%s\n' "$key" "$value" >>"$tmp"
+    fi
+    chmod 600 "$tmp"; mv "$tmp" "$file"
+}
+
+# Compares versions (pre-releases like 1.2.0-rc.1 are older than 1.2.0). version_gt A B is true when A is newer than B.
+version_gt() {
+    local a="${1#v}" b="${2#v}" abase bbase apre bpre
+    [ "$a" = "$b" ] && return 1
+    abase="${a%%-*}"; bbase="${b%%-*}"
+    apre=''; bpre=''
+    [ "$a" != "$abase" ] && apre="${a#*-}"
+    [ "$b" != "$bbase" ] && bpre="${b#*-}"
+    if [ "$abase" != "$bbase" ]; then [ "$(printf '%s\n%s\n' "$abase" "$bbase" | sort -V | tail -n1)" = "$abase" ]; return; fi
+    [ -z "$apre" ] && return 0
+    [ -z "$bpre" ] && return 1
+    [ "$(printf '%s\n%s\n' "$apre" "$bpre" | sort -V | tail -n1)" = "$apre" ]
+}
+
+version_ge() { [ "${1#v}" = "${2#v}" ] || version_gt "$1" "$2"; }
+
+# Reads a simple value from JSON (one line per key or compact on one line); callers validate the values strictly.
+json_get() { tr -d '\r' <"$1" | sed -n "s/.*\"$2\": *\"\{0,1\}\([^\",}]*\)\"\{0,1\}.*/\1/p" | head -n1; }
+
+# Downloads release.json, compose.yaml and SHA256SUMS of a version into a directory and checks the checksums (and the signature if cosign is available).
+fetch_release() {
+    local version="$1" dir="$2" file expected
+    if [ -n "${INFRAVO_SOURCE_DIR:-}" ] && [ -f "$INFRAVO_SOURCE_DIR/release.json" ]; then
+        cp "$INFRAVO_SOURCE_DIR"/release.json "$INFRAVO_SOURCE_DIR"/compose.yaml "$INFRAVO_SOURCE_DIR"/SHA256SUMS "$dir"/
+    else
+        for file in release.json compose.yaml SHA256SUMS; do
+            fetch "$(release_url "$version" "$file")" "$dir/$file" || { err "The file $file for version $version could not be downloaded ($(release_url "$version" "$file"))."; return 1; }
+        done
+        fetch "$(release_url "$version" SHA256SUMS.sig)" "$dir/SHA256SUMS.sig" 2>/dev/null || true
+        fetch "$(release_url "$version" SHA256SUMS.pem)" "$dir/SHA256SUMS.pem" 2>/dev/null || true
+    fi
+    for file in release.json compose.yaml; do
+        expected="$(awk -v f="$file" '$2 == f || $2 == "*" f {print $1}' "$dir/SHA256SUMS")"
+        [ -n "$expected" ] && [ "$expected" = "$(sha256_of "$dir/$file")" ] || { err "The checksum of $file does not match. Aborting."; return 1; }
+    done
+    verify_signature "$dir" || return 1
+    return 0
+}
+
+verify_signature() {
+    local dir="$1"
+    if [ ! -f "$dir/SHA256SUMS.sig" ] || [ ! -f "$dir/SHA256SUMS.pem" ]; then
+        [ "${INFRAVO_REQUIRE_SIGNATURE:-0}" = 1 ] && { err "No signature found for this release, and INFRAVO_REQUIRE_SIGNATURE=1 requires one."; return 1; }
+        return 0
+    fi
+    if ! has cosign; then
+        warn "cosign is not installed; the release signature was not checked (https://docs.sigstore.dev/cosign/installation/)."
+        [ "${INFRAVO_REQUIRE_SIGNATURE:-0}" = 1 ] && return 1
+        return 0
+    fi
+    cosign verify-blob --certificate "$dir/SHA256SUMS.pem" --signature "$dir/SHA256SUMS.sig" \
+        --certificate-identity-regexp "^https://github.com/${INFRAVO_RELEASE_REPO:-infravo/infravo}/" \
+        --certificate-oidc-issuer https://token.actions.githubusercontent.com "$dir/SHA256SUMS" >/dev/null 2>&1 \
+        || { err "The release signature is invalid. Aborting."; return 1; }
+    ok "Release signature checked"
+}
+
+# The channel decides which version is the 'latest': stable (finished releases only) or beta (pre-releases too).
+current_channel() {
+    local channel; channel="${CHANNEL:-$(env_get INFRAVO_CHANNEL)}"
+    printf '%s' "${channel:-stable}"
+}
+
+# Determines the latest version of the channel via the pointer 'channels/<channel>' of the release source (stable falls back to 'latest').
+latest_version() {
+    local channel="${1:-$(current_channel)}" tmp version; tmp="$(mktemp)"
+    if [ -n "${INFRAVO_SOURCE_DIR:-}" ] && [ -f "$INFRAVO_SOURCE_DIR/VERSION" ]; then
+        cp "$INFRAVO_SOURCE_DIR/VERSION" "$tmp"
+    elif fetch "$RELEASE_BASE/download/channels/$channel" "$tmp" 2>/dev/null; then :
+    elif [ "$channel" = stable ] && fetch "$(release_url latest VERSION)" "$tmp" 2>/dev/null; then :
+    else rm -f "$tmp"; return 1; fi
+    version="$(tr -d '[:space:]' <"$tmp")"; rm -f "$tmp"
+    printf '%s' "${version#v}"
+}
+
+cmd_channel() {
+    require_installed
+    case "${1:-}" in
+        '') printf 'Kanal: %s\n' "$(current_channel)" ;;
+        stable | beta)
+            [ "$(current_channel)" = "$1" ] && { ok "The channel is already $1."; return 0; }
+            env_set INFRAVO_CHANNEL "$1"
+            ok "Channel set to $1."
+            [ "$1" = stable ] && printf 'Note: an installed pre-release stays until stable reaches a newer version (no automatic downgrade).\n'
+            ;;
+        *) die "Usage: infravo channel [stable|beta]" ;;
+    esac
+}
+
+# Mirrors the state of the last update for the interface (the application may only read status/).
+publish_state() {
+    local file; file="$(run_dir)/status/state.json"
+    printf '{\n  "from": "%s",\n  "to": "%s",\n  "status": "%s",\n  "started_at": "%s",\n  "backup": "%s"\n}\n' \
+        "$(kv_get "$(state_file)" FROM_VERSION)" "$(kv_get "$(state_file)" TO_VERSION)" "$(kv_get "$(state_file)" STATUS)" \
+        "$(kv_get "$(state_file)" STARTED_AT)" "$(basename "$(kv_get "$(state_file)" BACKUP_FILE)")" >"$file.tmp" && mv "$file.tmp" "$file"
+    chmod 644 "$file"
+}
+
+write_backup_status() {
+    # write_backup_status ok|failed FILE SIZE ENCRYPTED
+    local file; file="$(run_dir)/status/backup-status.json"
+    printf '{\n  "result": "%s",\n  "finished_at": "%s",\n  "file": "%s",\n  "size": "%s",\n  "encrypted": %s\n}\n' \
+        "$1" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${2:+$(basename "$2")}" "${3:-}" "${4:-false}" >"$file.tmp" && mv "$file.tmp" "$file"
+    chmod 644 "$file"
+}
+
+write_update_status() {
+    # write_update_status CURRENT LATEST AVAILABLE [URL]
+    printf '{\n  "checked_at": "%s",\n  "current": "%s",\n  "latest": "%s",\n  "available": %s,\n  "changelog_url": "%s",\n  "php_version": "%s",\n  "breaking": %s,\n  "channel": "%s"\n}\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" "${4:-}" "${5:-}" "${6:-false}" "$(current_channel)" >"$(status_file)"
+    chmod 644 "$(status_file)"
+}
+
+update_check() {
+    require_installed
+    local current latest work; current="$(env_get INFRAVO_VERSION)"
+    latest="$(latest_version)" || die "The latest version could not be determined ($RELEASE_BASE)."
+    work="$(mktemp -d)"; TMP_PATHS+=("$work")
+    fetch_release "$latest" "$work" || die "The release information could not be downloaded."
+    local php url breaking min
+    php="$(json_get "$work/release.json" php_version)"; url="$(json_get "$work/release.json" changelog_url)"
+    breaking="$(json_get "$work/release.json" breaking)"; min="$(json_get "$work/release.json" min_upgrade_from)"
+    if version_gt "$latest" "$current"; then
+        write_update_status "$current" "$latest" true "$url" "$php" "${breaking:-false}"
+        printf '%sUpdate available:%s %s → %s%s\n' "$C_GREEN$C_BOLD" "$C_OFF" "$current" "$latest" "${php:+  (PHP $php)}"
+        [ -n "$url" ] && printf '  Changes: %s\n' "$url"
+        [ "$breaking" = true ] && warn "This version contains changes that need your attention (see the change list)."
+        [ -n "$min" ] && version_gt "$min" "$current" && warn "A direct update is not possible: update to at least $min first."
+        printf '  Install with: infravo update\n'
+        return 10
+    fi
+    write_update_status "$current" "$latest" false "$url" "$php" false
+    ok "Infravo $current is up to date."
+    return 0
+}
+
+acquire_update_lock() {
+    local lock="$INFRAVO_HOME/.update.lock"
+    mkdir "$lock" 2>/dev/null || die "An update is already running (or an earlier one was aborted). If no update is running: rm -rf $lock"
+    TMP_PATHS+=("$lock")
+}
+
+image_ref() {
+    # image_ref SERVICE VERSION: full image name as in the Compose file
+    case "$1" in
+        app) printf '%s:%s' "$(env_get INFRAVO_IMAGE)" "$2" ;;
+        web) printf '%s:%s' "$(env_get INFRAVO_WEB_IMAGE)" "$2" ;;
+        ocr) printf '%s:%s' "$(env_get INFRAVO_OCR_IMAGE)" "$2" ;;
+        updater) printf '%s:%s' "$(env_get INFRAVO_UPDATER_IMAGE)" "$2" ;;
+    esac
+}
+
+# After pulling, checks that the images have exactly the digest from the signed release.
+verify_digests() {
+    local version="$1" release="$2" service digest ref
+    for service in app web ocr updater; do
+        digest="$(json_get "$release" "digest_$service")"
+        [ "$service" = updater ] && [ -z "$(env_get INFRAVO_UPDATER_IMAGE)" ] && continue
+        if [ -z "$digest" ]; then warn "The release lists no digest for $service; not checked."; continue; fi
+        ref="$(image_ref "$service" "$version")"
+        docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$ref" 2>/dev/null | grep -q "@${digest}\$" \
+            || { err "The image $ref does not have the expected digest ($digest). Aborting."; return 1; }
+    done
+    ok "Image digests match the release"
+}
+
+# A change of the MySQL major version is a separate, guided step and does not run automatically.
+db_image_changed() {
+    local old new
+    old="$(awk '/^    mysql:/ {f=1} f && /image:/ {print $2; exit}' "$INFRAVO_HOME/compose.yaml")"
+    new="$(awk '/^    mysql:/ {f=1} f && /image:/ {print $2; exit}' "$1")"
+    [ "$old" != "$new" ] && printf '%s → %s' "$old" "$new"
+    return 0
+}
+
+# Each template version adds its new .env keys in a function env_step_<n> (see below).
+env_step_3() {
+    ensure_env INFRAVO_CHANNEL stable
+}
+
+env_step_2() {
+    ensure_env INFRAVO_HOME "$INFRAVO_HOME"
+    ensure_env INFRAVO_UPDATER_IMAGE "ghcr.io/infravo/infravo-updater"
+    ensure_env INFRAVO_UPDATE_CHECK 1
+    ensure_env INFRAVO_RELEASE_BASE "$RELEASE_BASE"
+    ensure_run_dirs
+}
+
+ensure_env() { [ -n "$(env_get "$1")" ] || env_set "$1" "$2"; }
+
+env_upgrade() {
+    local from to step; from="$(env_get INFRAVO_TEMPLATE)"; from="${from:-1}"; to="$CLI_TEMPLATE"
+    step=$((from + 1))
+    while [ "$step" -le "$to" ]; do
+        if declare -F "env_step_$step" >/dev/null; then "env_step_$step"; fi
+        step=$((step + 1))
+    done
+    env_set INFRAVO_TEMPLATE "$to"
+}
+
+smoke_test() {
+    local ok_all=1
+    compose exec -T web wget -q -O /dev/null http://127.0.0.1:8080/up || { err "The health check /up failed."; ok_all=0; }
+    compose exec -T web wget -q -O /dev/null http://127.0.0.1:8080/infravo/login || { err "The sign-in page does not respond."; ok_all=0; }
+    compose exec -T app php artisan audit:verify >/dev/null 2>&1 || { err "The audit log hash chain is broken."; ok_all=0; }
+    [ -n "$(compose ps -q --status running queue 2>/dev/null)" ] || { err "The queue worker is not running."; ok_all=0; }
+    [ -n "$(compose ps -q --status running scheduler 2>/dev/null)" ] || { err "The scheduler is not running."; ok_all=0; }
+    [ "$ok_all" = 1 ]
+}
+
+# Restores the files of the old version and the backup from the start of the update (migrations cannot be reversed).
+update_rollback() {
+    local from="$1" backup_file="$2" pass_flag="${3:-}"
+    warn "Rolling back to version $from with the backup $(basename "$backup_file")"
+    [ -f "$INFRAVO_HOME/compose.yaml.prev" ] && cp "$INFRAVO_HOME/compose.yaml.prev" "$INFRAVO_HOME/compose.yaml"
+    env_set INFRAVO_VERSION "$from"
+    [ -n "$(kv_get "$(state_file)" PREV_TEMPLATE)" ] && env_set INFRAVO_TEMPLATE "$(kv_get "$(state_file)" PREV_TEMPLATE)"
+    local args=("$backup_file" --yes --no-safety-backup)
+    [ -n "$pass_flag" ] && args+=(--passphrase-file "$pass_flag")
+    cmd_restore "${args[@]}"
+}
+
+# Runs 'infravo update' with the CLI of the target release by briefly running its updater image as a separate container.
+run_with_target_updater() {
+    local target="$1" release="$2" assume_yes="$3" backup="$4" allow_db="$5" force="$6" pass_flag="$7"
+    local image digest; image="$(image_ref updater "$target")"; digest="$(json_get "$release" digest_updater)"
+    docker pull -q "$image" >/dev/null || { err "The updater image $image could not be pulled."; return 1; }
+    if [ -n "$digest" ]; then
+        docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image" 2>/dev/null | grep -q "@${digest}\$" || { err "The updater image $image does not have the expected digest ($digest)."; return 1; }
+    fi
+    local args=(update --version "$target" --yes)
+    [ "$backup" = 1 ] || args+=(--no-backup)
+    [ "$allow_db" = 1 ] && args+=(--allow-db-upgrade)
+    [ "$force" = 1 ] && args+=(--force)
+    [ -n "$pass_flag" ] && args+=(--passphrase-file "$pass_flag")
+    docker run --rm --name "infravo-update-$$" -v /var/run/docker.sock:/var/run/docker.sock -v "$INFRAVO_HOME:$INFRAVO_HOME" \
+        -e "INFRAVO_HOME=$INFRAVO_HOME" -e INFRAVO_IN_UPDATER=1 -e INFRAVO_NO_SELF_UPDATE=1 -e "INFRAVO_RELEASE_BASE=$RELEASE_BASE" \
+        --entrypoint infravo "$image" "${args[@]}"
+}
+
+cmd_update() {
+    case "${1:-}" in
+        check) shift; update_check "$@"; return $? ;;
+    esac
+    local target='' assume_yes=0 backup=1 pass_flag='' allow_db=0 force=0 bundle='' offline=0
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --version) target="${2#v}"; shift 2 ;;
+            -y | --yes) assume_yes=1; shift ;;
+            --no-backup) backup=0; shift ;;
+            --passphrase-file) pass_flag="$2"; shift 2 ;;
+            --allow-db-upgrade) allow_db=1; shift ;;
+            --force) force=1; shift ;;
+            --bundle) bundle="$2"; shift 2 ;;
+            *) die "Unknown option: $1 (see 'infravo help')" ;;
+        esac
+    done
+    require_installed
+    local current; current="$(env_get INFRAVO_VERSION)"
+    if [ -n "$bundle" ]; then
+        info "Opening the offline bundle"
+        bundle_open "$bundle"; local bundle_dir="$BUNDLE_DIR"
+        export INFRAVO_SOURCE_DIR="$bundle_dir"; offline=1
+        target="$(tr -d '[:space:]' <"$bundle_dir/VERSION")"
+        bundle_load "$bundle_dir" || die "The bundle's images could not be loaded."
+        ok "Bundle loaded (version $target)"
+    fi
+    [ -n "$target" ] || target="$(latest_version)" || die "The latest version could not be determined ($RELEASE_BASE)."
+    if [ "$target" = "$current" ] || { ! version_gt "$target" "$current" && [ "$force" = 0 ]; }; then ok "Infravo $current is up to date (target: $target)."; return 0; fi
+
+    local work; work="$(mktemp -d "$INFRAVO_HOME/.update.XXXXXX")"; TMP_PATHS+=("$work")
+    info "Checking release $target"
+    fetch_release "$target" "$work" || die "The release could not be downloaded or verified."
+    local min requires_cli php breaking url
+    min="$(json_get "$work/release.json" min_upgrade_from)"; requires_cli="$(json_get "$work/release.json" requires_cli)"
+    php="$(json_get "$work/release.json" php_version)"; breaking="$(json_get "$work/release.json" breaking)"; url="$(json_get "$work/release.json" changelog_url)"
+    if [ -n "$min" ] && version_gt "$min" "$current"; then die "A direct update from $current to $target is not possible. Please update to at least $min first."; fi
+    if [ -n "$requires_cli" ] && version_gt "$requires_cli" "$CLI_VERSION" && [ -n "${INFRAVO_IN_UPDATER:-}" ] && [ -z "${INFRAVO_NO_SELF_UPDATE:-}" ]; then
+        # The updater is older than the release requires: the update runs in a container with the updater image of the target version.
+        info "This update needs a newer CLI ($requires_cli); it runs in the updater of version $target"
+        run_with_target_updater "$target" "$work/release.json" "$assume_yes" "$backup" "$allow_db" "$force" "$pass_flag"
+        return $?
+    fi
+    if [ -n "$requires_cli" ] && version_gt "$requires_cli" "$CLI_VERSION" && [ -z "${INFRAVO_NO_SELF_UPDATE:-}" ]; then
+        info "This update needs a newer CLI ($requires_cli); updating the CLI first"
+        cmd_self_update "$target" || die "The CLI could not be updated."
+        local reexec=(update --version "$target")
+        [ "$assume_yes" = 1 ] && reexec+=(--yes)
+        [ -n "$pass_flag" ] && reexec+=(--passphrase-file "$pass_flag")
+        [ "$backup" = 1 ] || reexec+=(--no-backup)
+        [ "$allow_db" = 1 ] && reexec+=(--allow-db-upgrade)
+        [ "$force" = 1 ] && reexec+=(--force)
+        if [ -n "$bundle" ]; then reexec+=(--bundle "$bundle"); rm -rf "$BUNDLE_DIR"; unset INFRAVO_SOURCE_DIR; fi
+        rm -rf "$work"
+        INFRAVO_NO_SELF_UPDATE=1 exec "$SELF_PATH" "${reexec[@]}"
+    fi
+
+    printf '\n  Current: %s\n  Target:  %s%s\n' "$current" "$target" "${php:+   (PHP $php)}"
+    [ -n "$url" ] && printf '  Changes: %s\n' "$url"
+    [ "$breaking" = true ] && warn "This release contains changes that need attention. Please read the change list."
+    local dbchange; dbchange="$(db_image_changed "$work/compose.yaml")"
+    if [ -n "$dbchange" ] && [ "$allow_db" = 0 ]; then
+        die "This release changes the MySQL version ($dbchange). That is a separate step with a database migration: confirm with --allow-db-upgrade (a backup beforehand is mandatory)."
+    fi
+    [ -n "$dbchange" ] && [ "$backup" = 0 ] && die "A backup is mandatory when the MySQL version changes."
+
+    info "Pre-checks"
+    local configured_pass; configured_pass="$(conf_get PASSPHRASE_FILE)"
+    if [ "$backup" = 1 ] && [ -n "$configured_pass" ] && [ ! -r "$configured_pass" ]; then
+        die "The backup passphrase file $configured_pass is not readable here. When the update runs in the updater container, it must be below $INFRAVO_HOME."
+    fi
+    if [ "$force" = 0 ]; then
+        local service id status
+        for service in app web mysql redis queue scheduler; do
+            id="$(compose ps -q "$service" 2>/dev/null | head -n1)"
+            status="$([ -n "$id" ] && docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$id" || echo missing)"
+            case "$status" in healthy | running) ;; *) die "Service $service is not healthy ($status). Run 'infravo doctor' first or continue with --force." ;; esac
+        done
+        local free_kb; free_kb="$(df -Pk "$INFRAVO_HOME" | awk 'NR==2 {print $4}')"
+        [ "${free_kb:-0}" -ge 5000000 ] || die "Less than 5 GB of free disk space in $INFRAVO_HOME."
+    fi
+    ok "Services healthy, enough disk space"
+
+    if [ "$assume_yes" != 1 ]; then
+        have_tty || die "Without a terminal, please pass --yes."
+        printf '\nThe update interrupts Infravo for a few minutes. Before the update, %s.\n' "$([ "$backup" = 1 ] && echo 'a backup is created that a rollback can use' || echo 'NO backup is created')" >/dev/tty
+        [ "$(ask 'Run the update now (yes/no)' no)" = yes ] || die "Cancelled."
+    fi
+
+    acquire_update_lock
+    if [ "$offline" = 1 ]; then
+        info "Images from the bundle (already loaded and checked)"
+    else
+        info "Pulling new images (Infravo keeps running)"
+        INFRAVO_VERSION="$target" compose_with_file "$work/compose.yaml" pull --quiet || die "The images for $target could not be pulled."
+        verify_digests "$target" "$work/release.json" || die "The image check failed; nothing was changed."
+    fi
+
+    local prev_template; prev_template="$(env_get INFRAVO_TEMPLATE)"
+    kv_set "$(state_file)" FROM_VERSION "$current"; kv_set "$(state_file)" TO_VERSION "$target"
+    kv_set "$(state_file)" STARTED_AT "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; kv_set "$(state_file)" STATUS running
+    kv_set "$(state_file)" PREV_TEMPLATE "${prev_template:-1}"
+
+    local backup_file=''
+    info "Wartungsmodus"
+    compose exec -T app php artisan down --retry=120 >/dev/null 2>&1 && MAINTENANCE_ON=1 || warn "Maintenance mode could not be enabled."
+    if [ "$backup" = 1 ]; then
+        info "Backup before the update"
+        local bargs=(--quiet --label "pre-update-${current}-to-${target}")
+        resolve_passphrase "$pass_flag"
+        case "$PASS_SPEC" in file:*) bargs+=(--passphrase-file "${PASS_SPEC#file:}") ;; env:*) bargs+=(--encrypt) ;; esac
+        backup_create "${bargs[@]}" || { kv_set "$(state_file)" STATUS failed; die "The backup failed; nothing was changed."; }
+        backup_file="$(cat "$INFRAVO_HOME/.last-backup")"
+        kv_set "$(state_file)" BACKUP_FILE "$backup_file"
+        ok "Backup: $(basename "$backup_file")"
+    fi
+
+    info "Stopping services and replacing files"
+    local stop=(queue scheduler web app); [ "$(env_get INFRAVO_PROXY)" = caddy ] && stop=(caddy "${stop[@]}")
+    compose stop "${stop[@]}" >/dev/null 2>&1 || true
+    cp "$INFRAVO_HOME/compose.yaml" "$INFRAVO_HOME/compose.yaml.prev"
+    cp "$(env_file)" "$INFRAVO_HOME/.env.prev"; chmod 600 "$INFRAVO_HOME/.env.prev"
+    install -m 640 "$work/compose.yaml" "$INFRAVO_HOME/compose.yaml"
+    env_set INFRAVO_VERSION "$target"
+    env_upgrade
+
+    update_failed() {
+        err "$1"
+        rm -f "$INFRAVO_HOME/.env.prev"
+        kv_set "$(state_file)" STATUS failed
+        if [ -n "$backup_file" ]; then
+            update_rollback "$current" "$backup_file" "$pass_flag" && { kv_set "$(state_file)" STATUS rolled_back; publish_state; backup_note update.rolled_back "Update to $target failed, rolled back to $current" critical "from=$current" "to=$target" "reason=$1"; err "The update was rolled back. Infravo is running version $current again."; exit 1; }
+            err "The automatic rollback failed. Manually: infravo restore $backup_file"
+        else
+            err "There is no backup for an automatic rollback (--no-backup). Files of the old version: compose.yaml.prev, .env.prev."
+            cp "$INFRAVO_HOME/compose.yaml.prev" "$INFRAVO_HOME/compose.yaml"; cp "$INFRAVO_HOME/.env.prev" "$(env_file)"; rm -f "$INFRAVO_HOME/.env.prev"
+        fi
+        exit 1
+    }
+
+    info "Migrating the database"
+    compose run --rm --no-deps -T app artisan migrate --force --no-interaction >/dev/null 2>"$work/migrate.err" || { grep -v '^#' "$work/migrate.err" | head -n 4 >&2; update_failed "The database migration failed."; }
+    compose run --rm --no-deps -T app artisan up >/dev/null 2>&1 || true
+    MAINTENANCE_ON=0
+    info "Starting the new version"
+    up_all || update_failed "The services could not be started."
+    wait_healthy app 240 || update_failed "The application did not become ready in time."
+    wait_healthy web 120 || update_failed "The web server did not become ready in time."
+    [ "$(env_get INFRAVO_PROXY)" = caddy ] && { wait_healthy caddy 120 || update_failed "Caddy did not become ready in time."; }
+    info "Gesundheitstest"
+    smoke_test || update_failed "The health check after the update failed."
+
+    kv_set "$(state_file)" STATUS ok
+    publish_state
+    backup_note update.completed "Update from $current to $target completed" notice "from=$current" "to=$target" "php=$php" "backup=$([ -n "$backup_file" ] && basename "$backup_file")"
+    write_update_status "$target" "$target" false "$url" "$php" false
+    docker image prune -f >/dev/null 2>&1 || true
+    refresh_updater
+    rm -f "$INFRAVO_HOME/.env.prev"
+    printf '\n%sUpdate completed: %s → %s%s\n' "$C_GREEN$C_BOLD" "$current" "$target" "$C_OFF"
+    [ -n "$backup_file" ] && printf '  Roll back (discards all changes since the update): infravo rollback\n'
+    return 0
+}
+
+# Starts all services. When the CLI runs in the updater container, the updater itself is left alone (it would otherwise stop in the middle of the update).
+up_all() {
+    if [ -n "${INFRAVO_IN_UPDATER:-}" ]; then
+        local services=() name
+        while IFS= read -r name; do [ "$name" = updater ] || services+=("$name"); done < <(compose config --services)
+        compose up -d "${services[@]}" >/dev/null
+    else
+        compose up -d >/dev/null
+    fi
+}
+
+# After an update the updater replaces itself through a short-lived helper container (a running container cannot recreate itself).
+refresh_updater() {
+    [ -n "${INFRAVO_IN_UPDATER:-}" ] || return 0
+    local image; image="$(image_ref updater "$(env_get INFRAVO_VERSION)")"
+    docker run -d --rm --name "infravo-updater-refresh-$$" -v /var/run/docker.sock:/var/run/docker.sock -v "$INFRAVO_HOME:$INFRAVO_HOME" \
+        -e "INFRAVO_HOME=$INFRAVO_HOME" -e INFRAVO_IN_UPDATER=1 --entrypoint infravo "$image" __refresh-updater >/dev/null 2>&1 || warn "The updater could not be restarted (docker compose up -d updater)."
+}
+
+# Like compose(), but with a different Compose file (pre-pulling the images before the switch).
+compose_with_file() {
+    local file="$1"; shift
+    COMPOSE_PROGRESS=quiet docker compose --project-directory "$INFRAVO_HOME" -f "$file" --env-file "$(env_file)" "$@"
+}
+
+cmd_rollback() {
+    local assume_yes=0 pass_flag=''
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            -y | --yes) assume_yes=1; shift ;;
+            --passphrase-file) pass_flag="$2"; shift 2 ;;
+            *) die "Unknown option: $1" ;;
+        esac
+    done
+    require_installed
+    local from to backup_file status
+    from="$(kv_get "$(state_file)" FROM_VERSION)"; to="$(kv_get "$(state_file)" TO_VERSION)"
+    backup_file="$(kv_get "$(state_file)" BACKUP_FILE)"; status="$(kv_get "$(state_file)" STATUS)"
+    [ -n "$from" ] && [ -n "$backup_file" ] && [ -f "$backup_file" ] || die "There is no update with a backup to roll back to."
+    [ "$status" = ok ] || die "The last update has the status '${status}'; a rollback is only possible after a completed update."
+    [ "$(env_get INFRAVO_VERSION)" = "$to" ] || die "The installed version ($(env_get INFRAVO_VERSION)) does not match the last update ($to)."
+    if [ "$assume_yes" != 1 ]; then
+        warn "Back to version $from: all changes since the update (new data, files, audit entries) will be lost."
+        [ "$(ask 'Type ROLLBACK to confirm')" = 'ROLLBACK' ] || die "Cancelled."
+    fi
+    acquire_update_lock
+    update_rollback "$from" "$backup_file" "$pass_flag" || die "The rollback failed."
+    kv_set "$(state_file)" STATUS rolled_back
+    publish_state
+    backup_note update.rolled_back "Manually rolled back from $to to $from" warning "from=$to" "to=$from"
+    ok "Infravo is running version $from again."
+    refresh_updater
+}
+
+cmd_self_update() {
+    local target="${1:-}" tmp work
+    work="$(mktemp -d)"; TMP_PATHS+=("$work")
+    [ -n "$target" ] || target="$(latest_version)" || die "The latest version could not be determined."
+    target="${target#v}"
+    tmp="$work/infravo"
+    if [ -n "${INFRAVO_SOURCE_DIR:-}" ] && [ -f "$INFRAVO_SOURCE_DIR/infravo" ]; then cp "$INFRAVO_SOURCE_DIR/infravo" "$tmp"; cp "$INFRAVO_SOURCE_DIR/SHA256SUMS" "$work/SHA256SUMS"
+    else
+        fetch "$(release_url "$target" infravo)" "$tmp" || die "The CLI $target could not be downloaded."
+        fetch "$(release_url "$target" SHA256SUMS)" "$work/SHA256SUMS" || die "SHA256SUMS could not be downloaded."
+    fi
+    local expected; expected="$(awk '$2 == "infravo" || $2 == "*infravo" {print $1}' "$work/SHA256SUMS")"
+    [ -n "$expected" ] && [ "$expected" = "$(sha256_of "$tmp")" ] || die "The checksum of the new CLI does not match. Aborting."
+    bash -n "$tmp" || die "The downloaded CLI is broken."
+    [ -w "$SELF_PATH" ] && [ -w "$(dirname "$SELF_PATH")" ] || die "No write permission for $SELF_PATH (run with sudo)."
+    install -m 0755 "$tmp" "$SELF_PATH.new" && mv "$SELF_PATH.new" "$SELF_PATH"
+    ok "CLI updated to $target"
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Offline bundles (for servers without internet access)
+# ---------------------------------------------------------------------------------------------------------------------
+
+BUNDLE_DIR=''
+
+# Prints the image names of a release: the four Infravo images with version tag and the fixed images of the Compose file.
+bundle_refs() {
+    local version="$1" compose="$2" with_llm="${3:-0}" third_party="${4:-1}" var ref
+    for var in INFRAVO_IMAGE INFRAVO_WEB_IMAGE INFRAVO_UPDATER_IMAGE INFRAVO_OCR_IMAGE; do
+        ref="${!var:-}"
+        [ -n "$ref" ] || ref="$(sed -n "s/.*\${$var:-\([^}]*\)}.*/\1/p" "$compose" | head -n1)"
+        [ -n "$ref" ] && printf '%s:%s\n' "$ref" "$version"
+    done
+    [ "$third_party" = 1 ] || return 0
+    sed -n 's/^ *image: *\([^$ ]*\) *$/\1/p' "$compose" | { if [ "$with_llm" = 1 ]; then cat; else grep -v '^ollama/'; fi; }
+    ref="${INFRAVO_CADDY_IMAGE:-}"; [ -n "$ref" ] || ref="$(sed -n 's/.*\${INFRAVO_CADDY_IMAGE:-\([^}]*\)}.*/\1/p' "$compose" | head -n1)"
+    [ -n "$ref" ] && printf '%s\n' "$ref"
+    return 0
+}
+
+cmd_bundle() {
+    case "${1:-}" in
+        create) shift; bundle_create "$@" ;;
+        *) die "Usage: infravo bundle create [--version X.Y.Z] [--output FILE] [--channel stable|beta] [--with-llm] [--only-infravo]" ;;
+    esac
+}
+
+bundle_create() {
+    local version='' output='' channel='' with_llm=0 third_party=1
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --version) version="${2#v}"; shift 2 ;;
+            --output) output="$2"; shift 2 ;;
+            --channel) channel="$2"; shift 2 ;;
+            --with-llm) with_llm=1; shift ;;
+            --only-infravo) third_party=0; shift ;;
+            *) die "Unknown option: $1" ;;
+        esac
+    done
+    has docker || die "Docker is required to create the bundle."
+    docker info >/dev/null 2>&1 || die "Docker is not running."
+    [ -n "$version" ] || version="$(latest_version "${channel:-stable}")" || die "The latest version could not be determined ($RELEASE_BASE)."
+    output="${output:-infravo-bundle-${version}.tar}"
+    local stage; stage="$(mktemp -d "$(cd "$(dirname "$output")" && pwd)/.bundle.XXXXXX")"; TMP_PATHS+=("$stage")
+    info "Downloading release $version"
+    fetch_release "$version" "$stage" || die "The release could not be downloaded or verified."
+    local file expected
+    for file in infravo VERSION; do
+        if [ -n "${INFRAVO_SOURCE_DIR:-}" ]; then cp "$INFRAVO_SOURCE_DIR/$file" "$stage/$file"; else fetch "$(release_url "$version" "$file")" "$stage/$file" || die "$file could not be downloaded."; fi
+        expected="$(awk -v f="$file" '$2 == f || $2 == "*" f {print $1}' "$stage/SHA256SUMS")"
+        [ -n "$expected" ] && [ "$expected" = "$(sha256_of "$stage/$file")" ] || die "The checksum of $file does not match."
+    done
+    local refs=() ref
+    while IFS= read -r ref; do [ -n "$ref" ] && refs+=("$ref"); done < <(bundle_refs "$version" "$stage/compose.yaml" "$with_llm" "$third_party")
+    info "Pulling ${#refs[@]} images"
+    for ref in "${refs[@]}"; do docker pull -q "$ref" >/dev/null || die "The image $ref could not be pulled."; done
+    # The Infravo images must have exactly the digests from the release; the bundle then records their IDs, which are checked offline on import.
+    local service digest var base
+    for service in app web updater ocr; do
+        case "$service" in app) var=INFRAVO_IMAGE ;; web) var=INFRAVO_WEB_IMAGE ;; updater) var=INFRAVO_UPDATER_IMAGE ;; ocr) var=INFRAVO_OCR_IMAGE ;; esac
+        digest="$(json_get "$stage/release.json" "digest_$service")"; [ -n "$digest" ] || continue
+        base="${!var:-}"; [ -n "$base" ] || base="$(sed -n "s/.*\${$var:-\([^}]*\)}.*/\1/p" "$stage/compose.yaml" | head -n1)"
+        docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$base:$version" | grep -q "@${digest}\$" || die "The image $base:$version does not have the expected digest ($digest)."
+    done
+    ok "Image digests match the release"
+    : >"$stage/images.ids"
+    for ref in "${refs[@]}"; do printf '%s=%s\n' "$ref" "$(docker image inspect --format '{{.Id}}' "$ref")" >>"$stage/images.ids"; done
+    info "Saving images (this takes a few minutes)"
+    docker save "${refs[@]}" | gzip -c >"$stage/images.tar.gz" || die "The images could not be saved."
+    printf '{\n  "format": 1,\n  "version": "%s",\n  "created_at": "%s",\n  "images": %s\n}\n' "$version" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${#refs[@]}" >"$stage/BUNDLE.json"
+    sha256_write "$stage"; mv "$stage/checksums.sha256" "$stage/bundle.sha256"
+    tar -C "$stage" -cf "$output" . || die "The bundle could not be created."
+    (cd "$(dirname "$output")" && if has sha256sum; then sha256sum "$(basename "$output")"; else shasum -a 256 "$(basename "$output")"; fi >"$(basename "$output").sha256")
+    ok "Bundle created: $output ($(du -h "$output" | awk '{print $1}'))"
+    printf 'On the target server: tar -xOf %s ./infravo > infravo && sudo install -m 755 infravo /usr/local/bin/infravo\n  then: sudo infravo install --bundle %s   or   sudo infravo update --bundle %s\nPlease transfer the checksum (%s.sha256) separately and check it before importing.\n' "$(basename "$output")" "$(basename "$output")" "$(basename "$output")" "$(basename "$output")"
+}
+
+# Extracts and checks a bundle (path in BUNDLE_DIR; call without command substitution so the directory is removed again).
+bundle_open() {
+    local file="$1" work
+    [ -f "$file" ] || die "The bundle $file was not found."
+    if [ -f "$file.sha256" ]; then sha256_check "$(cd "$(dirname "$file")" && pwd)" "$(basename "$file").sha256" || die "The bundle checksum does not match."; else warn "No checksum file next to the bundle; only the inner checksums are checked."; fi
+    work="$(mktemp -d "$(cd "$(dirname "$file")" && pwd)/.bundle-open.XXXXXX")"; TMP_PATHS+=("$work")
+    tar -xf "$file" -C "$work" || die "The bundle cannot be extracted."
+    [ -f "$work/bundle.sha256" ] && [ -f "$work/release.json" ] && [ -f "$work/images.tar.gz" ] && [ -f "$work/VERSION" ] || die "This is not a valid Infravo bundle."
+    sha256_check "$work" bundle.sha256 || die "The bundle content is damaged (checksums do not match)."
+    BUNDLE_DIR="$work"
+}
+
+bundle_load() {
+    local dir="$1" ref id
+    gunzip -c "$dir/images.tar.gz" | docker load >/dev/null || return 1
+    while IFS='=' read -r ref id; do
+        [ -n "$ref" ] || continue
+        [ "$(docker image inspect --format '{{.Id}}' "$ref" 2>/dev/null)" = "$id" ] || { err "The loaded image $ref does not match the bundle."; return 1; }
+    done <"$dir/images.ids"
+}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Updater service (runs in the container "updater" and carries out jobs from the interface)
+# ---------------------------------------------------------------------------------------------------------------------
+
+JOB_ID=''; JOB_ACTION=''; JOB_VERSION=''; JOB_BY=''; JOB_STARTED=''
+
+json_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037'; }
+
+# Writes the state of the current job atomically to run/status/job.json (the application reads it).
+write_job() {
+    # write_job STATE STEP [END] [EXIT_CODE]
+    local file; file="$(run_dir)/status/job.json"
+    printf '{\n  "id": "%s",\n  "action": "%s",\n  "version": "%s",\n  "requested_by": "%s",\n  "state": "%s",\n  "step": "%s",\n  "started_at": "%s",\n  "finished_at": "%s",\n  "exit_code": %s\n}\n' \
+        "$JOB_ID" "$JOB_ACTION" "$JOB_VERSION" "$(json_escape "$JOB_BY")" "$1" "$(json_escape "${2:-}")" "$JOB_STARTED" "${3:-}" "${4:-null}" >"$file.tmp" && mv "$file.tmp" "$file"
+    chmod 644 "$file"
+}
+
+run_job() {
+    # run_job ACTION VERSION REQUESTED_BY
+    JOB_ACTION="$1"; JOB_VERSION="${2:-}"; JOB_BY="${3:-}"; JOB_ID="$(date +%s)-$RANDOM"; JOB_STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    local log work rc=1 args=()
+    log="$(run_dir)/status/job.log"; : >"$log"; chmod 644 "$log"
+    work="$(mktemp -d)"; TMP_PATHS+=("$work")
+    write_job running "Starting"
+    case "$JOB_ACTION" in
+        check) args=(update check) ;;
+        update) args=(update --yes); [ -n "$JOB_VERSION" ] && [ "$JOB_VERSION" != latest ] && args+=(--version "$JOB_VERSION") ;;
+        backup) args=(backup) ;;
+        rollback) args=(rollback --yes) ;;
+    esac
+    {
+        INFRAVO_IN_UPDATER=1 "$SELF_PATH" "${args[@]}" 2>&1 || echo "__EXIT:$?" >"$work/rc"
+        [ -f "$work/rc" ] || echo "__EXIT:0" >"$work/rc"
+    } | while IFS= read -r line; do
+        printf '%s\n' "$line" >>"$log"
+        case "$line" in "==> "*) write_job running "${line#==> }" ;; esac
+    done
+    rc="$(sed 's/^__EXIT://' "$work/rc" 2>/dev/null || echo 1)"
+    # 'update check' reports an available update with exit code 10; that is not an error.
+    if [ "$rc" = 0 ] || { [ "$JOB_ACTION" = check ] && [ "$rc" = 10 ]; }; then
+        write_job succeeded "Completed" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" 0
+    else
+        write_job failed "Failed" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${rc:-1}"
+    fi
+}
+
+handle_request() {
+    local file="$1" action version by
+    if [ -L "$file" ] || [ ! -f "$file" ] || [ "$(wc -c <"$file")" -gt 2048 ] || [ -n "$(find "$file" -mmin +15 2>/dev/null)" ]; then rm -f "$file"; return 0; fi
+    action="$(json_get "$file" action)"; version="$(json_get "$file" version)"
+    by="$(json_get "$file" requested_by | tr -cd 'A-Za-z0-9@._ -' | cut -c1-100)"
+    rm -f "$file"
+    case "$action" in check | update | backup | rollback) ;; *) warn "Discarded a job with an unknown action."; return 0 ;; esac
+    if [ -n "$version" ] && [ "$version" != latest ] && ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$'; then warn "Discarded a job with an invalid version."; return 0; fi
+    info "Job: $action ${version:-} (by ${by:-unknown})"
+    run_job "$action" "$version" "$by"
+}
+
+cmd_updater_daemon() {
+    require_installed
+    [ -S /var/run/docker.sock ] || die "The Docker socket is not mounted."
+    ensure_run_dirs
+    info "Updater $CLI_VERSION started"
+    local next_check=0 now request
+    while true; do
+        date +%s >"$(run_dir)/status/heartbeat" 2>/dev/null || true
+        for request in "$(run_dir)"/requests/req-*.json; do
+            [ -e "$request" ] || continue
+            handle_request "$request" || true
+        done
+        now="$(date +%s)"
+        if [ "$(env_get INFRAVO_UPDATE_CHECK)" != 0 ] && [ "$now" -ge "$next_check" ]; then
+            INFRAVO_IN_UPDATER=1 "$SELF_PATH" update check >/dev/null 2>&1 || true
+            next_check=$((now + 21600))
+        fi
+        sleep 3
+    done
+}
+
+cmd_updater() {
+    require_installed
+    local profiles
+    case "${1:-status}" in
+        status)
+            local beat age; beat="$(cat "$(run_dir)/status/heartbeat" 2>/dev/null || echo 0)"; age=$(( $(date +%s) - beat ))
+            if [ "$age" -lt 120 ]; then ok "The updater is running (last heartbeat ${age}s ago)"; else warn "The updater is not running (or not set up): infravo updater enable"; fi
+            [ -f "$(run_dir)/status/job.json" ] && printf 'Last job: %s (%s)\n' "$(json_get "$(run_dir)/status/job.json" action)" "$(json_get "$(run_dir)/status/job.json" state)"
+            ;;
+        enable)
+            env_step_2
+            profiles="$(env_get COMPOSE_PROFILES)"
+            case ",$profiles," in *,updater,*) ;; *) env_set COMPOSE_PROFILES "${profiles:+$profiles,}updater" ;; esac
+            compose up -d updater >/dev/null && ok "The updater is set up. Updates can now be started under Settings → System updates."
+            ;;
+        disable)
+            profiles="$(env_get COMPOSE_PROFILES)"
+            env_set COMPOSE_PROFILES "$(printf '%s' "$profiles" | tr ',' '\n' | grep -vx updater | paste -sd, -)"
+            compose rm -sf updater >/dev/null 2>&1 || true
+            ok "The updater has been removed (it held the Docker access). Keep updating with 'infravo update'."
+            ;;
+        *) die "Usage: infravo updater status | enable | disable" ;;
+    esac
+}
+
+cmd_version() {
+    printf 'infravo CLI %s\n' "$CLI_VERSION"
+    [ -f "$(env_file)" ] && printf 'Infravo %s\n' "$(env_get INFRAVO_VERSION)"
+    return 0
+}
+
+cmd_help() {
+    cat <<HELP
+${C_BOLD}infravo${C_OFF} – installs and operates Infravo
+
+Usage: infravo <command> [options]
+
+Setup
+  install [options]      Set up Infravo on this server
+      --domain NAME        Domain or IP address
+      --proxy caddy|external
+                           caddy: install a Caddy server as well (handles HTTPS)
+                           external: your own reverse proxy (Infravo serves plain HTTP)
+      --tls files|internal|acme|acme-custom   (only with --proxy caddy)
+                           files: certificate from your CA (--cert FILE --key FILE)
+                           internal: Caddy's internal CA · acme: Let's Encrypt
+                           acme-custom: your own ACME server (--acme-url URL [--acme-root FILE])
+      --http-port N  --https-port N  --bind ADDRESS
+      --public-url URL     public address with --proxy external (default: https://<domain>)
+      --version X.Y.Z      a specific version instead of the latest · --channel stable|beta
+      --bundle FILE        install from an offline bundle (no internet)
+      --with-llm           also install the local language model for invoice recognition
+      --no-admin           do not create an administrator
+      --no-updater         do not install the updater container (updates from the interface)
+      -y, --yes            no questions (requires --domain)
+  uninstall [--purge] [-y]  Remove the containers; with --purge also all data
+
+Operation
+  start | stop | restart [service]
+  status                 Version, address and state of the services
+  logs [service]         Logs (without a service: all, following)
+  backup [options]       Create a backup (database, audit log, files, configuration)
+      --passphrase-file FILE  encrypt · --keep N  keep only N backups
+      --maintenance  maintenance mode during the backup · --dir FOLDER · --no-env
+  backup list | verify [file|latest] [--deep] | schedule --daily HH:MM [--keep N] [--passphrase-file FILE]
+                         List, verification (--deep: test restore) and daily schedule
+  restore <file|latest> [--yes] [--passphrase-file FILE]
+                         Restore a backup, also on a new server without an installation
+  update [check]         Update to the latest version (or only check whether one is available)
+      --version X.Y.Z  a specific version · --bundle FILE (offline bundle) · --yes · --no-backup · --passphrase-file FILE · --allow-db-upgrade
+  rollback               Roll back to the version before the last update (discards newer data)
+  channel [stable|beta]  Show or change the update channel
+  bundle create          Create an offline bundle for servers without internet (--version, --output, --with-llm, --only-infravo)
+  self-update            Update this CLI
+  updater status|enable|disable   Updater container for updates from the interface
+  doctor                 Check the installation (services, permissions, storage, audit log, reachability)
+  admin create           Create an administrator
+  demo [--yes]           Demo mode: create demo data and the user 'Admin' (password 'Admin') – test systems only
+  tls status | install --cert FILE --key FILE   Show or renew the certificate (Caddy only)
+  artisan <command>      Run an Artisan command in the application
+  shell [service]        Open a shell in a container
+  exec <service> <command>  Run a command in a container
+  version | help
+
+Folder: ${INFRAVO_HOME} (change with INFRAVO_HOME)
+HELP
+}
+
+main() {
+    local command="${1:-help}"
+    if [ -z "${INFRAVO_RELEASE_BASE:-}" ] && [ -f "$(env_file)" ]; then
+        local configured_base; configured_base="$(env_get INFRAVO_RELEASE_BASE)"
+        [ -n "$configured_base" ] && RELEASE_BASE="$configured_base"
+    fi
+    [ $# -gt 0 ] && shift
+    case "$command" in
+        install) cmd_install "$@" ;;
+        start) cmd_start "$@" ;;
+        stop) cmd_stop "$@" ;;
+        restart) cmd_restart "$@" ;;
+        status | ps) cmd_status ;;
+        logs) cmd_logs "$@" ;;
+        doctor) cmd_doctor ;;
+        admin) cmd_admin "$@" ;;
+        demo) cmd_demo "$@" ;;
+        tls) cmd_tls "$@" ;;
+        backup) cmd_backup "$@" ;;
+        restore) cmd_restore "$@" ;;
+        update) cmd_update "$@" ;;
+        updater) cmd_updater "$@" ;;
+        channel) cmd_channel "$@" ;;
+        bundle) cmd_bundle "$@" ;;
+        __updater) cmd_updater_daemon ;;
+        __refresh-updater) sleep 5; compose up -d --no-deps updater ;;
+        rollback) cmd_rollback "$@" ;;
+        self-update) cmd_self_update "$@" ;;
+        artisan) cmd_artisan "$@" ;;
+        shell) cmd_shell "$@" ;;
+        exec) cmd_exec "$@" ;;
+        uninstall) cmd_uninstall "$@" ;;
+        version | --version | -v) cmd_version ;;
+        help | --help | -h) cmd_help ;;
+        *) err "Unknown command: $command"; cmd_help; exit 2 ;;
+    esac
+}
+
+main "$@"
