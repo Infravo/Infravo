@@ -17,9 +17,9 @@ class AccessControlTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
 
-        $this->actingAs($user)->get('/infravo')->assertOk();
-        $this->get('/infravo/shield/roles')->assertForbidden();
-        $this->get('/infravo/activitylogs')->assertForbidden();
+        $this->actingAs($user)->get('/app')->assertOk();
+        $this->get('/app/shield/roles')->assertForbidden();
+        $this->get('/app/activitylogs')->assertForbidden();
     }
 
     public function test_administrators_can_access_both_foundation_plugins(): void
@@ -27,8 +27,8 @@ class AccessControlTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
 
-        $this->actingAs($user)->get('/infravo/shield/roles')->assertOk();
-        $this->get('/infravo/activitylogs')->assertOk();
+        $this->actingAs($user)->get('/app/shield/roles')->assertOk();
+        $this->get('/app/activitylogs')->assertOk();
     }
 
     public function test_explicit_read_permissions_allow_audit_access_without_role_management(): void
@@ -37,8 +37,8 @@ class AccessControlTest extends TestCase
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
         $user->givePermissionTo(Permission::findOrCreate('ViewAny:Activity', 'web'));
 
-        $this->actingAs($user)->get('/infravo/activitylogs')->assertOk();
-        $this->get('/infravo/shield/roles')->assertForbidden();
+        $this->actingAs($user)->get('/app/activitylogs')->assertOk();
+        $this->get('/app/shield/roles')->assertForbidden();
     }
 
     public function test_seeding_is_idempotent_and_creates_no_accounts(): void

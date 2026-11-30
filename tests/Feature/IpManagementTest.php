@@ -188,17 +188,17 @@ class IpManagementTest extends TestCase
 
     public function test_guest_is_redirected_to_login(): void
     {
-        $this->get('/infravo/subnets')->assertRedirect('/infravo/login');
+        $this->get('/app/subnets')->assertRedirect('/app/login');
     }
 
     public function test_panel_access_alone_does_not_grant_ip_or_subnet_permissions(): void
     {
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
-        $this->actingAs($user)->get('/infravo/subnets')->assertForbidden();
-        $this->get('/infravo/ip-addresses')->assertForbidden();
-        $this->get('/infravo/subnets/create')->assertForbidden();
-        $this->get('/infravo/ip-addresses/create')->assertForbidden();
+        $this->actingAs($user)->get('/app/subnets')->assertForbidden();
+        $this->get('/app/ip-addresses')->assertForbidden();
+        $this->get('/app/subnets/create')->assertForbidden();
+        $this->get('/app/ip-addresses/create')->assertForbidden();
     }
 
     public function test_each_crud_permission_and_import_permission_is_enforced_by_the_gate(): void

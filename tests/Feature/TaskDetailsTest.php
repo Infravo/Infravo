@@ -166,7 +166,7 @@ class TaskDetailsTest extends TestCase
         $this->assertTrue($point->fresh()->is_completed);
         $this->assertSame('Erneut gespeichert', $task->fresh()->title);
         $this->assertSame([['target_id' => $task->id, 'type' => 'blocks']], TaskEditor::details($blocker->fresh())['links']);
-        $this->get('/infravo/tasks/'.$task->id)->assertOk()->assertSee('Erster Punkt')->assertSee('is blocked by')->assertSee('Freigabe');
+        $this->get('/app/tasks/'.$task->id)->assertOk()->assertSee('Erster Punkt')->assertSee('is blocked by')->assertSee('Freigabe');
     }
 
     #[DataProvider('progressStates')]
@@ -178,7 +178,7 @@ class TaskDetailsTest extends TestCase
             'position' => $sequence->index, 'is_completed' => $sequence->index < $completed,
         ])->create();
 
-        $response = $this->get('/infravo/tasks')->assertOk();
+        $response = $this->get('/app/tasks')->assertOk();
         $document = new DOMDocument;
         @$document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new DOMXPath($document);
@@ -193,7 +193,7 @@ class TaskDetailsTest extends TestCase
         }
         $this->assertSame('todo', $task->fresh()->status);
         $this->editor($task)->assertActionDataSet(['description' => '<p>Nur in der Beschreibung sichtbar.</p>']);
-        $this->get('/infravo/tasks/'.$task->id)->assertOk()->assertSee('Nur in der Beschreibung sichtbar.');
+        $this->get('/app/tasks/'.$task->id)->assertOk()->assertSee('Nur in der Beschreibung sichtbar.');
     }
 
     public static function progressStates(): array
@@ -294,7 +294,7 @@ class TaskDetailsTest extends TestCase
         $this->assertSame([], TaskEditor::details($task)['links']);
         $this->assertArrayNotHasKey($hidden->id, TaskEditor::targets($task, ''));
         $this->assertNull(TaskEditor::targetLabel($hidden->id));
-        $this->get('/infravo/tasks/'.$task->id)->assertOk()->assertDontSee('Nicht sichtbares Ziel');
+        $this->get('/app/tasks/'.$task->id)->assertOk()->assertDontSee('Nicht sichtbares Ziel');
         TaskEditor::save($task, $this->data($task, ['title' => 'Sichtbare Änderung']));
         $this->assertDatabaseCount('task_links', 1);
         $this->editor($task)->fillForm(['links' => [['target_id' => $hidden->id, 'type' => 'linked']]])
@@ -385,7 +385,7 @@ class TaskDetailsTest extends TestCase
         $other = Task::factory()->create(['title' => '<script>alert(2)</script>']);
         TaskLink::factory()->create(['source_id' => $task->id, 'target_id' => $other->id]);
 
-        $this->get('/infravo/tasks/'.$task->id)->assertOk()
+        $this->get('/app/tasks/'.$task->id)->assertOk()
             ->assertSee('&lt;img src=x onerror=alert(1)&gt;', false)->assertDontSee('<img src=x onerror=alert(1)>', false)
             ->assertSee('&lt;script&gt;alert(2)&lt;/script&gt;', false)->assertDontSee('<script>alert(2)</script>', false);
         $this->editor($task)->assertMountedActionModalDontSee('<img src=x onerror=alert(1)>', false);
@@ -397,7 +397,7 @@ class TaskDetailsTest extends TestCase
         Task::factory()->count(4)->has(TaskSubtask::factory()->count(2), 'subtasks')->create();
         DB::enableQueryLog();
 
-        $this->get('/infravo/tasks')->assertOk()->assertSee('0 / 2 done');
+        $this->get('/app/tasks')->assertOk()->assertSee('0 / 2 done');
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
 

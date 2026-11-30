@@ -12,7 +12,7 @@ class ResolveSsoPanel
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->is('infravo/oauth/callback/*', 'support/oauth/callback/*')) {
+        if ($request->is('app/oauth/callback/*', 'support/oauth/callback/*')) {
             $state = $request->input('state');
             $expected = $request->session()->get('state');
             if (is_string($state) && is_string($expected) && hash_equals($expected, $state)) {

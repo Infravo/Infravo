@@ -48,22 +48,22 @@ class DomainAttachmentTest extends TestCase
         $media = DomainAttachments::upload($asset, $this->file());
         $this->assertSame('domain-attachments', $media->disk);
         $this->assertSame('domain-attachments', $media->conversions_disk);
-        $this->get('/infravo/attachments/'.$media->id)->assertOk()->assertDownload($media->file_name)->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('Cache-Control', 'no-store, private');
+        $this->get('/app/attachments/'.$media->id)->assertOk()->assertDownload($media->file_name)->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('Cache-Control', 'no-store, private');
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
-        $this->actingAs($user)->get('/infravo/attachments/'.$media->id)->assertForbidden();
+        $this->actingAs($user)->get('/app/attachments/'.$media->id)->assertForbidden();
         foreach (['ViewAny:Asset', 'View:Asset'] as $name) {
             $user->givePermissionTo(Permission::findOrCreate($name, 'web'));
         }
-        $this->get('/infravo/attachments/'.$media->id)->assertOk();
+        $this->get('/app/attachments/'.$media->id)->assertOk();
         $user->revokePermissionTo('View:Asset');
-        $this->get('/infravo/attachments/'.$media->id)->assertForbidden();
+        $this->get('/app/attachments/'.$media->id)->assertForbidden();
         Storage::disk('domain-attachments')->assertExists($media->getPathRelativeToRoot());
     }
 
     public function test_guest_is_redirected_to_login_for_private_downloads(): void
     {
-        $this->get('/infravo/attachments/999999')->assertRedirect('/infravo/login');
+        $this->get('/app/attachments/999999')->assertRedirect('/app/login');
     }
 
     #[DataProvider('protectedOwners')]
@@ -82,7 +82,7 @@ class DomainAttachmentTest extends TestCase
             $this->assertModelExists($media);
         }
         Storage::disk('domain-attachments')->assertExists($media->getPathRelativeToRoot());
-        $this->get('/infravo/attachments/'.$media->id)->assertOk()->assertDownload($media->file_name);
+        $this->get('/app/attachments/'.$media->id)->assertOk()->assertDownload($media->file_name);
         $dependency->delete();
         $owner->delete();
         $this->assertModelMissing($media);
@@ -135,9 +135,9 @@ class DomainAttachmentTest extends TestCase
         $path = $media->getPath();
         unlink($path);
         symlink(Storage::disk('attachment-outside')->path('outside.pdf'), $path);
-        $this->get('/infravo/attachments/'.$media->id)->assertNotFound();
+        $this->get('/app/attachments/'.$media->id)->assertNotFound();
         $media->forceFill(['disk' => 'operations-files'])->save();
-        $this->get('/infravo/attachments/'.$media->id)->assertNotFound();
+        $this->get('/app/attachments/'.$media->id)->assertNotFound();
         Storage::disk('attachment-outside')->assertExists('outside.pdf');
         unlink($path);
     }

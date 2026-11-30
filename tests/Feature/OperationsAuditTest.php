@@ -36,8 +36,8 @@ class OperationsAuditTest extends TestCase
         $this->actingAs($user);
         $this->assertTrue(Activity::query()->whereKey($assetLog->id)->exists());
         $this->assertFalse(Activity::query()->whereKey($contractLog->id)->exists());
-        $this->get('/infravo/activitylogs/'.$contractLog->id)->assertNotFound();
-        $this->get('/infravo/activitylogs/'.$assetLog->id)->assertOk();
+        $this->get('/app/activitylogs/'.$contractLog->id)->assertNotFound();
+        $this->get('/app/activitylogs/'.$assetLog->id)->assertOk();
     }
 
     public function test_domain_timeline_rechecks_record_permission_and_preserves_old_new_values(): void

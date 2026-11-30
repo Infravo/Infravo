@@ -77,6 +77,6 @@ class TableExportTest extends TestCase
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
         $this->actingAs($user);
 
-        $this->get('/infravo/assets')->assertForbidden();
+        $this->get('/app/assets')->assertForbidden();
     }
 }

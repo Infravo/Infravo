@@ -25,7 +25,7 @@ class SsoAuthenticationTest extends TestCase
             'tenant' => '11111111-1111-1111-1111-111111111111',
             'client_id' => Str::uuid()->toString(),
             'client_secret' => Str::random(32),
-            'redirect' => url('/infravo/oauth/callback/microsoft'),
+            'redirect' => url('/app/oauth/callback/microsoft'),
         ]]);
     }
 
@@ -39,9 +39,9 @@ class SsoAuthenticationTest extends TestCase
 
     public function test_unconfigured_sso_is_hidden_and_unavailable(): void
     {
-        $this->get('/infravo/login')->assertOk()->assertDontSee('Microsoft Entra ID');
-        $this->get('/infravo/oauth/microsoft')->assertNotFound();
-        $this->get('/infravo/oauth/callback/microsoft')->assertNotFound();
+        $this->get('/app/login')->assertOk()->assertDontSee('Microsoft Entra ID');
+        $this->get('/app/oauth/microsoft')->assertNotFound();
+        $this->get('/app/oauth/callback/microsoft')->assertNotFound();
     }
 
     public function test_email_equality_does_not_link_or_register_an_account(): void
@@ -51,7 +51,7 @@ class SsoAuthenticationTest extends TestCase
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
         $this->mockProviderUser(Str::uuid()->toString(), $user->email);
 
-        $this->get('/infravo/oauth/callback/microsoft')->assertRedirect('/infravo/login');
+        $this->get('/app/oauth/callback/microsoft')->assertRedirect('/app/login');
         $this->assertGuest();
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('socialite_users', 0);
@@ -63,7 +63,7 @@ class SsoAuthenticationTest extends TestCase
         $identity = SsoIdentity::factory()->create();
         $this->mockProviderUser($identity->provider_id, $identity->user->email);
 
-        $this->get('/infravo/oauth/callback/microsoft')->assertRedirect('/infravo/login');
+        $this->get('/app/oauth/callback/microsoft')->assertRedirect('/app/login');
         $this->assertGuest();
         $this->assertFalse($identity->user->hasRole('super_admin'));
     }
@@ -75,7 +75,7 @@ class SsoAuthenticationTest extends TestCase
         $identity->user->assignRole(Role::findOrCreate('panel_user', 'web'));
         $this->mockProviderUser($identity->provider_id, 'changed@example.test');
 
-        $this->get('/infravo/oauth/callback/microsoft')->assertRedirect('/infravo');
+        $this->get('/app/oauth/callback/microsoft')->assertRedirect('/app');
         $this->assertAuthenticatedAs($identity->user);
         $this->assertFalse($identity->user->hasRole('super_admin'));
     }
@@ -89,7 +89,7 @@ class SsoAuthenticationTest extends TestCase
         $identity->user->assignRole(Role::findOrCreate('super_admin', 'web'));
         $this->mockProviderUser($identity->provider_id, $identity->user->email);
 
-        $this->get('/infravo/oauth/callback/microsoft')->assertRedirect('/infravo/login');
+        $this->get('/app/oauth/callback/microsoft')->assertRedirect('/app/login');
         $this->assertGuest();
     }
 
@@ -100,8 +100,8 @@ class SsoAuthenticationTest extends TestCase
         $provider->shouldReceive('user')->once()->andThrow(new InvalidStateException);
         Socialite::shouldReceive('driver')->with('microsoft')->once()->andReturn($provider);
 
-        $this->get('/infravo/oauth/callback/microsoft')
-            ->assertRedirect('/infravo/login')
+        $this->get('/app/oauth/callback/microsoft')
+            ->assertRedirect('/app/login')
             ->assertSessionHas('filament-socialite-login-error');
         $this->assertGuest();
     }

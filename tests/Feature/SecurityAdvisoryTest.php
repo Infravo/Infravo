@@ -182,7 +182,7 @@ class SecurityAdvisoryTest extends TestCase
         $match = SoftwareAdvisoryMatch::factory()->create();
         $reviewed = SoftwareAdvisoryMatch::factory()->create(['status' => 'resolved']);
 
-        $this->get('/infravo/software-advisory-matches')->assertOk()->assertSee('Vulnerabilities');
+        $this->get('/app/software-advisory-matches')->assertOk()->assertSee('Vulnerabilities');
         Livewire::test(ManageSoftwareAdvisoryMatches::class)->assertCanSeeTableRecords([$match])->assertCanNotSeeTableRecords([$reviewed])
             ->callAction(TestAction::make('review')->table($match), ['status' => 'not_affected', 'note' => ' Version nicht betroffen '])->assertHasNoFormErrors();
 
@@ -233,7 +233,7 @@ class SecurityAdvisoryTest extends TestCase
         $admin->assignRole(Role::findOrCreate('super_admin', 'web'));
         $this->actingAs($admin);
 
-        $this->get('/infravo/settings?section=software')->assertOk()->assertSee('Import software from Intune')->assertSee('Check for BSI security advisories');
+        $this->get('/app/settings?section=software')->assertOk()->assertSee('Import software from Intune')->assertSee('Check for BSI security advisories');
         Livewire::withQueryParams(['section' => 'software'])->test(Settings::class)->assertFormSet(['software_sync_enabled' => true, 'advisory_check_enabled' => true])
             ->fillForm(['software_sync_enabled' => false, 'advisory_check_enabled' => false])->call('save');
 

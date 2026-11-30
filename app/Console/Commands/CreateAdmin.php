@@ -55,7 +55,7 @@ class CreateAdmin extends Command
             $user->assignRole(Role::findOrCreate('super_admin', 'web'));
         });
 
-        $this->info('Administrator created. Sign in: '.url('/infravo/login'));
+        $this->info('Administrator created. Sign in: '.url('/app/login'));
 
         return self::SUCCESS;
     }

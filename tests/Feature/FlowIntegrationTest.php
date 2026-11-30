@@ -64,7 +64,7 @@ class FlowIntegrationTest extends TestCase
     #[DataProvider('administrationPages')]
     public function test_guest_cannot_access_flow_administration(string $path): void
     {
-        $this->get($path)->assertRedirect('/infravo/login');
+        $this->get($path)->assertRedirect('/app/login');
     }
 
     #[DataProvider('administrationPages')]
@@ -118,7 +118,7 @@ class FlowIntegrationTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
 
-        $this->actingAs($user)->get('/infravo/workflows')->assertOk();
+        $this->actingAs($user)->get('/app/workflows')->assertOk();
         Filament::setCurrentPanel(Filament::getPanel('infravo'));
 
         Livewire::test(ManageNode::class)
@@ -153,7 +153,7 @@ class FlowIntegrationTest extends TestCase
 
                 return true;
             });
-        $this->get('/infravo/approvals')->assertNotFound();
+        $this->get('/app/approvals')->assertNotFound();
     }
 
     #[DataProvider('operationsRecordTypes')]
@@ -182,7 +182,7 @@ class FlowIntegrationTest extends TestCase
         $this->signIn('super_admin');
 
         $this->assertTrue(Filament::isAuthorizationStrict());
-        $this->get('/infravo/workflows/'.$workflow->getRouteKey().'/edit')->assertOk()
+        $this->get('/app/workflows/'.$workflow->getRouteKey().'/edit')->assertOk()
             ->assertSee($workflow->name)->assertSee(__('packstub-flow::flow.runs.title'))
             ->assertSee(__('packstub-flow::flow.versions.title'));
         Livewire::test(ListWorkflows::class)->assertOk()->assertCanSeeTableRecords([$workflow])
@@ -232,7 +232,7 @@ class FlowIntegrationTest extends TestCase
         $workflow = WorkflowFactory::new()->create();
         $this->signIn('panel_user');
 
-        $this->get('/infravo/workflows/'.$workflow->getRouteKey().'/edit')->assertForbidden();
+        $this->get('/app/workflows/'.$workflow->getRouteKey().'/edit')->assertForbidden();
         Livewire::test(EditWorkflow::class, ['record' => $workflow->getRouteKey()])->assertForbidden();
         $this->assertModelExists($workflow);
     }
@@ -310,10 +310,10 @@ class FlowIntegrationTest extends TestCase
     public static function administrationPages(): array
     {
         return [
-            'workflows' => ['/infravo/workflows'],
-            'workflow creation' => ['/infravo/workflows/create'],
-            'secrets' => ['/infravo/workflow-secrets'],
-            'run history' => ['/infravo/workflow-runs'],
+            'workflows' => ['/app/workflows'],
+            'workflow creation' => ['/app/workflows/create'],
+            'secrets' => ['/app/workflow-secrets'],
+            'run history' => ['/app/workflow-runs'],
         ];
     }
 }

@@ -90,7 +90,7 @@ class InvoiceIntakeTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         $this->get(route('infravo.invoices.original', ['invoice' => $item]))->assertForbidden();
-        $this->get('/infravo/invoice-inbox-items')->assertForbidden();
+        $this->get('/app/invoice-inbox-items')->assertForbidden();
         $this->expectException(AuthorizationException::class);
         app(InvoiceIntake::class)->upload(auth()->user(), UploadedFile::fake()->image('andere.png'));
     }
@@ -222,10 +222,10 @@ class InvoiceIntakeTest extends TestCase
     {
         $admin = $this->administrator();
         $item = app(InvoiceIntake::class)->upload($admin, UploadedFile::fake()->image('rechnung.png'));
-        $this->get('/infravo/invoice-inbox-items')->assertOk()->assertSee('Invoice Inbox');
-        $this->get('/infravo/invoice-inbox-items/create')->assertOk();
-        $this->get('/infravo/invoice-inbox-items/'.$item->id)->assertOk();
-        $this->get('/infravo/document-approvals/create?inbox_item_id='.$item->id)->assertOk()->assertSee('Original from the invoice inbox');
+        $this->get('/app/invoice-inbox-items')->assertOk()->assertSee('Invoice Inbox');
+        $this->get('/app/invoice-inbox-items/create')->assertOk();
+        $this->get('/app/invoice-inbox-items/'.$item->id)->assertOk();
+        $this->get('/app/document-approvals/create?inbox_item_id='.$item->id)->assertOk()->assertSee('Original from the invoice inbox');
     }
 
     public function test_invoice_mailbox_settings_encrypt_secrets_and_do_not_prefill_or_log_them(): void
@@ -241,7 +241,7 @@ class InvoiceIntakeTest extends TestCase
         $this->assertNull($settings->formData()['invoice_mail_client_secret']);
         $this->assertStringNotContainsString('synthetic-invoice-secret', DB::table('application_settings')->value('secrets'));
         $this->assertStringNotContainsString('synthetic-invoice-secret', Activity::all()->toJson());
-        $this->get('/infravo/settings?section=invoices')->assertOk()->assertDontSee('synthetic-invoice-secret');
+        $this->get('/app/settings?section=invoices')->assertOk()->assertDontSee('synthetic-invoice-secret');
         $settings->save($admin, ['invoice_mail_enabled' => false, 'clear_invoice_mail_secret' => true], 1);
         $this->assertNull($settings->secret('invoice_mail_client_secret'));
     }

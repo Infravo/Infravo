@@ -64,7 +64,7 @@ class InfravoPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('infravo')
-            ->path('infravo')
+            ->path('app')
             ->spa(hasPrefetching: true)
             ->brandName(fn (): string => app(ApplicationSettings::class)->name())
             ->brandLogo(fn (): View => view('filament.components.brand-logo', ['dark' => false]))

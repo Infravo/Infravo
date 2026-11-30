@@ -22,7 +22,7 @@ class DynamicFieldsIntegrationTest extends TestCase
     #[DataProvider('administrationPages')]
     public function test_guest_cannot_access_field_administration(string $path): void
     {
-        $this->get($path)->assertRedirect('/infravo/login');
+        $this->get($path)->assertRedirect('/app/login');
     }
 
     #[DataProvider('panelUserPages')]
@@ -63,7 +63,7 @@ class DynamicFieldsIntegrationTest extends TestCase
             $user->givePermissionTo(Permission::findOrCreate('manage_custom_fields', 'web'));
         }
 
-        $this->actingAs($user)->get('/infravo/custom-fields/'.$field->id.'/edit')->assertForbidden();
+        $this->actingAs($user)->get('/app/custom-fields/'.$field->id.'/edit')->assertForbidden();
         foreach (['view', 'update', 'delete', 'restore', 'forceDelete', 'replicate'] as $ability) {
             $this->assertFalse(Gate::forUser($user)->allows($ability, $field));
         }
@@ -77,12 +77,12 @@ class DynamicFieldsIntegrationTest extends TestCase
     public function test_native_edit_link_reaches_the_protected_application_page(): void
     {
         $field = CustomField::factory()->create(['type' => 'text', 'validation_rules' => []]);
-        $path = '/infravo/custom-fields/'.$field->id.'/edit';
-        $this->get($path)->assertRedirect('/infravo/login');
+        $path = '/app/custom-fields/'.$field->id.'/edit';
+        $this->get($path)->assertRedirect('/app/login');
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
 
-        $this->actingAs($user)->get('/infravo/custom-fields')->assertOk()->assertSee($path, false);
+        $this->actingAs($user)->get('/app/custom-fields')->assertOk()->assertSee($path, false);
         $this->get($path)->assertOk()->assertSee('Target Model')->assertSee($field->label);
     }
 
@@ -106,18 +106,18 @@ class DynamicFieldsIntegrationTest extends TestCase
     public static function administrationPages(): array
     {
         return [
-            'field list' => ['/infravo/custom-fields'],
-            'field creation' => ['/infravo/custom-fields/create'],
+            'field list' => ['/app/custom-fields'],
+            'field creation' => ['/app/custom-fields/create'],
         ];
     }
 
     public static function panelUserPages(): array
     {
         return [
-            'list without permission' => ['/infravo/custom-fields', false],
-            'create without permission' => ['/infravo/custom-fields/create', false],
-            'list with permission' => ['/infravo/custom-fields', true],
-            'create with permission' => ['/infravo/custom-fields/create', true],
+            'list without permission' => ['/app/custom-fields', false],
+            'create without permission' => ['/app/custom-fields/create', false],
+            'list with permission' => ['/app/custom-fields', true],
+            'create with permission' => ['/app/custom-fields/create', true],
         ];
     }
 

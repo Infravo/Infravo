@@ -45,7 +45,7 @@ class TaskBoardTest extends TestCase
     public function test_empty_board_is_usable_and_english_without_creating_demo_records(): void
     {
         $this->user();
-        $this->get('/infravo/tasks')->assertOk()
+        $this->get('/app/tasks')->assertOk()
             ->assertSee('Create task')->assertSee('Open')->assertSee('In progress')
             ->assertSee('Blocked')->assertSee('Done')->assertSee('No tasks in this column');
         $this->assertDatabaseCount('tasks', 0);
@@ -53,7 +53,7 @@ class TaskBoardTest extends TestCase
 
     public function test_guests_are_redirected_to_login(): void
     {
-        $this->get('/infravo/tasks')->assertRedirect('/infravo/login');
+        $this->get('/app/tasks')->assertRedirect('/app/login');
     }
 
     #[DataProvider('readPermissions')]
@@ -61,7 +61,7 @@ class TaskBoardTest extends TestCase
     {
         $task = Task::factory()->create(['title' => 'Vertrauliche Aufgabe']);
         $this->user($actions);
-        foreach (['/infravo/tasks', '/infravo/tasks/create', '/infravo/tasks/'.$task->id, '/infravo/tasks/'.$task->id.'/edit'] as $url) {
+        foreach (['/app/tasks', '/app/tasks/create', '/app/tasks/'.$task->id, '/app/tasks/'.$task->id.'/edit'] as $url) {
             $this->get($url)->assertForbidden()->assertDontSee('Vertrauliche Aufgabe');
         }
     }
@@ -75,7 +75,7 @@ class TaskBoardTest extends TestCase
     {
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
-        $this->actingAs($user)->get('/infravo/tasks')->assertOk()->assertSee('Create task');
+        $this->actingAs($user)->get('/app/tasks')->assertOk()->assertSee('Create task');
     }
 
     public function test_create_and_edit_forms_persist_task_metadata_and_history(): void
@@ -109,7 +109,7 @@ class TaskBoardTest extends TestCase
         $this->assertSame(['created', 'updated'], $history->pluck('event')->all());
         $this->assertSame('todo', $history->last()->attribute_changes['old']['status']);
         $this->assertSame('blocked', $history->last()->attribute_changes['attributes']['status']);
-        $this->get('/infravo/tasks/'.$task->id)->assertOk()->assertSee('Change history')->assertSee('Urgent');
+        $this->get('/app/tasks/'.$task->id)->assertOk()->assertSee('Change history')->assertSee('Urgent');
     }
 
     public function test_card_action_opens_a_prefilled_edit_modal_without_navigation(): void
@@ -355,8 +355,8 @@ class TaskBoardTest extends TestCase
     {
         $this->user();
         $task = Task::factory()->create(['title' => '<script>alert(1)</script>', 'description' => '<img src=x onerror=alert(2)>']);
-        $this->get('/infravo/tasks')->assertOk()->assertDontSee('<script>alert(1)</script>', false)->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
-        $this->get('/infravo/tasks/'.$task->id)->assertOk()->assertDontSee('<img src=x onerror=alert(2)>', false)->assertSee('&lt;img src=x onerror=alert(2)&gt;', false);
+        $this->get('/app/tasks')->assertOk()->assertDontSee('<script>alert(1)</script>', false)->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
+        $this->get('/app/tasks/'.$task->id)->assertOk()->assertDontSee('<img src=x onerror=alert(2)>', false)->assertSee('&lt;img src=x onerror=alert(2)&gt;', false);
     }
 
     public function test_search_finds_tasks_by_title_and_description(): void

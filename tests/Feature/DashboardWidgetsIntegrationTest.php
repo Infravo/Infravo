@@ -24,7 +24,7 @@ class DashboardWidgetsIntegrationTest extends TestCase
         $user->assignRole(Role::findOrCreate($role, 'web'));
         $panel = Filament::getPanel('infravo');
 
-        $response = $this->actingAs($user)->get('/infravo');
+        $response = $this->actingAs($user)->get('/app');
 
         $response->assertOk()
             ->assertSee('/css/laboiteacode/filament-dashboard-widgets/filament-dashboard-widgets.css', false);

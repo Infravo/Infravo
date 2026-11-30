@@ -23,7 +23,7 @@ class SolidThemeTest extends TestCase
         $user = User::factory()->create(['name' => 'Jana Betrieb']);
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
 
-        $response = $this->actingAs($user)->get('/infravo');
+        $response = $this->actingAs($user)->get('/app');
 
         $response->assertOk()->assertSee(Vite::asset('resources/css/filament/solid/theme.css'), false)->assertSee('Jana Betrieb')->assertSee('Mobile menu bar');
         $document = new DOMDocument;
@@ -44,7 +44,7 @@ class SolidThemeTest extends TestCase
 
     public function test_guests_still_reach_the_native_login(): void
     {
-        $this->get('/infravo')->assertRedirect('/infravo/login');
-        $this->get('/infravo/login')->assertOk()->assertSee('Sign in')->assertSee('Infravo')->assertDontSee('solid-mobile-header');
+        $this->get('/app')->assertRedirect('/app/login');
+        $this->get('/app/login')->assertOk()->assertSee('Sign in')->assertSee('Infravo')->assertDontSee('solid-mobile-header');
     }
 }

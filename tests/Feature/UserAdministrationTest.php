@@ -63,10 +63,10 @@ class UserAdministrationTest extends TestCase
 
     public function test_user_pages_require_authentication_and_refuse_unprivileged_panel_users(): void
     {
-        $this->get('/infravo/users')->assertRedirect('/infravo/login');
+        $this->get('/app/users')->assertRedirect('/app/login');
         $this->signIn($this->user('panel_user'));
-        $this->get('/infravo/users')->assertForbidden();
-        $this->get('/infravo/job-titles/create')->assertForbidden();
+        $this->get('/app/users')->assertForbidden();
+        $this->get('/app/job-titles/create')->assertForbidden();
     }
 
     public function test_administrator_creates_job_title_and_user_with_roles_without_exposing_password_in_audit(): void

@@ -213,8 +213,8 @@ class MailTemplatesTest extends TestCase
         $this->seed(SoftwarePermissionsSeeder::class);
         $this->actingAs(User::factory()->create()->assignRole('it'));
 
-        $this->get('/infravo/mail-templates')->assertForbidden();
-        $this->get('/infravo/settings?section=mail')->assertForbidden();
+        $this->get('/app/mail-templates')->assertForbidden();
+        $this->get('/app/settings?section=mail')->assertForbidden();
     }
 
     public function test_plain_text_version_contains_link_and_signature_without_markup(): void

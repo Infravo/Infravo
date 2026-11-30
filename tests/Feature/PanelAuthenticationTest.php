@@ -23,8 +23,8 @@ class PanelAuthenticationTest extends TestCase
 
     public function test_login_is_available_and_guests_are_redirected(): void
     {
-        $this->get('/infravo/login')->assertOk()->assertSee('Infravo');
-        $this->get('/infravo')->assertRedirect('/infravo/login');
+        $this->get('/app/login')->assertOk()->assertSee('Infravo');
+        $this->get('/app')->assertRedirect('/app/login');
     }
 
     public function test_an_explicit_administrator_can_log_in(): void
@@ -38,7 +38,7 @@ class PanelAuthenticationTest extends TestCase
             ->fillForm(['email' => $user->email, 'password' => $password])
             ->call('authenticate')
             ->assertHasNoFormErrors()
-            ->assertRedirect('/infravo');
+            ->assertRedirect('/app');
 
         $this->assertAuthenticatedAs($user);
     }
@@ -102,7 +102,7 @@ class PanelAuthenticationTest extends TestCase
         $login->set('data.multiFactor.app.code', '000000')->call('authenticate');
         $this->assertGuest();
 
-        $login->set('data.multiFactor.app.code', $authentication->getCurrentCode($user))->call('authenticate')->assertRedirect('/infravo');
+        $login->set('data.multiFactor.app.code', $authentication->getCurrentCode($user))->call('authenticate')->assertRedirect('/app');
         $this->assertAuthenticatedAs($user);
     }
 

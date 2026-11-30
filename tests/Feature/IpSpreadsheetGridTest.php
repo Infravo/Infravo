@@ -48,7 +48,7 @@ class IpSpreadsheetGridTest extends TestCase
         $this->assertSame(1, $gridControllers->length);
         $this->assertSame(1, $xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " fi-ta-header-toolbar ")]//*[contains(@x-data, "spreadsheetGrid(")]')->length);
         $this->assertTrue($gridControllers->item(0)->hasAttribute('wire:ignore'));
-        $this->assertSame(url('/infravo/ip-addresses/'.$ip->id), $page->instance()->getTable()->getRecordUrl($ip));
+        $this->assertSame(url('/app/ip-addresses/'.$ip->id), $page->instance()->getTable()->getRecordUrl($ip));
 
         $page->call('saveSpreadsheetGrid', [$key => ['status' => 'reserved']])->assertReturned([
             'saved' => [], 'errors' => [$key => ['*' => ['Spreadsheet mode is off.']]], 'values' => [],
@@ -59,7 +59,7 @@ class IpSpreadsheetGridTest extends TestCase
         $page->call('toggleSpreadsheetGrid', true)->assertSeeHtml('data-sg-cell');
         $this->assertNull($page->instance()->getTable()->getRecordUrl($ip));
         $page->call('toggleSpreadsheetGrid', false);
-        $this->assertSame(url('/infravo/ip-addresses/'.$ip->id), $page->instance()->getTable()->getRecordUrl($ip));
+        $this->assertSame(url('/app/ip-addresses/'.$ip->id), $page->instance()->getTable()->getRecordUrl($ip));
     }
 
     public function test_editor_can_save_metadata_for_ipv4_and_ipv6_and_each_change_is_audited(): void

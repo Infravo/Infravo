@@ -20,7 +20,7 @@ class LogsExplorerIntegrationTest extends TestCase
 
     public function test_guest_is_redirected_to_the_panel_login(): void
     {
-        $this->get('/infravo/application-logs')->assertRedirect('/infravo/login');
+        $this->get('/app/application-logs')->assertRedirect('/app/login');
     }
 
     #[DataProvider('nonAdministratorRoles')]
@@ -33,7 +33,7 @@ class LogsExplorerIntegrationTest extends TestCase
         }
         $this->actingAs($user);
 
-        $this->get('/infravo/application-logs')->assertForbidden();
+        $this->get('/app/application-logs')->assertForbidden();
         Livewire::test(LogsExplorer::class)->assertForbidden();
     }
 
@@ -44,7 +44,7 @@ class LogsExplorerIntegrationTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
 
-        $this->actingAs($user)->get('/infravo/application-logs')->assertOk()
+        $this->actingAs($user)->get('/app/application-logs')->assertOk()
             ->assertSee('Application logs')->assertSee('Update')->assertSee('laravel.log')
             ->assertSee('/css/laboiteacode/filament-logs-explorer/filament-logs-explorer.css', false)
             ->assertSee('/js/laboiteacode/filament-logs-explorer/filament-logs-explorer.js', false)
@@ -148,7 +148,7 @@ class LogsExplorerIntegrationTest extends TestCase
         $files = FilamentLogsExplorerPlugin::get()->makeChannelRepository()->files();
 
         $this->assertSame(['laravel.log', 'laravel-2026-10-08.log'], $files->pluck('name')->all());
-        $this->get('/infravo/application-logs')->assertOk()
+        $this->get('/app/application-logs')->assertOk()
             ->assertDontSee('laravel-secret.log')->assertDontSee('untracked.log')
             ->assertDontSee('laravel-2026-10-07.log');
     }
@@ -162,7 +162,7 @@ class LogsExplorerIntegrationTest extends TestCase
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
         $this->actingAs($user);
 
-        $this->get('/infravo/application-logs')->assertOk()->assertSee('No log files found');
+        $this->get('/app/application-logs')->assertOk()->assertSee('No log files found');
         Livewire::test(LogsExplorer::class)
             ->call('downloadFile', hash('sha256', $disk->path('outside/laravel.log')))
             ->assertNoFileDownloaded();

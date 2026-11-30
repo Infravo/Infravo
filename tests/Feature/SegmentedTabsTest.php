@@ -26,7 +26,7 @@ class SegmentedTabsTest extends TestCase
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
         $asset = Asset::factory()->create();
 
-        $this->actingAs($user)->get('/infravo/assets/'.$asset->id)->assertOk()
+        $this->actingAs($user)->get('/app/assets/'.$asset->id)->assertOk()
             ->assertSee('infravo-segmented', false)
             ->assertSee('Contracts')->assertSee('Software');
     }

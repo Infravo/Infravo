@@ -109,7 +109,7 @@ class InvoiceEmailTest extends TestCase
         $this->administrator();
         $item = $this->message();
         $item->update(['status' => 'review', 'email_body_text' => '<script>alert(1)</script> Refund']);
-        $this->get('/infravo/invoice-inbox-items/'.$item->id)->assertOk()->assertSee('E-mail message')->assertSee('&lt;script&gt;', false)->assertDontSee('<script>alert(1)</script>', false);
+        $this->get('/app/invoice-inbox-items/'.$item->id)->assertOk()->assertSee('E-mail message')->assertSee('&lt;script&gt;', false)->assertDontSee('<script>alert(1)</script>', false);
         $url = route('infravo.invoices.message', ['invoice' => $item]);
         $response = $this->get($url)->assertOk()->assertDownload('E-mail message.eml');
         $this->assertStringContainsString('private', $response->headers->get('Cache-Control'));
@@ -168,7 +168,7 @@ class InvoiceEmailTest extends TestCase
         $version = $document->currentVersion();
         $this->assertSame($item->sha256, $version->sha256);
         $this->assertSame(self::BODY, $version->email_body_text);
-        $this->get('/infravo/document-approvals/'.$document->id)->assertOk()->assertSee('Erstattungsbetrag: 42,50 EUR');
+        $this->get('/app/document-approvals/'.$document->id)->assertOk()->assertSee('Erstattungsbetrag: 42,50 EUR');
         $this->assertDatabaseCount('budget_expenses', 0);
     }
 }

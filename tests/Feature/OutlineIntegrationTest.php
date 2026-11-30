@@ -112,7 +112,7 @@ class OutlineIntegrationTest extends TestCase
         $this->actingAs($agent);
         Filament::setCurrentPanel(Filament::getPanel('infravo'));
 
-        $this->get('/infravo/support-tickets/'.$ticket->id)->assertOk()->assertSee('From the knowledge base')->assertSee('VPN einrichten');
+        $this->get('/app/support-tickets/'.$ticket->id)->assertOk()->assertSee('From the knowledge base')->assertSee('VPN einrichten');
         Http::assertSent(fn (Request $request): bool => ! isset($request['collectionId']));
     }
 

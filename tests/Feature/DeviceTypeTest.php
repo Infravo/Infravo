@@ -63,11 +63,11 @@ class DeviceTypeTest extends TestCase
 
     public function test_device_type_administration_requires_login_and_an_administrator_role(): void
     {
-        $this->get('/infravo/device-types')->assertRedirect('/infravo/login');
+        $this->get('/app/device-types')->assertRedirect('/app/login');
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
         $this->actingAs($user);
-        $this->get('/infravo/device-types')->assertForbidden();
+        $this->get('/app/device-types')->assertForbidden();
         Livewire::test(ManageDeviceTypes::class)->assertForbidden();
         $this->assertDatabaseCount('device_types', 7);
     }
@@ -242,7 +242,7 @@ class DeviceTypeTest extends TestCase
             ->call('create')->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('assets', ['asset_tag' => 'AP-1', 'category' => $type->code]);
-        $this->get('/infravo/device-types')->assertForbidden();
+        $this->get('/app/device-types')->assertForbidden();
     }
 
     public function test_type_names_are_escaped_and_internal_codes_cannot_be_changed(): void

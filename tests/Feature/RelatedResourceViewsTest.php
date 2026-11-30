@@ -83,7 +83,7 @@ class RelatedResourceViewsTest extends TestCase
         $task->assets()->attach($asset);
         $foreignTask->assets()->attach($other);
 
-        $this->get('/infravo/assets/'.$asset->id)->assertOk();
+        $this->get('/app/assets/'.$asset->id)->assertOk();
         Livewire::test(ContractsRelationManager::class, ['ownerRecord' => $asset, 'pageClass' => ViewAsset::class])
             ->assertOk()->assertCanSeeTableRecords([$contract])->assertCanNotSeeTableRecords([$foreignContract]);
         Livewire::test(TicketsRelationManager::class, ['ownerRecord' => $asset, 'pageClass' => ViewAsset::class])
@@ -102,7 +102,7 @@ class RelatedResourceViewsTest extends TestCase
         $handover->assets()->attach($asset);
         $foreignHandover->assets()->attach(Asset::factory()->create());
 
-        $this->get('/infravo/assets/'.$asset->id)->assertOk();
+        $this->get('/app/assets/'.$asset->id)->assertOk();
         DB::enableQueryLog();
         Livewire::test(HandoversRelationManager::class, ['ownerRecord' => $asset, 'pageClass' => ViewAsset::class])
             ->assertOk()->assertCanSeeTableRecords([$handover])->assertCanNotSeeTableRecords([$foreignHandover]);
@@ -174,7 +174,7 @@ class RelatedResourceViewsTest extends TestCase
         $this->signIn('panel_user', ['ViewAny:Supplier', 'View:Supplier']);
         $this->assertFalse(SupplierAssets::canViewForRecord($supplier, ViewSupplier::class));
 
-        $this->get('/infravo/suppliers/'.$supplier->id)->assertOk()->assertDontSee($asset->asset_tag);
+        $this->get('/app/suppliers/'.$supplier->id)->assertOk()->assertDontSee($asset->asset_tag);
         Livewire::test(SupplierAssets::class, ['ownerRecord' => $supplier, 'pageClass' => ViewSupplier::class])->assertForbidden();
     }
 }

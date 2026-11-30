@@ -28,7 +28,7 @@ class SeedDemo extends Command
 
         $this->components->info('Demo mode set up.');
         $this->table(['Sign-in', 'Value'], [
-            ['Address', url('/infravo/login')],
+            ['Address', url('/app/login')],
             ['E-mail address', DemoSeeder::ADMIN_EMAIL],
             ['User name', 'Admin'],
             ['Password', DemoSeeder::ADMIN_PASSWORD],

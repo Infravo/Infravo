@@ -89,7 +89,7 @@ class DeviceHandoverTest extends TestCase
     public function test_the_pdf_route_serves_the_protocol_only_to_authorized_users(): void
     {
         $handover = DeviceHandover::factory()->create();
-        $this->get(route('infravo.handovers.pdf', $handover))->assertRedirect('/infravo/login');
+        $this->get(route('infravo.handovers.pdf', $handover))->assertRedirect('/app/login');
 
         $this->actingAs(User::factory()->create()->assignRole(Role::findOrCreate('panel_user', 'web')));
         $this->get(route('infravo.handovers.pdf', $handover))->assertForbidden();

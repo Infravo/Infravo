@@ -16,7 +16,7 @@ class EnsureSsoConfigured
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->is('infravo/oauth/*', 'support/oauth/*', 'oauth/callback/*')) {
+        if ($request->is('app/oauth/*', 'support/oauth/*', 'oauth/callback/*')) {
             $provider = $request->route('provider') ?? basename($request->path());
             abort_unless(ResolveSsoUser::isConfigured((string) $provider), 404);
         }

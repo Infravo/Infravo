@@ -50,9 +50,9 @@ class DocumentResourceTest extends TestCase
     public function test_native_pages_render_and_it_can_create_and_edit_without_forging_status(): void
     {
         [$document, $it] = $this->document();
-        $this->get('/infravo/document-approvals')->assertOk()->assertSee('Document Approvals');
-        $this->get('/infravo/document-approvals/create')->assertOk()->assertSee('Original file');
-        $this->get('/infravo/document-approvals/'.$document->id)->assertOk()->assertSee('Complete IT review');
+        $this->get('/app/document-approvals')->assertOk()->assertSee('Document Approvals');
+        $this->get('/app/document-approvals/create')->assertOk()->assertSee('Original file');
+        $this->get('/app/document-approvals/'.$document->id)->assertOk()->assertSee('Complete IT review');
         Livewire::test(EditDocumentApproval::class, ['record' => $document->id])
             ->fillForm(['title' => 'Geprüfter neuer Titel'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('Geprüfter neuer Titel', $document->fresh()->title);
@@ -66,7 +66,7 @@ class DocumentResourceTest extends TestCase
         $document->submitForApproval($it, null, $document->revision);
         $this->actingAs($approver);
 
-        $this->get('/infravo/document-approvals/'.$document->id)->assertOk()->assertSee('Approve');
+        $this->get('/app/document-approvals/'.$document->id)->assertOk()->assertSee('Approve');
         Livewire::test(ViewDocumentApproval::class, ['record' => $document->id])
             ->callAction('approved', ['reason' => 'In Ordnung'])->assertHasNoActionErrors();
 
@@ -74,7 +74,7 @@ class DocumentResourceTest extends TestCase
         $other = User::factory()->create();
         $other->assignRole('document_approver');
         $this->actingAs($other);
-        $this->get('/infravo/document-approvals/'.$document->id)->assertNotFound();
+        $this->get('/app/document-approvals/'.$document->id)->assertNotFound();
         $this->assertFalse(Gate::forUser($other)->allows('view', $document));
     }
 
@@ -107,7 +107,7 @@ class DocumentResourceTest extends TestCase
         $document->decide($approver, 'approved', null, $document->revision);
         $document->addComment($it, '<script>alert(1)</script> Rückfrage');
 
-        $this->get('/infravo/document-approvals/'.$document->id)->assertOk()
+        $this->get('/app/document-approvals/'.$document->id)->assertOk()
             ->assertDontSee('<script>alert(1)</script>', false)->assertSee('&lt;script&gt;', false);
         $this->assertFalse(Gate::forUser($it)->allows('deleteAttachment', $document));
         $this->expectException(ValidationException::class);

@@ -267,7 +267,7 @@ class InvoiceFieldMapperTest extends TestCase
         Livewire::test(ViewInvoiceInboxItem::class, ['record' => $invoice->id])->assertSee('Text evidence from the local AI')
             ->assertSee('19.00')->assertSee('1 Oct 2026')->assertDontSee('qwen3:1.7b')
             ->assertSee('Beträge widersprechen sich.')->assertSee(e($source), escape: false)->assertDontSee($source, escape: false);
-        $this->get('/infravo/document-approvals/create?inbox_item_id='.$invoice->id)->assertOk()
+        $this->get('/app/document-approvals/create?inbox_item_id='.$invoice->id)->assertOk()
             ->assertSee('Beträge widersprechen sich.')->assertSee(e($source), escape: false)->assertDontSee($source, escape: false);
     }
 

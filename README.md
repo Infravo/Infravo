@@ -4,7 +4,7 @@
 
 ![Infravo dashboard](.github/screenshot.png)
 
-IT operations application for IT departments, built with Laravel 13 and Filament 5, with an English and German interface. There are two panels: `/infravo` for IT and `/support` as a portal for employees.
+IT operations application for IT departments, built with Laravel 13 and Filament 5, with an English and German interface. There are two panels: `/app` for IT and `/support` as a portal for employees.
 
 **Language:** the interface is available in English (default) and German. Administrators set the default language under **Settings → General → Language**, and every user can choose their own language in their profile. E-mails are sent in the recipient's language; the e-mail template texts can be adjusted per language. For new installations, `APP_LOCALE` in `.env` sets the default language until it is changed in the settings.
 
@@ -164,9 +164,9 @@ composer run setup
 
 The command installs the locked package versions, creates a missing `.env`, generates missing local keys, starts the containers, migrates MySQL, initializes roles and permissions and builds the frontend assets. Existing keys and data are kept. No user is created.
 
-The panel uses the path `/infravo`.
+The panel uses the path `/app`.
 
-Start the environment afterwards with `composer run dev` or `docker compose up -d`. Sign in at [http://localhost:8000/infravo/login](http://localhost:8000/infravo/login).
+Start the environment afterwards with `composer run dev` or `docker compose up -d`. Sign in at [http://localhost:8000/app/login](http://localhost:8000/app/login).
 
 | Service | Role |
 | --- | --- |
@@ -206,7 +206,7 @@ Interface texts are written in English in the code and wrapped in `__()`. The Ge
 Register an app in Entra as a **web application for a single tenant**. The web redirect URI must be exactly:
 
 ```text
-http://localhost:8000/infravo/oauth/callback/microsoft
+http://localhost:8000/app/oauth/callback/microsoft
 ```
 
 The app uses OpenID Connect and the delegated Microsoft Graph permission `User.Read`. Enter the real values in your local `.env`; the template deliberately contains no credentials:
@@ -216,7 +216,7 @@ ENTRA_ENABLED=true
 ENTRA_TENANT_ID=
 ENTRA_CLIENT_ID=
 ENTRA_CLIENT_SECRET=
-ENTRA_REDIRECT_URI="${APP_URL}/infravo/oauth/callback/microsoft"
+ENTRA_REDIRECT_URI="${APP_URL}/app/oauth/callback/microsoft"
 ```
 
 Then run `./vendor/bin/sail artisan config:clear` and `docker compose restart laravel.test queue scheduler`. The tenant must be a concrete tenant UUID; `common` and `organizations` are not accepted. Always open the browser via the configured `APP_URL` so the session survives the callback.

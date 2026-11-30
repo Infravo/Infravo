@@ -54,7 +54,7 @@ class SuppliersTest extends TestCase
     public function test_supplier_crud_is_german_validated_and_audited(): void
     {
         $this->administrator();
-        $this->get('/infravo/suppliers')->assertOk()->assertSee('Suppliers')->assertSee('No suppliers yet');
+        $this->get('/app/suppliers')->assertOk()->assertSee('Suppliers')->assertSee('No suppliers yet');
         Livewire::test(CreateSupplier::class)->fillForm(['name' => '  Beispiel IT GmbH  ', 'vat_id' => 'DE123456789', 'customer_number' => 'K-12', 'contact_name' => 'Alex Beispiel', 'email' => 'office@example.test', 'phone' => '+49 30 100', 'address' => 'Testweg 1', 'website' => 'https://example.test', 'note' => 'Rahmenvertrag vorhanden.'])
             ->call('create')->assertHasNoFormErrors();
         $supplier = Supplier::sole();
@@ -64,7 +64,7 @@ class SuppliersTest extends TestCase
         $this->assertNull($supplier->fresh()->note);
         $this->assertSame('Beispiel IT Services', $supplier->fresh()->name);
         $this->assertSame('Beispiel IT GmbH', Activity::forSubject($supplier)->forEvent('updated')->sole()->attribute_changes['old']['name']);
-        $this->get('/infravo/suppliers/'.$supplier->id)->assertOk()->assertSee('Change history')->assertSee('Alex Beispiel');
+        $this->get('/app/suppliers/'.$supplier->id)->assertOk()->assertSee('Change history')->assertSee('Alex Beispiel');
         $supplier->delete();
         $this->assertModelMissing($supplier);
     }
@@ -72,13 +72,13 @@ class SuppliersTest extends TestCase
     public function test_employees_and_baseline_panel_users_cannot_access_supplier_data(): void
     {
         $supplier = Supplier::factory()->create();
-        $this->get('/infravo/suppliers')->assertRedirect('/infravo/login');
+        $this->get('/app/suppliers')->assertRedirect('/app/login');
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
         $this->actingAs($user);
-        $this->get('/infravo/suppliers')->assertForbidden();
-        $this->get('/infravo/suppliers/'.$supplier->id)->assertForbidden();
-        $this->get('/infravo/suppliers/create')->assertForbidden();
+        $this->get('/app/suppliers')->assertForbidden();
+        $this->get('/app/suppliers/'.$supplier->id)->assertForbidden();
+        $this->get('/app/suppliers/create')->assertForbidden();
     }
 
     public function test_duplicate_supplier_names_and_invalid_contacts_are_rejected(): void

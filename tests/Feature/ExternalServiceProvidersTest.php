@@ -58,18 +58,18 @@ class ExternalServiceProvidersTest extends TestCase
     public function test_empty_resource_and_create_form_are_english_and_create_no_demo_data(): void
     {
         $this->user();
-        $this->get('/infravo/external-service-providers')->assertOk()->assertSee('External Service Providers')->assertSee('No external service providers yet');
-        $this->get('/infravo/external-service-providers/create')->assertOk()->assertSee('Company name')->assertSee('Central e-mail')->assertSee('Address');
+        $this->get('/app/external-service-providers')->assertOk()->assertSee('External Service Providers')->assertSee('No external service providers yet');
+        $this->get('/app/external-service-providers/create')->assertOk()->assertSee('Company name')->assertSee('Central e-mail')->assertSee('Address');
         $this->assertDatabaseCount('external_service_providers', 0);
         $this->assertDatabaseCount('external_service_contacts', 0);
     }
 
     public function test_guests_and_baseline_panel_users_cannot_access_the_resource(): void
     {
-        $this->get('/infravo/external-service-providers')->assertRedirect('/infravo/login');
+        $this->get('/app/external-service-providers')->assertRedirect('/app/login');
         $this->user([], []);
-        $this->get('/infravo/external-service-providers')->assertForbidden();
-        $this->get('/infravo/external-service-providers/create')->assertForbidden();
+        $this->get('/app/external-service-providers')->assertForbidden();
+        $this->get('/app/external-service-providers/create')->assertForbidden();
     }
 
     public function test_company_forms_persist_optional_data_normalize_blanks_and_audit_changes(): void
@@ -88,7 +88,7 @@ class ExternalServiceProvidersTest extends TestCase
         $change = Activity::forSubject($provider)->forEvent('updated')->sole();
         $this->assertSame('Beispiel IT GmbH', $change->attribute_changes['old']['name']);
         $this->assertSame('Beispiel IT Services', $change->attribute_changes['attributes']['name']);
-        $this->get('/infravo/external-service-providers/'.$provider->id)->assertOk()->assertSee('Change history');
+        $this->get('/app/external-service-providers/'.$provider->id)->assertOk()->assertSee('Change history');
     }
 
     public function test_multiple_contacts_can_be_created_viewed_edited_and_deleted_from_their_company(): void
@@ -134,7 +134,7 @@ class ExternalServiceProvidersTest extends TestCase
         $contact = ExternalServiceContact::factory()->for($provider, 'provider')->create(['name' => 'Vertraulicher Ansprechpartner']);
         $this->user(['ViewAny', 'View'], []);
         Livewire::test(ListExternalServiceProviders::class)->assertDontSee($contact->name)->assertTableColumnHidden('contacts_count')->assertTableColumnHidden('contacts.name');
-        $this->get('/infravo/external-service-providers/'.$provider->id)->assertOk()->assertDontSee($contact->name);
+        $this->get('/app/external-service-providers/'.$provider->id)->assertOk()->assertDontSee($contact->name);
         $this->assertArrayNotHasKey('contacts_count', ExternalServiceProviderResource::getEloquentQuery()->firstOrFail()->getAttributes());
         $this->manager($provider)->assertForbidden();
     }
@@ -351,7 +351,7 @@ class ExternalServiceProvidersTest extends TestCase
         $provider = ExternalServiceProvider::factory()->create();
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
-        $this->actingAs($user)->get('/infravo/external-service-providers')->assertOk();
+        $this->actingAs($user)->get('/app/external-service-providers')->assertOk();
         $this->manager($provider)->assertActionVisible(TestAction::make('create')->table());
     }
 

@@ -49,7 +49,7 @@ class OperationsDashboardTest extends TestCase
         }
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('infravo'));
-        $this->get('/infravo')->assertOk()->assertSee('1 in use')->assertDontSee('Contract deadlines')->assertDontSee('Remaining budget');
+        $this->get('/app')->assertOk()->assertSee('1 in use')->assertDontSee('Contract deadlines')->assertDontSee('Remaining budget');
         $widget = Livewire::test(InventoryOverview::class)->assertSee('1 in use');
         $user->revokePermissionTo('View:Asset');
         $widget->call('$refresh')->assertForbidden();
@@ -190,7 +190,7 @@ class OperationsDashboardTest extends TestCase
     {
         $this->signInReader([]);
 
-        $this->get('/infravo')->assertOk()->assertSee('No areas have been enabled for this account yet')
+        $this->get('/app')->assertOk()->assertSee('No areas have been enabled for this account yet')
             ->assertDontSee('Plan / Actual')->assertDontSee('Devices by status')->assertDontSee('Notice periods');
     }
 
@@ -249,7 +249,7 @@ class OperationsDashboardTest extends TestCase
 
         $component->call('$refresh')->assertForbidden();
         $workload->call('$refresh')->assertForbidden();
-        $this->get('/infravo')->assertOk()->assertDontSee('Open tickets');
+        $this->get('/app')->assertOk()->assertDontSee('Open tickets');
         Notification::assertNothingSent();
     }
 

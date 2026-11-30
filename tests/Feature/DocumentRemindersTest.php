@@ -108,11 +108,11 @@ class DocumentRemindersTest extends TestCase
 
         $html = (string) $notification->toMail($approver)->render();
 
-        $this->assertStringContainsString('infravo', $html);
+        $this->assertStringContainsString('Infravo', $html);
         $this->assertStringContainsString('Your approval is needed', $html);
         $this->assertStringContainsString('€100.00', $html);
         $this->assertStringContainsString('2 Nov 2026', $html);
-        $this->assertStringContainsString('/infravo/document-approvals/'.$document->id, $html);
+        $this->assertStringContainsString('/app/document-approvals/'.$document->id, $html);
         $this->assertStringNotContainsString('fonts.googleapis.com', $html);
         $this->assertSame('Open document', $notification->toDatabase($approver)['actions'][0]['label']);
     }

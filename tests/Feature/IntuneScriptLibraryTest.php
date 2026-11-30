@@ -115,13 +115,13 @@ class IntuneScriptLibraryTest extends TestCase
 
     public function test_only_administrators_can_open_and_modify_the_script_library(): void
     {
-        $this->get('/infravo/intune-scripts')->assertRedirect('/infravo/login');
+        $this->get('/app/intune-scripts')->assertRedirect('/app/login');
         $admin = $this->configure();
-        $this->get('/infravo/intune-scripts')->assertOk()->assertSee('PowerShell scripts');
+        $this->get('/app/intune-scripts')->assertOk()->assertSee('PowerShell scripts');
         $admin->removeRole('super_admin');
         $admin->assignRole(Role::findOrCreate('panel_user', 'web'));
 
-        $this->get('/infravo/intune-scripts')->assertForbidden();
+        $this->get('/app/intune-scripts')->assertForbidden();
         Livewire::test(ManageIntuneScripts::class)->assertForbidden();
     }
 
@@ -304,7 +304,7 @@ class IntuneScriptLibraryTest extends TestCase
     {
         $this->configure();
         $script = IntuneScript::factory()->create();
-        $this->get('/infravo/workflows')->assertOk();
+        $this->get('/app/workflows')->assertOk();
 
         Livewire::test(ManageNode::class)->call('open', 'local', RunIntunePowerShell::class, ['script_source' => 'local', 'local_script_id' => $script->id])
             ->assertSchemaStateSet(['config.script_source' => 'local', 'config.local_script_id' => $script->id])

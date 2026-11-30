@@ -292,7 +292,7 @@ cmd_install() {
         warn "No administrator yet. Create one with 'infravo admin create'."
     fi
 
-    printf '\n%sInfravo is set up.%s\n  Address: %s/infravo\n  Status:  infravo status\n  Help:    infravo help\n\n' "$C_GREEN$C_BOLD" "$C_OFF" "$app_url"
+    printf '\n%sInfravo is set up.%s\n  Address: %s/app\n  Status:  infravo status\n  Help:    infravo help\n\n' "$C_GREEN$C_BOLD" "$C_OFF" "$app_url"
     if [ "$proxy" = external ]; then
         printf 'Your own reverse proxy: forward %s to http://%s:%s and set the headers Host, X-Forwarded-Proto and X-Forwarded-For.\n' "$domain" "$bind" "$http_port"
     elif [ "$tls" = internal ]; then
@@ -502,7 +502,7 @@ cmd_restart() { require_installed; compose restart "$@"; }
 
 cmd_status() {
     require_installed
-    printf '%sInfravo %s%s   (CLI %s)\n  Address: %s/infravo\n  Folder:  %s\n\n' "$C_BOLD" "$(env_get INFRAVO_VERSION)" "$C_OFF" "$CLI_VERSION" "$(env_get APP_URL)" "$INFRAVO_HOME"
+    printf '%sInfravo %s%s   (CLI %s)\n  Address: %s/app\n  Folder:  %s\n\n' "$C_BOLD" "$(env_get INFRAVO_VERSION)" "$C_OFF" "$CLI_VERSION" "$(env_get APP_URL)" "$INFRAVO_HOME"
     if [ "$(json_get "$(status_file)" available 2>/dev/null)" = true ]; then
         printf '\n%sUpdate available:%s %s (infravo update)\n' "$C_GREEN" "$C_OFF" "$(json_get "$(status_file)" latest)"
     fi
@@ -1045,7 +1045,7 @@ cmd_restore() {
     compose exec -T app php artisan up >/dev/null 2>&1 || true
     backup_note restore.completed "Backup restored" warning "file=$(basename "$file")" "backup_created=$(manifest_get "$content" created_at)" "backup_version=$backup_version"
     if compose exec -T app php artisan audit:verify >/dev/null 2>&1; then ok "Audit log hash chain is unchanged"; else warn "The audit log hash chain is broken (infravo artisan audit:verify)."; fi
-    printf '\n%sRestore completed.%s\n  Address: %s/infravo\n' "$C_GREEN$C_BOLD" "$C_OFF" "$(env_get APP_URL)"
+    printf '\n%sRestore completed.%s\n  Address: %s/app\n' "$C_GREEN$C_BOLD" "$C_OFF" "$(env_get APP_URL)"
     printf 'Audit log entries after the backup time are now missing; the restore is recorded in the audit log. Redis content (sessions, queued jobs) was not backed up: users have to sign in again.\n'
 }
 
@@ -1340,7 +1340,7 @@ env_upgrade() {
 smoke_test() {
     local ok_all=1
     compose exec -T web wget -q -O /dev/null http://127.0.0.1:8080/up || { err "The health check /up failed."; ok_all=0; }
-    compose exec -T web wget -q -O /dev/null http://127.0.0.1:8080/infravo/login || { err "The sign-in page does not respond."; ok_all=0; }
+    compose exec -T web wget -q -O /dev/null http://127.0.0.1:8080/app/login || { err "The sign-in page does not respond."; ok_all=0; }
     compose exec -T app php artisan audit:verify >/dev/null 2>&1 || { err "The audit log hash chain is broken."; ok_all=0; }
     [ -n "$(compose ps -q --status running queue 2>/dev/null)" ] || { err "The queue worker is not running."; ok_all=0; }
     [ -n "$(compose ps -q --status running scheduler 2>/dev/null)" ] || { err "The scheduler is not running."; ok_all=0; }

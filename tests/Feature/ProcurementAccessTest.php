@@ -117,7 +117,7 @@ class ProcurementAccessTest extends TestCase
         $this->assertTrue($it->can('transition', [$request, S::InReview]));
         $this->assertFalse($gf->can('transition', [$request, S::InReview]));
         $this->signIn($gf, 'infravo');
-        $this->get('/infravo/procurement-requests/'.$request->id)->assertOk()->assertSee('Procurement request');
+        $this->get('/app/procurement-requests/'.$request->id)->assertOk()->assertSee('Procurement request');
     }
 
     public function test_actual_leader_view_shows_current_positions_and_prices_without_general_procurement_access(): void

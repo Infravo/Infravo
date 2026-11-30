@@ -56,8 +56,8 @@ class OperationsResourcesTest extends TestCase
     public function test_baseline_users_cannot_access_new_resources(string $model, string $plural): void
     {
         $this->user();
-        $this->get('/infravo/'.$plural)->assertForbidden();
-        $this->get('/infravo/'.$plural.'/create')->assertForbidden();
+        $this->get('/app/'.$plural)->assertForbidden();
+        $this->get('/app/'.$plural.'/create')->assertForbidden();
     }
 
     public static function resourceTypes(): array
@@ -92,8 +92,8 @@ class OperationsResourcesTest extends TestCase
     public function test_child_financial_rights_do_not_disclose_parent_budgets_without_parent_read_rights(): void
     {
         $this->user(['ViewAny:BudgetLine', 'View:BudgetLine', 'Create:BudgetLine', 'ViewAny:BudgetExpense', 'View:BudgetExpense']);
-        $this->get('/infravo/budget-lines')->assertForbidden();
-        $this->get('/infravo/budget-expenses')->assertForbidden();
+        $this->get('/app/budget-lines')->assertForbidden();
+        $this->get('/app/budget-expenses')->assertForbidden();
     }
 
     public function test_admin_creates_and_updates_inventory_through_native_pages_with_an_audit(): void
@@ -123,7 +123,7 @@ class OperationsResourcesTest extends TestCase
         Livewire::test(CreateBudgetExpense::class)->fillForm(['budget_line_id' => $line->id, 'name' => 'Lizenzzahlung', 'spent_on' => '2026-06-01', 'amount_eur' => '19,99'])->call('create')->assertHasNoFormErrors();
         $this->assertSame(100000, $budget->plannedCents());
         $this->assertSame(1999, $budget->actualCents());
-        $this->get('/infravo/budgets/'.$budget->id)->assertOk()->assertSee('€980.01');
+        $this->get('/app/budgets/'.$budget->id)->assertOk()->assertSee('€980.01');
     }
 
     public function test_year_picker_preserves_integer_year_on_edit_and_rejects_out_of_range_years(): void
@@ -216,6 +216,6 @@ class OperationsResourcesTest extends TestCase
     {
         $asset = Asset::factory()->create(['name' => '<script>alert(1)</script>', 'note' => '<img src=x onerror=alert(2)>']);
         $this->user(['ViewAny:Asset', 'View:Asset']);
-        $this->get('/infravo/assets/'.$asset->id)->assertOk()->assertSee('&lt;script&gt;', false)->assertDontSee('<script>alert(1)</script>', false)->assertDontSee('<img src=x onerror=alert(2)>', false);
+        $this->get('/app/assets/'.$asset->id)->assertOk()->assertSee('&lt;script&gt;', false)->assertDontSee('<script>alert(1)</script>', false)->assertDontSee('<img src=x onerror=alert(2)>', false);
     }
 }

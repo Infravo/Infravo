@@ -54,7 +54,7 @@ class ApplicationSettingsTest extends TestCase
 
     public function test_guests_are_redirected_to_login(): void
     {
-        $this->get('/infravo/settings')->assertRedirect('/infravo/login');
+        $this->get('/app/settings')->assertRedirect('/app/login');
     }
 
     #[DataProvider('nonAdministrators')]
@@ -64,7 +64,7 @@ class ApplicationSettingsTest extends TestCase
         $user->assignRole(Role::findOrCreate($role, 'web'));
         $this->actingAs($user);
 
-        $this->get('/infravo/settings')->assertForbidden();
+        $this->get('/app/settings')->assertForbidden();
         $this->assertFalse(Settings::canAccess());
         $this->assertDatabaseCount('application_settings', 0);
     }
@@ -77,7 +77,7 @@ class ApplicationSettingsTest extends TestCase
     public function test_administrator_can_save_the_native_settings_form(): void
     {
         $this->administrator();
-        $this->get('/infravo/settings')->assertOk()->assertSee('Branding')->assertSee('Active Directory');
+        $this->get('/app/settings')->assertOk()->assertSee('Branding')->assertSee('Active Directory');
 
         Livewire::test(Settings::class)->fillForm(['app_name' => 'Firmenportal'])
             ->call('save')->assertHasNoFormErrors()->assertRedirect(Settings::getUrl());
@@ -149,7 +149,7 @@ class ApplicationSettingsTest extends TestCase
         $filename = $settings->values()['logo_light'];
         auth()->logout();
 
-        $this->get('/infravo/login')->assertOk()->assertSee('Firmenportal')->assertSee('/branding/'.$filename, false);
+        $this->get('/app/login')->assertOk()->assertSee('Firmenportal')->assertSee('/branding/'.$filename, false);
         $this->get('/support/login')->assertOk()->assertSee('Firmenportal Support')->assertSee('/branding/'.$filename, false);
         $this->get(route('branding.image', ['filename' => $filename]))->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->get('/branding/11111111-1111-4111-8111-111111111111.png')->assertNotFound();
@@ -170,7 +170,7 @@ class ApplicationSettingsTest extends TestCase
         $this->assertArrayNotHasKey('secrets', ApplicationSetting::sole()->toArray());
         Livewire::test(Settings::class)->assertSet('data.entra_client_secret', null)->assertSet('data.directory_password', null)
             ->assertDontSee('synthetic-client-secret')->assertDontSee('synthetic-bind-password');
-        $this->get('/infravo/settings')->assertOk()->assertDontSee('synthetic-client-secret')->assertDontSee('synthetic-bind-password');
+        $this->get('/app/settings')->assertOk()->assertDontSee('synthetic-client-secret')->assertDontSee('synthetic-bind-password');
         $this->assertStringNotContainsString('synthetic-client-secret', Activity::where('log_name', 'settings')->get()->toJson());
         $this->assertStringNotContainsString('synthetic-bind-password', Activity::where('log_name', 'settings')->get()->toJson());
     }
@@ -198,14 +198,14 @@ class ApplicationSettingsTest extends TestCase
         $settings->save($admin, $this->entraData(), 0);
         auth()->logout();
 
-        $this->get('/infravo/login')->assertOk()->assertSee('Microsoft Entra ID');
+        $this->get('/app/login')->assertOk()->assertSee('Microsoft Entra ID');
         $this->get('/support/login')->assertOk()->assertSee('Microsoft Entra ID');
         $this->assertSame('11111111-1111-4111-8111-111111111111', config('services.microsoft.tenant'));
         $this->assertDatabaseCount('socialite_users', 0);
         $this->assertDatabaseCount('users', 1);
         $settings->save($admin, ['entra_enabled' => false], 1);
-        $this->get('/infravo/login')->assertOk()->assertDontSee('Microsoft Entra ID');
-        $this->get('/infravo/oauth/microsoft')->assertNotFound();
+        $this->get('/app/login')->assertOk()->assertDontSee('Microsoft Entra ID');
+        $this->get('/app/oauth/microsoft')->assertNotFound();
     }
 
     public function test_stale_edit_cannot_overwrite_newer_settings(): void

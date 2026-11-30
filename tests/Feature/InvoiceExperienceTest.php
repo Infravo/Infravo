@@ -45,7 +45,7 @@ class InvoiceExperienceTest extends TestCase
         $this->administrator();
         $invoice = InvoiceInboxItem::factory()->create(['source' => $source, 'subject' => $subject]);
 
-        $response = $this->get('/infravo/invoice-inbox-items/'.$invoice->id)->assertOk();
+        $response = $this->get('/app/invoice-inbox-items/'.$invoice->id)->assertOk();
 
         $document = new DOMDocument;
         $previous = libxml_use_internal_errors(true);
@@ -155,7 +155,7 @@ class InvoiceExperienceTest extends TestCase
         $this->administrator();
         $supplier = Supplier::factory()->create();
         $invoice = InvoiceInboxItem::factory()->create(['status' => 'review', 'mime_type' => 'application/pdf', 'suggested_data' => ['supplier_name' => $supplier->name, 'payment_due_on' => '2026-11-06']]);
-        $this->get('/infravo/document-approvals/create?inbox_item_id='.$invoice->id)->assertOk()
+        $this->get('/app/document-approvals/create?inbox_item_id='.$invoice->id)->assertOk()
             ->assertSee('Original from the invoice inbox')->assertSee('infravoPdfPreview', false)->assertDontSee('<details>', false);
         Livewire::withQueryParams(['inbox_item_id' => $invoice->id])->test(CreateDocumentApproval::class)
             ->assertFormSet(['supplier_id' => $supplier->id, 'supplier_name' => $supplier->name, 'payment_due_on' => '2026-11-06']);

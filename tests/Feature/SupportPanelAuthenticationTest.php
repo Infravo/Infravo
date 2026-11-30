@@ -36,7 +36,7 @@ class SupportPanelAuthenticationTest extends TestCase
         $user->assignRole('support_user');
 
         $this->actingAs($user)->get('/support/tickets')->assertOk()->assertSee('My Tickets')
-            ->assertDontSee('/infravo/assets', false)->assertDontSee('/infravo/shield/roles', false);
+            ->assertDontSee('/app/assets', false)->assertDontSee('/app/shield/roles', false);
     }
 
     #[DataProvider('panelRoles')]
@@ -74,12 +74,12 @@ class SupportPanelAuthenticationTest extends TestCase
     {
         return [
             'own deep link' => ['/support/tickets/1', '/support/tickets/1'],
-            'admin page' => ['/infravo/shield/roles', '/support'],
+            'admin page' => ['/app/shield/roles', '/support'],
             'external' => ['https://example.test/support/tickets', '/support'],
             'protocol relative' => ['//example.test/support/tickets', '/support'],
             'similar prefix' => ['/support-other', '/support'],
-            'dot traversal' => ['/support/../infravo', '/support'],
-            'encoded traversal' => ['/support/%2e%2e/infravo', '/support'],
+            'dot traversal' => ['/support/../app', '/support'],
+            'encoded traversal' => ['/support/%2e%2e/app', '/support'],
         ];
     }
 
@@ -110,14 +110,14 @@ class SupportPanelAuthenticationTest extends TestCase
             ->get($callback.'?state='.urlencode($state))->assertRedirect('/support/tickets/'.$ticket->id);
 
         $this->assertAuthenticatedAs($identity->user);
-        $this->get('/infravo/support-tickets')->assertForbidden();
+        $this->get('/app/support-tickets')->assertForbidden();
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('socialite_users', 1);
     }
 
     public static function supportCallbacks(): array
     {
-        return ['support' => ['/support/oauth/callback/microsoft'], 'registered Entra redirect' => ['/infravo/oauth/callback/microsoft']];
+        return ['support' => ['/support/oauth/callback/microsoft'], 'registered Entra redirect' => ['/app/oauth/callback/microsoft']];
     }
 
     public function test_linked_approver_sso_opens_the_approval_area_without_admin_access(): void
@@ -129,10 +129,10 @@ class SupportPanelAuthenticationTest extends TestCase
         $this->mockProviderUser($identity->provider_id, $identity->user->email);
         $state = PanelFromUrlQuery::encrypt('support');
 
-        $this->withSession(['state' => $state])->get('/infravo/oauth/callback/microsoft?state='.urlencode($state))->assertRedirect('/support');
+        $this->withSession(['state' => $state])->get('/app/oauth/callback/microsoft?state='.urlencode($state))->assertRedirect('/support');
         $this->get('/support')->assertRedirect('/support/approvals');
         $this->get('/support/approvals')->assertOk()->assertSee('Hardware Approvals')->assertDontSee('/support/tickets/create', false);
-        $this->get('/infravo/support-tickets')->assertForbidden();
+        $this->get('/app/support-tickets')->assertForbidden();
         $this->assertAuthenticatedAs($identity->user);
     }
 
@@ -169,7 +169,7 @@ class SupportPanelAuthenticationTest extends TestCase
         $identity->user->assignRole(Role::findOrCreate('support_user', 'web'));
         $this->mockProviderUser($identity->provider_id, $identity->user->email);
 
-        $this->get('/infravo/oauth/callback/microsoft')->assertRedirect('/infravo/login');
+        $this->get('/app/oauth/callback/microsoft')->assertRedirect('/app/login');
 
         $this->assertGuest();
         $this->assertFalse($identity->user->hasRole('panel_user'));
@@ -193,7 +193,7 @@ class SupportPanelAuthenticationTest extends TestCase
         config(['services.microsoft' => [
             'enabled' => true, 'tenant' => '11111111-1111-1111-1111-111111111111',
             'client_id' => Str::uuid()->toString(), 'client_secret' => Str::random(32),
-            'redirect' => url('/infravo/oauth/callback/microsoft'),
+            'redirect' => url('/app/oauth/callback/microsoft'),
         ]]);
     }
 

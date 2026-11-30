@@ -37,15 +37,15 @@ class LocaleTest extends TestCase
     {
         $user = $this->admin();
         $this->assertSame('en', Locales::for($user));
-        $this->actingAs($user)->get('/infravo')->assertOk()->assertSee('Management')->assertDontSee('Verwaltung');
+        $this->actingAs($user)->get('/app')->assertOk()->assertSee('Management')->assertDontSee('Verwaltung');
 
         $this->setDefault('de');
         $this->assertSame('de', Locales::for($user->fresh()));
-        $this->get('/infravo')->assertOk()->assertSee('Verwaltung');
+        $this->get('/app')->assertOk()->assertSee('Verwaltung');
 
         $user->forceFill(['locale' => 'en'])->save();
         $this->assertSame('en', $user->fresh()->preferredLocale());
-        $this->actingAs($user->fresh())->get('/infravo')->assertOk()->assertSee('Management');
+        $this->actingAs($user->fresh())->get('/app')->assertOk()->assertSee('Management');
     }
 
     public function test_users_choose_their_language_in_the_profile(): void

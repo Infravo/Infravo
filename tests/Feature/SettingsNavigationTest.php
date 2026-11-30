@@ -49,15 +49,15 @@ class SettingsNavigationTest extends TestCase
     {
         $this->administrator();
 
-        $response = $this->get('/infravo')->assertOk();
+        $response = $this->get('/app')->assertOk();
 
         $xpath = $this->document($response);
         $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//a[@href="'.Settings::getUrl().'"]')->length);
         foreach (['users', 'departments', 'invoice-routing-rules', 'job-titles', 'device-types', 'shield/roles', 'custom-fields', 'file-manager', 'activitylogs', 'application-logs'] as $path) {
-            $this->assertSame(0, $xpath->query('//*[@id="fi-main-sidebar"]//a[@href="'.url('/infravo/'.$path).'"]')->length, $path);
+            $this->assertSame(0, $xpath->query('//*[@id="fi-main-sidebar"]//a[@href="'.url('/app/'.$path).'"]')->length, $path);
         }
         $this->assertSame(0, $xpath->query('//*[@aria-label="Settings navigation"]')->length);
-        $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//a[@href="'.url('/infravo/assets').'"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//a[@href="'.url('/app/assets').'"]')->length);
     }
 
     #[DataProvider('administrationPages')]
@@ -67,13 +67,13 @@ class SettingsNavigationTest extends TestCase
         Storage::fake('settings-navigation-logs');
         FilamentLogsExplorerPlugin::get()->logDirectory(Storage::disk('settings-navigation-logs')->path(''));
 
-        $response = $this->get('/infravo/'.$path)->assertOk();
+        $response = $this->get('/app/'.$path)->assertOk();
 
         $xpath = $this->document($response);
         $navigation = '//*[@aria-label="Settings navigation"]';
         $this->assertSame(1, $xpath->query($navigation)->length);
         $this->assertSame(26, $xpath->query($navigation.'//a')->length);
-        $this->assertSame(1, $xpath->query($navigation.'//li[contains(concat(" ", normalize-space(@class), " "), " fi-active ")]//a[@href="'.url('/infravo/'.$activePath).'"]')->length);
+        $this->assertSame(1, $xpath->query($navigation.'//li[contains(concat(" ", normalize-space(@class), " "), " fi-active ")]//a[@href="'.url('/app/'.$activePath).'"]')->length);
         $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//li[contains(concat(" ", normalize-space(@class), " "), " fi-active ")]//a[@href="'.Settings::getUrl().'"]')->length);
     }
 
@@ -99,12 +99,12 @@ class SettingsNavigationTest extends TestCase
     {
         $this->administrator();
 
-        $response = $this->get('/infravo/settings'.$query)->assertOk();
+        $response = $this->get('/app/settings'.$query)->assertOk();
 
         $xpath = $this->document($response);
         $this->assertSame(0, $xpath->query('//form//*[@role="tablist"]')->length);
         $this->assertSame(1, $xpath->query('//form//*[@id="form.'.$field.'"]')->length);
-        $this->assertSame(1, $xpath->query('//*[@aria-label="Settings navigation"]//a[@aria-current="page" and @href="'.url('/infravo/'.$activePath).'"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@aria-label="Settings navigation"]//a[@aria-current="page" and @href="'.url('/app/'.$activePath).'"]')->length);
         $this->assertSame(1, $xpath->query('//form//*[@id="form.app_name" or @id="form.support_email" or @id="form.entra_client_id" or @id="form.directory_host" or @id="form.invoice_mailbox"]')->length);
     }
 
@@ -126,10 +126,10 @@ class SettingsNavigationTest extends TestCase
         $this->administrator();
         $target = User::factory()->create();
 
-        $response = $this->get('/infravo/users/'.$target->id.'/edit')->assertOk()->assertSee('Save changes')->assertSee($target->email);
+        $response = $this->get('/app/users/'.$target->id.'/edit')->assertOk()->assertSee('Save changes')->assertSee($target->email);
 
         $xpath = $this->document($response);
-        $this->assertSame(1, $xpath->query('//*[@aria-label="Settings navigation"]//li[contains(@class,"fi-active")]//a[@href="'.url('/infravo/users').'"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@aria-label="Settings navigation"]//li[contains(@class,"fi-active")]//a[@href="'.url('/app/users').'"]')->length);
     }
 
     #[DataProvider('delegatedReaders')]
@@ -141,13 +141,13 @@ class SettingsNavigationTest extends TestCase
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('infravo'));
 
-        $this->get('/infravo/settings')->assertRedirect(url('/infravo/'.$path));
-        $response = $this->get('/infravo/'.$path)->assertOk()->assertDontSee('Replace client secret');
+        $this->get('/app/settings')->assertRedirect(url('/app/'.$path));
+        $response = $this->get('/app/'.$path)->assertOk()->assertDontSee('Replace client secret');
 
         $xpath = $this->document($response);
         $this->assertSame(1, $xpath->query('//*[@aria-label="Settings navigation"]//a')->length);
-        $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//a[@href="'.url('/infravo/'.$path).'"]')->length);
-        $this->get('/infravo/users')->assertForbidden();
+        $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//a[@href="'.url('/app/'.$path).'"]')->length);
+        $this->get('/app/users')->assertForbidden();
         $this->assertDatabaseCount('application_settings', 0);
     }
 
@@ -162,11 +162,11 @@ class SettingsNavigationTest extends TestCase
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
         $this->actingAs($user);
 
-        $response = $this->get('/infravo')->assertOk();
+        $response = $this->get('/app')->assertOk();
 
         $xpath = $this->document($response);
         $this->assertSame(0, $xpath->query('//*[@id="fi-main-sidebar"]//a[contains(@href,"/settings")]')->length);
-        $this->get('/infravo/settings')->assertForbidden();
+        $this->get('/app/settings')->assertForbidden();
     }
 
     #[DataProvider('configurationActions')]

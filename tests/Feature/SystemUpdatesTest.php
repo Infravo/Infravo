@@ -168,10 +168,10 @@ class SystemUpdatesTest extends TestCase
     public function test_the_page_needs_the_view_permission(): void
     {
         $this->viewer([]);
-        $this->get('/infravo/system-updates')->assertForbidden();
+        $this->get('/app/system-updates')->assertForbidden();
 
         $this->viewer(['View:SystemUpdates']);
-        $this->get('/infravo/system-updates')->assertOk()->assertSee('1.0.0')->assertSee('The updater is not set up');
+        $this->get('/app/system-updates')->assertOk()->assertSee('1.0.0')->assertSee('The updater is not set up');
     }
 
     public function test_the_page_shows_the_available_update_and_hides_actions_without_the_update_permission(): void
@@ -220,9 +220,9 @@ class SystemUpdatesTest extends TestCase
         $this->heartbeat();
         $this->writeStatus('job.json', ['id' => '1-2', 'action' => 'update', 'version' => '1.1.0', 'requested_by' => 'ina', 'state' => 'running', 'step' => 'Neue Version starten', 'started_at' => '2026-11-01T10:00:00Z', 'finished_at' => '', 'exit_code' => null]);
         $this->viewer([]);
-        $this->getJson('/infravo/system-updates/status')->assertForbidden();
+        $this->getJson('/app/system-updates/status')->assertForbidden();
 
         $this->administrator();
-        $this->getJson('/infravo/system-updates/status')->assertOk()->assertJsonPath('job.step', 'Neue Version starten')->assertJsonPath('version', '1.0.0')->assertJsonPath('busy', true);
+        $this->getJson('/app/system-updates/status')->assertOk()->assertJsonPath('job.step', 'Neue Version starten')->assertJsonPath('version', '1.0.0')->assertJsonPath('busy', true);
     }
 }

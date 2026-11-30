@@ -72,7 +72,7 @@ class IntuneIntegrationTest extends TestCase
         $this->assertNull(app(ApplicationSettings::class)->formData()['intune_client_secret']);
         app(ApplicationSettings::class)->save(auth()->user(), ['app_name' => 'Infravo Test'], 1);
         $this->assertSame('synthetic-intune-secret', ApplicationSetting::sole()->secrets['intune_client_secret']);
-        $this->get('/infravo/settings?section=intune')->assertOk()->assertSee('Microsoft Intune')->assertDontSee('synthetic-intune-secret');
+        $this->get('/app/settings?section=intune')->assertOk()->assertSee('Microsoft Intune')->assertDontSee('synthetic-intune-secret');
     }
 
     public function test_clearing_credentials_is_rejected_while_enabled(): void
@@ -93,7 +93,7 @@ class IntuneIntegrationTest extends TestCase
         $this->actingAs($user);
         Queue::fake();
 
-        $this->get('/infravo/settings?section=intune')->assertForbidden();
+        $this->get('/app/settings?section=intune')->assertForbidden();
         Livewire::withQueryParams(['section' => 'intune'])->test(Settings::class)->assertForbidden();
         Queue::assertNothingPushed();
     }
@@ -211,7 +211,7 @@ class IntuneIntegrationTest extends TestCase
             ->fillForm(['device_id' => $device->id])->callMountedAction()->assertHasNoFormErrors();
 
         $this->assertSame($asset->id, $device->fresh()->asset_id);
-        $this->get('/infravo/assets/'.$asset->id)->assertOk()->assertSee('WIN-TEST')->assertSee('Encrypted');
+        $this->get('/app/assets/'.$asset->id)->assertOk()->assertSee('WIN-TEST')->assertSee('Encrypted');
     }
 
     public function test_manual_assignment_cannot_take_another_assets_device_or_a_foreign_tenant_device(): void

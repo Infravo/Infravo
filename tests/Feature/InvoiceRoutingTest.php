@@ -193,14 +193,14 @@ class InvoiceRoutingTest extends TestCase
         $approver = $this->approver($actor);
         $department = Department::factory()->for($approver, 'approver')->create();
         $this->confirm($actor, $approver, $this->invoice(), $department);
-        $this->get('/infravo/departments')->assertOk()->assertSee('Departments');
-        $this->get('/infravo/invoice-routing-rules')->assertOk()->assertSee('Invoice routing rules');
+        $this->get('/app/departments')->assertOk()->assertSee('Departments');
+        $this->get('/app/invoice-routing-rules')->assertOk()->assertSee('Invoice routing rules');
         $employee = User::factory()->create();
         $employee->assignRole(Role::findOrCreate('panel_user', 'web'));
         $this->actingAs($employee);
 
-        $this->get('/infravo/departments')->assertForbidden();
-        $this->get('/infravo/invoice-routing-rules')->assertForbidden();
+        $this->get('/app/departments')->assertForbidden();
+        $this->get('/app/invoice-routing-rules')->assertForbidden();
         $this->assertFalse(Gate::forUser($employee)->allows('update', $department));
         $this->assertFalse(Gate::forUser($employee)->allows('update', InvoiceRoutingRule::sole()));
     }

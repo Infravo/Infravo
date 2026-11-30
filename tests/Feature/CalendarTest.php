@@ -172,9 +172,9 @@ class CalendarTest extends TestCase
         $event = CalendarEvent::factory()->create(['title' => 'Audit', 'starts_on' => '2026-11-21']);
 
         Livewire::test(Calendar::class)->assertOk()->assertSee('Audit')->assertActionHidden('createEvent')
-            ->assertDontSee('Create event on 21 Nov 2026')->assertSee('/infravo/calendar-events/'.$event->id);
-        $this->get('/infravo/calendar-events/'.$event->id.'/edit')->assertForbidden();
-        $this->get('/infravo/calendar-events/'.$event->id)->assertOk()->assertSee('21 Nov 2026 · all day');
+            ->assertDontSee('Create event on 21 Nov 2026')->assertSee('/app/calendar-events/'.$event->id);
+        $this->get('/app/calendar-events/'.$event->id.'/edit')->assertForbidden();
+        $this->get('/app/calendar-events/'.$event->id)->assertOk()->assertSee('21 Nov 2026 · all day');
     }
 
     public function test_the_permission_migration_grants_event_rights_to_roles_with_task_rights(): void

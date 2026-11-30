@@ -50,7 +50,7 @@ class TicketSoftwareTest extends TestCase
         Livewire::test(CreateSupportTicket::class)->fillForm($this->ticketData(['software_ids' => [$word->id]]))->call('create')->assertHasNoFormErrors();
         $ticket = SupportTicket::latest('id')->first();
         $this->assertSame([$word->id], $ticket->softwareProducts()->pluck('software_products.id')->all());
-        $this->get('/support/tickets/'.$ticket->id)->assertOk()->assertSee('Affected software')->assertSee('Textverarbeitung')->assertDontSee('/infravo/software');
+        $this->get('/support/tickets/'.$ticket->id)->assertOk()->assertSee('Affected software')->assertSee('Textverarbeitung')->assertDontSee('/app/software');
     }
 
     public function test_ignored_or_unknown_software_cannot_be_forged_and_no_ticket_is_created(): void

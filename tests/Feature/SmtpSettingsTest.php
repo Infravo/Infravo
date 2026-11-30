@@ -154,6 +154,6 @@ class SmtpSettingsTest extends TestCase
     {
         $this->actingAs(User::factory()->create()->assignRole(Role::findOrCreate('panel_user', 'web')));
 
-        $this->get('/infravo/settings?section=smtp')->assertForbidden();
+        $this->get('/app/settings?section=smtp')->assertForbidden();
     }
 }

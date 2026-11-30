@@ -78,7 +78,7 @@ class OperationalRelationsTest extends TestCase
         $ticket = SupportTicket::sole();
         $this->assertSame([$own->id], $ticket->assets()->pluck('assets.id')->all());
         $this->get('/support/tickets/'.$ticket->id)->assertOk()->assertSee($own->asset_tag)->assertDontSee($foreign->asset_tag)
-            ->assertDontSee('Interne geheime Notiz')->assertDontSee('AAAAA-BBBBB-CCCCC-DDDDD-EEEEE')->assertDontSee('/infravo/assets/'.$own->id);
+            ->assertDontSee('Interne geheime Notiz')->assertDontSee('AAAAA-BBBBB-CCCCC-DDDDD-EEEEE')->assertDontSee('/app/assets/'.$own->id);
         $this->assertFalse(Gate::allows('view', $own));
         Notification::assertNothingSent();
     }
@@ -200,7 +200,7 @@ class OperationalRelationsTest extends TestCase
         TaskEditor::save($task->fresh(), ['title' => 'Erlaubte Bearbeitung', 'edit_version' => $task->fresh()->details_version, 'asset_ids' => []]);
 
         $this->assertSame($asset->id, $task->assets()->sole()->id);
-        $this->get('/infravo/tasks/'.$task->id)->assertOk()->assertDontSee($asset->asset_tag);
+        $this->get('/app/tasks/'.$task->id)->assertOk()->assertDontSee($asset->asset_tag);
     }
 
     public function test_task_created_from_device_detail_prefills_only_an_authorized_source(): void

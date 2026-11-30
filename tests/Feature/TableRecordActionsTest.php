@@ -195,7 +195,7 @@ class TableRecordActionsTest extends TestCase
         $this->assertContextActions($workflows, $workflow, ['edit', 'replicate', 'delete']);
         $this->assertContextActions($secrets, $secret, ['edit', 'delete']);
         $this->assertContextActions($runs, $run, ['view', 'canvas']);
-        $fields->assertActionHasUrl(TestAction::make('edit')->table($field), url('/infravo/custom-fields/'.$field->id.'/edit'));
+        $fields->assertActionHasUrl(TestAction::make('edit')->table($field), url('/app/custom-fields/'.$field->id.'/edit'));
         $secrets->mountAction(TestAction::make('edit')->table($secret))
             ->assertActionMounted(TestAction::make('edit')->table($secret));
         $runs->mountAction(TestAction::make('view')->table($run))->assertActionMounted(TestAction::make('view')->table($run))
@@ -206,7 +206,7 @@ class TableRecordActionsTest extends TestCase
     {
         $this->signIn('super_admin');
 
-        $this->get('/infravo/shield/roles')->assertOk();
+        $this->get('/app/shield/roles')->assertOk();
 
         $roleResources = array_values(array_filter(Filament::getCurrentPanel()->getResources(),
             fn (string $resource): bool => is_a($resource, \BezhanSalleh\FilamentShield\Resources\Roles\RoleResource::class, true)));

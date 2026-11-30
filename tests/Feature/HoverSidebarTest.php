@@ -20,7 +20,7 @@ class HoverSidebarTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
 
-        $response = $this->actingAs($user)->get('/infravo');
+        $response = $this->actingAs($user)->get('/app');
 
         $response->assertOk()
             ->assertSee('/css/vitisstudio/filament-hover-sidebar/filament-hover-sidebar.css', false)
@@ -30,12 +30,12 @@ class HoverSidebarTest extends TestCase
             ->assertDontSee('drilldown-sidebar')->assertDontSee('fi-dd-');
         $sidebar = $this->sidebar($response->getContent());
         $this->assertSame([
-            '/infravo', '/infravo/calendar', '/infravo/procurement-requests', '/infravo/suppliers', '/infravo/assets', '/infravo/contracts',
-            '/infravo/device-handovers', '/infravo/document-approvals', '/infravo/tasks', '/infravo/external-service-providers', '/infravo/support-tickets',
-            '/infravo/subnets', '/infravo/ip-addresses', '/infravo/software-products', '/infravo/software-advisory-matches', '/infravo/vulnerabilities',
-            '/infravo/invoice-inbox-items', '/infravo/budgets', '/infravo/budget-lines', '/infravo/budget-expenses',
-            '/infravo/workflow-runs', '/infravo/workflows', '/infravo/workflow-secrets', '/infravo/intune-scripts',
-            '/infravo/settings',
+            '/app', '/app/calendar', '/app/procurement-requests', '/app/suppliers', '/app/assets', '/app/contracts',
+            '/app/device-handovers', '/app/document-approvals', '/app/tasks', '/app/external-service-providers', '/app/support-tickets',
+            '/app/subnets', '/app/ip-addresses', '/app/software-products', '/app/software-advisory-matches', '/app/vulnerabilities',
+            '/app/invoice-inbox-items', '/app/budgets', '/app/budget-lines', '/app/budget-expenses',
+            '/app/workflow-runs', '/app/workflows', '/app/workflow-secrets', '/app/intune-scripts',
+            '/app/settings',
         ], $this->linkPaths($sidebar));
         $administration = $sidebar->query('//*[@id="fi-main-sidebar"]//li[@data-group-label="Administration"]')->item(0);
         $this->assertNotNull($administration);
@@ -47,10 +47,10 @@ class HoverSidebarTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
 
-        $response = $this->actingAs($user)->get('/infravo');
+        $response = $this->actingAs($user)->get('/app');
 
         $response->assertOk();
-        $this->assertSame(['/infravo'], $this->linkPaths($this->sidebar($response->getContent())));
+        $this->assertSame(['/app'], $this->linkPaths($this->sidebar($response->getContent())));
     }
 
     public function test_panel_brand_renders_separate_accessible_menu_button_and_dashboard_link(): void
@@ -58,7 +58,7 @@ class HoverSidebarTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
 
-        $response = $this->actingAs($user)->get('/infravo');
+        $response = $this->actingAs($user)->get('/app');
 
         $response->assertOk();
         $document = $this->sidebar($response->getContent());
@@ -76,7 +76,7 @@ class HoverSidebarTest extends TestCase
         $links = $document->query('.//a', $brand->item(0));
         $this->assertSame(1, $links->length);
         $link = $links->item(0);
-        $this->assertSame('/infravo', parse_url($link->getAttribute('href'), PHP_URL_PATH));
+        $this->assertSame('/app', parse_url($link->getAttribute('href'), PHP_URL_PATH));
         $this->assertSame('Infravo – Dashboard', $link->getAttribute('aria-label'));
         $this->assertSame(0, $document->query('ancestor::button', $link)->length);
         $this->assertSame(0, $document->query('.//img[not(@alt="")]', $brand->item(0))->length);
@@ -89,15 +89,15 @@ class HoverSidebarTest extends TestCase
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
         $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
 
-        $response = $this->actingAs($user)->get('/infravo');
+        $response = $this->actingAs($user)->get('/app');
 
         $response->assertOk()->assertSee('IP Address Management');
-        $this->assertSame(['/infravo', $path], $this->linkPaths($this->sidebar($response->getContent())));
+        $this->assertSame(['/app', $path], $this->linkPaths($this->sidebar($response->getContent())));
     }
 
     public static function singleResourcePermissions(): array
     {
-        return [['ViewAny:Subnet', '/infravo/subnets'], ['ViewAny:IpAddress', '/infravo/ip-addresses']];
+        return [['ViewAny:Subnet', '/app/subnets'], ['ViewAny:IpAddress', '/app/ip-addresses']];
     }
 
     public function test_audit_reader_retains_collapsible_administration_without_role_or_ip_links(): void
@@ -106,10 +106,10 @@ class HoverSidebarTest extends TestCase
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
         $user->givePermissionTo(Permission::findOrCreate('ViewAny:Activity', 'web'));
 
-        $response = $this->actingAs($user)->get('/infravo');
+        $response = $this->actingAs($user)->get('/app');
 
         $response->assertOk();
-        $this->assertSame(['/infravo', '/infravo/activitylogs'], $this->linkPaths($this->sidebar($response->getContent())));
+        $this->assertSame(['/app', '/app/activitylogs'], $this->linkPaths($this->sidebar($response->getContent())));
     }
 
     #[DataProvider('activeResourcePaths')]
@@ -129,7 +129,7 @@ class HoverSidebarTest extends TestCase
 
     public static function activeResourcePaths(): array
     {
-        return [['/infravo/assets'], ['/infravo/subnets'], ['/infravo/ip-addresses'], ['/infravo/calendar']];
+        return [['/app/assets'], ['/app/subnets'], ['/app/ip-addresses'], ['/app/calendar']];
     }
 
     private function sidebar(string $html): DOMXPath
@@ -154,7 +154,7 @@ class HoverSidebarTest extends TestCase
         $paths = [];
         foreach ($sidebar->query('//*[@id="fi-main-sidebar"]//nav//a[@href]') as $link) {
             $path = parse_url($link->getAttribute('href'), PHP_URL_PATH);
-            if ($path !== '/infravo/profile') {
+            if ($path !== '/app/profile') {
                 $paths[] = $path;
             }
         }

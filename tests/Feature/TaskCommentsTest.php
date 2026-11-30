@@ -144,7 +144,7 @@ class TaskCommentsTest extends TestCase
 
         $this->assertDatabaseCount('task_comments', 1);
         $this->assertSame(0, Activity::query()->where('event', 'comment_added')->count());
-        $this->get('/infravo/tasks/'.$task->id)->assertOk()->assertSee('Lesbarer Kommentar')->assertDontSee('Post comment');
+        $this->get('/app/tasks/'.$task->id)->assertOk()->assertSee('Lesbarer Kommentar')->assertDontSee('Post comment');
     }
 
     public function test_hidden_task_cannot_be_opened_by_forging_its_comment_component_id(): void
@@ -219,7 +219,7 @@ class TaskCommentsTest extends TestCase
             ->assertSee('<script>alert(2)</script>')->assertDontSee('<script>alert(2)</script>', false)
             ->assertSee($user->name)->assertDontSee($user->name, false);
 
-        $this->get('/infravo/tasks/'.$task->id)->assertOk()->assertSee($body)->assertDontSee($body, false)
+        $this->get('/app/tasks/'.$task->id)->assertOk()->assertSee($body)->assertDontSee($body, false)
             ->assertSee($user->name)->assertDontSee($user->name, false);
     }
 
@@ -284,7 +284,7 @@ class TaskCommentsTest extends TestCase
 
         Livewire::test(TaskComments::class, ['taskId' => $task->id])->assertOk()->assertSee($body)
             ->assertDontSee('<strong>Wörtlicher Text</strong>', false);
-        $this->get('/infravo/tasks/'.$task->id)->assertOk()->assertSee($body)->assertDontSee('<strong>Wörtlicher Text</strong>', false);
+        $this->get('/app/tasks/'.$task->id)->assertOk()->assertSee($body)->assertDontSee('<strong>Wörtlicher Text</strong>', false);
 
         $this->assertSame($body, $comment->fresh()->body);
         $this->assertSame('plain', $comment->fresh()->body_format);
@@ -299,7 +299,7 @@ class TaskCommentsTest extends TestCase
             'body' => '<p><strong>Sicher lesbar</strong><script>alert(9)</script><img src="x" onerror="alert(8)"></p>',
         ]);
 
-        $this->get('/infravo/tasks/'.$task->id)->assertOk()->assertSee('<strong>Sicher lesbar</strong>', false)
+        $this->get('/app/tasks/'.$task->id)->assertOk()->assertSee('<strong>Sicher lesbar</strong>', false)
             ->assertDontSee('<script>alert(9)</script>', false)->assertDontSee('onerror="alert(8)"', false);
     }
 
@@ -357,7 +357,7 @@ class TaskCommentsTest extends TestCase
             ->assertMountedActionModalSee('Nur in der geöffneten Aufgabe');
         Livewire::test(EditTask::class, ['record' => $task->id])->assertOk()->assertSeeLivewire(TaskComments::class);
         Livewire::test(CreateTask::class)->assertOk()->assertDontSee('Post comment')->assertDontSee('No comments yet');
-        $this->get('/infravo/tasks/'.$task->id)->assertOk()->assertSee('Nur in der geöffneten Aufgabe');
+        $this->get('/app/tasks/'.$task->id)->assertOk()->assertSee('Nur in der geöffneten Aufgabe');
     }
 
     public function test_comments_keep_the_author_name_after_the_author_is_deleted(): void

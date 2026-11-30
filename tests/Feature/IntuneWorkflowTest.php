@@ -94,7 +94,7 @@ class IntuneWorkflowTest extends TestCase
     {
         $this->configure();
         $asset = $this->asset();
-        $this->get('/infravo/workflows')->assertOk();
+        $this->get('/app/workflows')->assertOk();
 
         Livewire::test(ManageNode::class)->call('open', 'intune', RunIntunePowerShell::class)
             ->assertActionMounted('manageNode')->assertFormFieldExists('config.target')
@@ -124,7 +124,7 @@ class IntuneWorkflowTest extends TestCase
             && str_contains($request->url(), '/managedDevices/'.$asset->intuneDevice->managed_device_id.'/initiateOnDemandProactiveRemediation')
             && $request->data() === ['scriptPolicyId' => self::SCRIPT]);
         $this->assertCount(1, Http::recorded(fn ($request): bool => str_contains($request->url(), 'initiateOnDemand')));
-        $this->get('/infravo/assets/'.$asset->id)->assertOk()->assertSee('Intune script jobs')
+        $this->get('/app/assets/'.$asset->id)->assertOk()->assertSee('Intune script jobs')
             ->assertSee('Inventar aktualisieren')->assertSee('Accepted');
     }
 

@@ -66,8 +66,8 @@ class InfravoCreationTest extends TestCase
     public static function creationPages(): array
     {
         return [
-            'support agent' => ['support_agent', '/infravo/support-tickets/create', ListSupportTickets::class, 'Create ticket'],
-            'procurement IT' => ['procurement_it', '/infravo/procurement-requests/create', ListProcurementRequests::class, 'Request procurement'],
+            'support agent' => ['support_agent', '/app/support-tickets/create', ListSupportTickets::class, 'Create ticket'],
+            'procurement IT' => ['procurement_it', '/app/procurement-requests/create', ListProcurementRequests::class, 'Request procurement'],
         ];
     }
 
@@ -84,14 +84,14 @@ class InfravoCreationTest extends TestCase
     public static function deniedRoles(): array
     {
         return [
-            'employee support' => ['support_user', '/infravo/support-tickets/create'],
-            'employee procurement' => ['procurement_requester', '/infravo/procurement-requests/create'],
-            'panel support' => ['panel_user', '/infravo/support-tickets/create'],
-            'panel procurement' => ['panel_user', '/infravo/procurement-requests/create'],
-            'IT cannot create tickets' => ['procurement_it', '/infravo/support-tickets/create'],
-            'support cannot create procurement' => ['support_agent', '/infravo/procurement-requests/create'],
-            'management cannot create procurement' => ['procurement_management', '/infravo/procurement-requests/create'],
-            'leader cannot create support' => ['support_approver', '/infravo/support-tickets/create'],
+            'employee support' => ['support_user', '/app/support-tickets/create'],
+            'employee procurement' => ['procurement_requester', '/app/procurement-requests/create'],
+            'panel support' => ['panel_user', '/app/support-tickets/create'],
+            'panel procurement' => ['panel_user', '/app/procurement-requests/create'],
+            'IT cannot create tickets' => ['procurement_it', '/app/support-tickets/create'],
+            'support cannot create procurement' => ['support_agent', '/app/procurement-requests/create'],
+            'management cannot create procurement' => ['procurement_management', '/app/procurement-requests/create'],
+            'leader cannot create support' => ['support_approver', '/app/support-tickets/create'],
         ];
     }
 
@@ -114,8 +114,8 @@ class InfravoCreationTest extends TestCase
     public static function revokedPermissions(): array
     {
         return [
-            'support' => ['support_agent', 'Create:SupportTicket', CreateSupportTicket::class, ListSupportTickets::class, '/infravo/support-tickets/create'],
-            'procurement' => ['procurement_it', 'Create:ProcurementRequest', CreateProcurementRequest::class, ListProcurementRequests::class, '/infravo/procurement-requests/create'],
+            'support' => ['support_agent', 'Create:SupportTicket', CreateSupportTicket::class, ListSupportTickets::class, '/app/support-tickets/create'],
+            'procurement' => ['procurement_it', 'Create:ProcurementRequest', CreateProcurementRequest::class, ListProcurementRequests::class, '/app/procurement-requests/create'],
         ];
     }
 
@@ -131,7 +131,7 @@ class InfravoCreationTest extends TestCase
         ])->set('data.requester_id', $foreign->id)->set('data.created_by_id', $foreign->id)->set('data.status', 'resolved')
             ->set('data.assignee_id', $agent->id)->set('data.approval_status', 'approved')->set('data.approval_decided_by', $agent->id)
             ->set('data.approver_id', $agent->id)->call('create')->assertHasNoFormErrors()
-            ->assertRedirect('/infravo/support-tickets/'.SupportTicket::sole()->id);
+            ->assertRedirect('/app/support-tickets/'.SupportTicket::sole()->id);
 
         $ticket = SupportTicket::sole();
         $this->assertSame($agent->id, $ticket->requester_id);
@@ -140,7 +140,7 @@ class InfravoCreationTest extends TestCase
         $this->assertNull($ticket->approver_id);
         $this->assertNull($ticket->approval_decided_by);
         $this->assertNull($ticket->assignee_id);
-        $this->get('/infravo/support-tickets/'.$ticket->id)->assertOk()->assertSee('Pending – manager missing');
+        $this->get('/app/support-tickets/'.$ticket->id)->assertOk()->assertSee('Pending – manager missing');
         $this->assertFalse($agent->canAccessPanel(Filament::getPanel('support')));
         Notification::assertNothingSent();
     }
@@ -174,7 +174,7 @@ class InfravoCreationTest extends TestCase
         $this->actingAs($leader);
         $ticket->refresh()->decideApproval($leader, true);
         Notification::assertSentTo($agent, SupportTicketNotification::class, function (SupportTicketNotification $notification) use ($agent, $ticket): bool {
-            return $notification->shouldSend($agent, 'mail') && str_ends_with($notification->toMail($agent)->actionUrl, '/infravo/support-tickets/'.$ticket->id);
+            return $notification->shouldSend($agent, 'mail') && str_ends_with($notification->toMail($agent)->actionUrl, '/app/support-tickets/'.$ticket->id);
         });
         $this->assertSame('approved', $ticket->fresh()->approval_status);
     }
@@ -190,7 +190,7 @@ class InfravoCreationTest extends TestCase
         Livewire::test(CreateProcurementRequest::class)->fillForm($this->requestData() + ['approver_id' => $leader->id])
             ->set('data.requester_id', $foreign->id)->set('data.created_by_id', $foreign->id)->set('data.status', 'approved')
             ->set('data.total_cents', 1)->set('data.approved_at', now()->toDateTimeString())
-            ->call('create')->assertHasNoFormErrors()->assertRedirect('/infravo/procurement-requests/'.ProcurementRequest::sole()->id);
+            ->call('create')->assertHasNoFormErrors()->assertRedirect('/app/procurement-requests/'.ProcurementRequest::sole()->id);
 
         $request = ProcurementRequest::sole();
         $this->assertSame($it->id, $request->requester_id);
@@ -199,10 +199,10 @@ class InfravoCreationTest extends TestCase
         $this->assertSame(ProcurementStatus::Draft, $request->status);
         $this->assertNull($request->approved_at);
         $this->assertFalse($it->canAccessPanel(Filament::getPanel('support')));
-        $this->get('/infravo/procurement-requests/'.$request->id)->assertOk();
+        $this->get('/app/procurement-requests/'.$request->id)->assertOk();
         $notification = new ProcurementNotification($request->id, $request->revision, $request->number, $request->title, 'Rückfrage');
         $this->assertTrue($notification->shouldSend($it, 'mail'));
-        $this->assertStringEndsWith('/infravo/procurement-requests/'.$request->id, $notification->toMail($it)->actionUrl);
+        $this->assertStringEndsWith('/app/procurement-requests/'.$request->id, $notification->toMail($it)->actionUrl);
     }
 
     public function test_admin_hardware_procurement_requires_an_own_ticket_and_concrete_leader_approval(): void
@@ -240,7 +240,7 @@ class InfravoCreationTest extends TestCase
         Livewire::test(EditProcurementRequest::class, ['record' => $request->id])->fillForm(['title' => 'Geprüfter Bedarf'])->call('save')->assertHasNoFormErrors();
         $request->refresh()->decideOrderApproval($leader, true, null, $request->fresh()->revision);
         $request->transitionTo(ProcurementStatus::Submitted, $it);
-        $this->get('/infravo/procurement-requests/'.$request->id.'/edit')->assertForbidden();
+        $this->get('/app/procurement-requests/'.$request->id.'/edit')->assertForbidden();
         $request->transitionTo(ProcurementStatus::InReview, $it);
         try {
             $request->transitionTo(ProcurementStatus::Approved, $it);

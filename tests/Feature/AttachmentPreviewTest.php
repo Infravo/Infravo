@@ -151,7 +151,7 @@ class AttachmentPreviewTest extends TestCase
         $media = DomainAttachments::upload($owner, $this->pdf());
         $url = route($route, ['ownerType' => 'asset', 'owner' => $owner->id, 'media' => $media->id]);
         auth()->logout();
-        $this->get($url)->assertRedirect('/infravo/login');
+        $this->get($url)->assertRedirect('/app/login');
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
         $this->actingAs($user);

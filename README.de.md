@@ -4,7 +4,7 @@
 
 ![Infravo-Dashboard](.github/screenshot.png)
 
-IT-Operations-Anwendung für die IT-Abteilung mit Laravel 13 und Filament 5, Oberfläche auf Englisch und Deutsch. Es gibt zwei Panels: `/infravo` für die IT und `/support` als Portal für Mitarbeitende.
+IT-Operations-Anwendung für die IT-Abteilung mit Laravel 13 und Filament 5, Oberfläche auf Englisch und Deutsch. Es gibt zwei Panels: `/app` für die IT und `/support` als Portal für Mitarbeitende.
 
 **Sprache:** Die Oberfläche gibt es auf Englisch (Standard) und Deutsch. Administratoren legen die Standardsprache unter **Einstellungen → Allgemein → Sprache** fest, jeder Benutzer kann in seinem Profil eine eigene Sprache wählen. E-Mails gehen in der Sprache des Empfängers hinaus; die Texte der E-Mail-Vorlagen lassen sich je Sprache anpassen. Für neue Installationen bestimmt `APP_LOCALE` in der `.env` die Standardsprache, bis sie in den Einstellungen geändert wird.
 
@@ -165,9 +165,9 @@ composer run setup
 
 Der Befehl installiert die gesperrten Paketversionen, legt eine fehlende `.env` an, erzeugt fehlende lokale Schlüssel, startet die Container, migriert MySQL, initialisiert Rollen/Berechtigungen und baut die Frontend-Assets. Bestehende Schlüssel und Daten bleiben erhalten. Es wird kein Benutzer angelegt.
 
-Das Panel verwendet den Pfad `/infravo`.
+Das Panel verwendet den Pfad `/app`.
 
-Die bereits eingerichtete Umgebung lässt sich anschließend mit `composer run dev` oder `docker compose up -d` starten. Anmelden unter [http://localhost:8000/infravo/login](http://localhost:8000/infravo/login).
+Die bereits eingerichtete Umgebung lässt sich anschließend mit `composer run dev` oder `docker compose up -d` starten. Anmelden unter [http://localhost:8000/app/login](http://localhost:8000/app/login).
 
 | Dienst | Aufgabe |
 | --- | --- |
@@ -207,7 +207,7 @@ Oberflächentexte stehen im Code auf Englisch und in `__()`. Die deutschen Über
 In Entra eine App als **Web-Anwendung für einen einzelnen Tenant** registrieren. Die Web-Redirect-URI muss exakt lauten:
 
 ```text
-http://localhost:8000/infravo/oauth/callback/microsoft
+http://localhost:8000/app/oauth/callback/microsoft
 ```
 
 Die App verwendet OpenID Connect und die delegierte Microsoft-Graph-Berechtigung `User.Read`. In der lokalen `.env` die tatsächlichen Werte eintragen; die Vorlage enthält bewusst keine Zugangsdaten:
@@ -217,7 +217,7 @@ ENTRA_ENABLED=true
 ENTRA_TENANT_ID=
 ENTRA_CLIENT_ID=
 ENTRA_CLIENT_SECRET=
-ENTRA_REDIRECT_URI="${APP_URL}/infravo/oauth/callback/microsoft"
+ENTRA_REDIRECT_URI="${APP_URL}/app/oauth/callback/microsoft"
 ```
 
 Danach `./vendor/bin/sail artisan config:clear` und `docker compose restart laravel.test queue scheduler` ausführen. Der Tenant muss eine konkrete Tenant-UUID sein; `common` und `organizations` werden nicht akzeptiert. Den Browser immer über die konfigurierte `APP_URL` öffnen, damit die Sitzung beim Callback erhalten bleibt.

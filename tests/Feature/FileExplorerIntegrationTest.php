@@ -23,11 +23,11 @@ class FileExplorerIntegrationTest extends TestCase
 
     public function test_guests_and_panel_users_cannot_open_file_management_or_create_its_root(): void
     {
-        $this->get('/infravo/file-manager')->assertRedirect('/infravo/login');
+        $this->get('/app/file-manager')->assertRedirect('/app/login');
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
 
-        $this->actingAs($user)->get('/infravo/file-manager')->assertForbidden();
+        $this->actingAs($user)->get('/app/file-manager')->assertForbidden();
 
         $this->assertDatabaseCount('file_explorer_folders', 0);
         $this->assertDatabaseCount('media', 0);
@@ -38,11 +38,11 @@ class FileExplorerIntegrationTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
 
-        $this->actingAs($user)->get('/infravo/file-manager')->assertOk()
+        $this->actingAs($user)->get('/app/file-manager')->assertOk()
             ->assertSee('Operating files')->assertSee('fe-finder', false)
             ->assertSee('/css/ardavan/filament-file-explorer/filament-file-explorer.css', false)
             ->assertSee('/js/ardavan/filament-file-explorer/filament-file-explorer.js', false);
-        $this->get('/infravo/file-manager')->assertOk();
+        $this->get('/app/file-manager')->assertOk();
 
         $this->assertDatabaseCount('file_explorer_folders', 1);
         $this->assertDatabaseHas('file_explorer_folders', ['parent_id' => null, 'disk' => OperationsFileStorage::DISK]);
@@ -147,7 +147,7 @@ class FileExplorerIntegrationTest extends TestCase
             'scopeKey' => OperationsFileStorage::SCOPE, 'media' => $media, 'folder' => $root, 'root' => $root->id,
         ]);
 
-        $this->get($url)->assertRedirect('/infravo/login');
+        $this->get($url)->assertRedirect('/app/login');
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
         $this->actingAs($user)->get($url)->assertForbidden();

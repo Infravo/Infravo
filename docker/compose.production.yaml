@@ -3,7 +3,7 @@
 name: infravo
 
 x-app: &app
-    image: ${INFRAVO_IMAGE:-ghcr.io/infravo/infravo}:${INFRAVO_VERSION:?INFRAVO_VERSION fehlt in .env}
+    image: ${INFRAVO_IMAGE:-ghcr.io/infravo/infravo}:${INFRAVO_VERSION:?INFRAVO_VERSION is missing in .env}
     pull_policy: ${INFRAVO_PULL_POLICY:-missing}
     env_file: .env
     restart: unless-stopped
@@ -52,7 +52,7 @@ services:
         profiles: [updater]
         restart: unless-stopped
         environment:
-            INFRAVO_HOME: ${INFRAVO_HOME:?INFRAVO_HOME fehlt in .env}
+            INFRAVO_HOME: ${INFRAVO_HOME:?INFRAVO_HOME is missing in .env}
         volumes:
             - /var/run/docker.sock:/var/run/docker.sock
             - ${INFRAVO_HOME}:${INFRAVO_HOME}
@@ -111,10 +111,10 @@ services:
         image: mysql:9.7
         restart: unless-stopped
         environment:
-            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD fehlt in .env}
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is missing in .env}
             MYSQL_DATABASE: ${DB_DATABASE:-infravo}
             MYSQL_USER: ${DB_USERNAME:-infravo}
-            MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt in .env}
+            MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is missing in .env}
         volumes:
             - mysql:/var/lib/mysql
         networks: [backend]
@@ -130,7 +130,7 @@ services:
         image: redis:8.12-alpine
         restart: unless-stopped
         environment:
-            REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD fehlt in .env}
+            REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is missing in .env}
         command: ['sh', '-c', 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
         volumes:
             - redis:/data

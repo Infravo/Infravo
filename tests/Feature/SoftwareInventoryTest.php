@@ -259,7 +259,7 @@ class SoftwareInventoryTest extends TestCase
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
         $this->actingAs($user);
 
-        $this->get('/infravo/software-products')->assertForbidden();
-        $this->get('/infravo/software-advisory-matches')->assertForbidden();
+        $this->get('/app/software-products')->assertForbidden();
+        $this->get('/app/software-advisory-matches')->assertForbidden();
     }
 }

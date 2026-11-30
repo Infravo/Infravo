@@ -58,8 +58,8 @@ class SupportTicketsTest extends TestCase
         Livewire::test(ListSupportTickets::class)->assertOk()->assertCanSeeTableRecords([$own])->assertCanNotSeeTableRecords([$other]);
         $this->get('/support/tickets/'.$own->id)->assertOk()->assertSee($own->subject);
         $this->get('/support/tickets/'.$other->id)->assertNotFound();
-        $this->get('/infravo/support-tickets')->assertForbidden();
-        $this->get('/infravo/shield/roles')->assertForbidden();
+        $this->get('/app/support-tickets')->assertForbidden();
+        $this->get('/app/shield/roles')->assertForbidden();
         $this->get('/support/tickets/'.$own->id.'/edit')->assertNotFound();
     }
 
@@ -114,7 +114,7 @@ class SupportTicketsTest extends TestCase
         Role::findByName('support_agent', 'web')->revokePermissionTo('Update:SupportTicket');
         $agent->unsetRelation('roles');
         $this->assertFalse(Gate::allows('update', $ticket));
-        $this->get('/infravo/support-tickets/'.$ticket->id.'/edit')->assertForbidden();
+        $this->get('/app/support-tickets/'.$ticket->id.'/edit')->assertForbidden();
     }
 
     public function test_agent_updates_status_assignment_and_priority_and_notifies_only_requester_once(): void

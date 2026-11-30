@@ -151,7 +151,7 @@ class SupportHardwareApprovalTest extends TestCase
         $this->get('/support/approvals/'.$foreign->id)->assertNotFound();
         $this->get('/support/approvals/'.$technical->id)->assertNotFound();
         $this->get('/support/tickets/'.$assigned->id)->assertNotFound();
-        $this->get('/infravo/support-tickets')->assertForbidden();
+        $this->get('/app/support-tickets')->assertForbidden();
         Livewire::test(SupportTicketComments::class, ['ticketId' => $assigned->id])->set('body', '<p>Manipuliert</p>')->call('addComment')->assertForbidden();
         $this->assertDatabaseCount('support_ticket_comments', 0);
     }
@@ -463,7 +463,7 @@ class SupportHardwareApprovalTest extends TestCase
         $this->signIn($admin, 'infravo');
         Notification::fake();
 
-        $this->get('/infravo/shield/roles/'.$role->id.'/edit')->assertOk();
+        $this->get('/app/shield/roles/'.$role->id.'/edit')->assertOk();
         Livewire::test(UsersRelationManager::class, ['ownerRecord' => $role, 'pageClass' => EditRole::class])->assertOk()
             ->assertCanSeeTableRecords([$employee])->assertActionDoesNotExist('create')->assertActionDoesNotExist('attach')
             ->callAction(TestAction::make('assignSupportApprover')->table($employee), ['support_approver_id' => $leader->id])->assertHasNoActionErrors();

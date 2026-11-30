@@ -67,7 +67,7 @@ class ApplicationSettings
             'entra_enabled' => (bool) config('services.microsoft.enabled', false),
             'entra_tenant_id' => config('services.microsoft.tenant'),
             'entra_client_id' => config('services.microsoft.client_id'),
-            'entra_redirect_uri' => config('services.microsoft.redirect') ?: rtrim(config('app.url'), '/').'/infravo/oauth/callback/microsoft',
+            'entra_redirect_uri' => config('services.microsoft.redirect') ?: rtrim(config('app.url'), '/').'/app/oauth/callback/microsoft',
             'directory_enabled' => false, 'directory_host' => null, 'directory_port' => 636,
             'directory_security' => 'ldaps', 'directory_base_dn' => null, 'directory_bind_dn' => null,
             'directory_sync_enabled' => false, 'directory_user_filter' => '(&(objectCategory=person)(objectClass=user))', 'directory_sync_interval_minutes' => 60, 'directory_auto_tasks_enabled' => true,
