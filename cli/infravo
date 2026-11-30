@@ -687,6 +687,12 @@ prompt_passphrase() {
 encrypt_file() { openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass "$PASS_SPEC" -in "$1" -out "$2"; }
 decrypt_file() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "$PASS_SPEC" -in "$1" -out "$2" 2>/dev/null; }
 
+# Removes SET @@GLOBAL.GTID_PURGED from a dump. Backups made before 1.0.2 contain it, and MySQL rejects it on the server the dump
+# came from (the GTIDs are already executed there).
+strip_gtid() {
+    awk '/^SET @@GLOBAL\.GTID_PURGED/ { skip = 1 } skip { if ($0 ~ /;[[:space:]]*$/) skip = 0; next } { print }'
+}
+
 mysql_root() {
     # mysql_root [mysql arguments]: reads SQL from standard input
     compose exec -T -e "AUDIT_SCHEMA=$(env_get AUDIT_DB_DATABASE)" mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot "$@"' sh "$@"
@@ -755,14 +761,14 @@ backup_create() {
         compose exec -T app php artisan down --retry=60 >/dev/null 2>&1 && MAINTENANCE_ON=1 || warn "Maintenance mode could not be enabled."
     fi
 
-    local mysql_dump='MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot --single-transaction --routines --triggers --events --no-tablespaces --default-character-set=utf8mb4 --databases "$1"'
+    local mysql_dump='MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot --single-transaction --set-gtid-purged=OFF --routines --triggers --events --no-tablespaces --default-character-set=utf8mb4 --databases "$1"'
     compose exec -T mysql sh -c "$mysql_dump" sh "$(env_get DB_DATABASE)" | gzip -c >"$stage/db/app.sql.gz" || backup_fail "The database could not be backed up."
     gunzip -c "$stage/db/app.sql.gz" | tail -n 2 | grep -q "Dump completed" || backup_fail "The database dump is incomplete."
     [ "$quiet" = 1 ] || ok "Database backed up"
     if [ -n "$(env_get AUDIT_DB_CONNECTION)" ]; then
         compose exec -T mysql sh -c "$mysql_dump" sh "$(env_get AUDIT_DB_DATABASE)" | gzip -c >"$stage/db/audit.sql.gz" || backup_fail "The audit log could not be backed up."
         gunzip -c "$stage/db/audit.sql.gz" | tail -n 2 | grep -q "Dump completed" || backup_fail "The audit log dump is incomplete."
-        [ "$quiet" = 1 ] || ok "Audit-Log gesichert"
+        [ "$quiet" = 1 ] || ok "Audit log backed up"
     fi
 
     compose run --rm --no-deps -T --entrypoint tar app -cf - -C /var/www/html/storage app | gzip -c >"$stage/files/storage.tar.gz" || backup_fail "The files (attachments, branding, pictures) could not be backed up."
@@ -925,8 +931,8 @@ backup_verify() {
     done
     # The MySQL container answers "ping" while it is still initialising; wait briefly until it answers steadily.
     sleep 8
-    gunzip -c "$content/db/app.sql.gz" | docker exec -i -e MYSQL_PWD="$root_pw" "$db" mysql -uroot || die "The database dump cannot be restored."
-    [ -f "$content/db/audit.sql.gz" ] && { gunzip -c "$content/db/audit.sql.gz" | docker exec -i -e MYSQL_PWD="$root_pw" "$db" mysql -uroot || die "The audit dump cannot be restored."; }
+    gunzip -c "$content/db/app.sql.gz" | strip_gtid | docker exec -i -e MYSQL_PWD="$root_pw" "$db" mysql -uroot || die "The database dump cannot be restored."
+    [ -f "$content/db/audit.sql.gz" ] && { gunzip -c "$content/db/audit.sql.gz" | strip_gtid | docker exec -i -e MYSQL_PWD="$root_pw" "$db" mysql -uroot || die "The audit dump cannot be restored."; }
     local tables users
     tables="$(docker exec -e MYSQL_PWD="$root_pw" "$db" mysql -uroot -N -e "select count(*) from information_schema.tables where table_schema='$(manifest_get "$content" db_schema)'")"
     users="$(docker exec -e MYSQL_PWD="$root_pw" "$db" mysql -uroot -N -e "select count(*) from \`$(manifest_get "$content" db_schema)\`.users")"
@@ -964,7 +970,7 @@ cmd_restore() {
     if [ ! -f "$(env_file)" ]; then fresh=1; mkdir -p "$INFRAVO_HOME"; fi
     file="$(backup_resolve "$ref")"
     case "$file" in *.enc) resolve_passphrase "$pass_flag"; [ -n "$PASS_SPEC" ] || prompt_passphrase ;; esac
-    info "Lese $(basename "$file")"
+    info "Reading $(basename "$file")"
     backup_open "$file" "$pass_flag"; content="$OPENED_DIR"
     local backup_version installed_version
     backup_version="$(manifest_get "$content" infravo_version)"
@@ -1019,10 +1025,10 @@ cmd_restore() {
 
     info "Restoring the database"
     mysql_root -e 'DROP DATABASE IF EXISTS `'"$(env_get DB_DATABASE)"'`' </dev/null || restore_failed "The old database could not be removed."
-    gunzip -c "$content/db/app.sql.gz" | mysql_root || restore_failed "The database dump could not be restored."
+    gunzip -c "$content/db/app.sql.gz" | strip_gtid | mysql_root || restore_failed "The database dump could not be restored."
     if [ -f "$content/db/audit.sql.gz" ]; then
         mysql_root -e 'DROP DATABASE IF EXISTS `'"$(env_get AUDIT_DB_DATABASE)"'`' </dev/null || restore_failed "The old audit schema could not be removed."
-        gunzip -c "$content/db/audit.sql.gz" | mysql_root || restore_failed "The audit dump could not be restored."
+        gunzip -c "$content/db/audit.sql.gz" | strip_gtid | mysql_root || restore_failed "The audit dump could not be restored."
         compose run --rm --no-deps -T app artisan audit:provision | mysql_root >/dev/null || restore_failed "The audit write user could not be set up."
     fi
     ok "Database and audit log restored"
@@ -1481,7 +1487,7 @@ cmd_update() {
     kv_set "$(state_file)" PREV_TEMPLATE "${prev_template:-1}"
 
     local backup_file=''
-    info "Wartungsmodus"
+    info "Maintenance mode"
     compose exec -T app php artisan down --retry=120 >/dev/null 2>&1 && MAINTENANCE_ON=1 || warn "Maintenance mode could not be enabled."
     if [ "$backup" = 1 ]; then
         info "Backup before the update"
@@ -1526,7 +1532,7 @@ cmd_update() {
     wait_healthy app 240 || update_failed "The application did not become ready in time."
     wait_healthy web 120 || update_failed "The web server did not become ready in time."
     [ "$(env_get INFRAVO_PROXY)" = caddy ] && { wait_healthy caddy 120 || update_failed "Caddy did not become ready in time."; }
-    info "Gesundheitstest"
+    info "Health check"
     smoke_test || update_failed "The health check after the update failed."
 
     kv_set "$(state_file)" STATUS ok

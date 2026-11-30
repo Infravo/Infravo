@@ -53,3 +53,8 @@ Route::get('/app/document-approvals/{document}/decisions/{decision}/sheet', [Doc
 
 Route::get('/app/document-approvals/{document}/bundle', [DocumentApprovalController::class, 'bundle'])
     ->middleware('auth')->name('infravo.documents.bundle');
+
+/**
+ * Until 1.0.0 the IT panel lived under /infravo. Old bookmarks, e-mail links and the health check of older CLIs are forwarded.
+ */
+Route::permanentRedirect('/infravo/{path?}', '/app/{path?}')->where('path', '.*');
