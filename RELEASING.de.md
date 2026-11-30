@@ -29,7 +29,8 @@ Versionen folgen X.Y.Z (Semantic Versioning); ein Suffix wie `-rc.1` kennzeichne
 | Schritt | Ergebnis |
 |---|---|
 | `checks` | `.github/scripts/check-release.sh`: Versionen in `release.meta` gültig und nicht neuer als das Release, `breaking` gültig, bei geändertem `CLI_TEMPLATE` ein passendes `requires_cli`. Scheitert die Prüfung, wird nichts veröffentlicht. |
-| `images` | Baut `infravo` (App), `infravo-web`, `infravo-updater` und `infravo-ocr` für amd64 und arm64, veröffentlicht sie in `ghcr.io/<Organisation>/…`, erzeugt SBOM und Herkunftsnachweis, scannt mit Trivy (kritische, behebbare Lücken brechen ab) und signiert die Images mit cosign (GitHub-OIDC, ohne eigenen Schlüssel). |
+| `build` | Baut `infravo` (App), `infravo-web`, `infravo-updater` und `infravo-ocr` nativ auf amd64- und arm64-Runnern (ohne Emulation), erzeugt SBOM und Herkunftsnachweis, scannt jede Plattform mit Trivy (kritische, behebbare Lücken brechen ab) und lädt sie per Digest hoch. |
+| `images` | Fasst beide Plattformen zu einem Multi-Arch-Image je Name zusammen, veröffentlicht es mit seinen Tags in `ghcr.io/<Organisation>/…` und signiert die Images mit cosign (GitHub-OIDC, ohne eigenen Schlüssel). |
 | `release` | Erzeugt `infravo` (CLI), `compose.yaml`, `install.sh`, `VERSION` und `release.json` (mit Image-Digests und PHP-Version), berechnet `SHA256SUMS`, signiert sie (`SHA256SUMS.sig`/`.pem`) und legt alles als GitHub-Release ab. Vorabversionen sind als «Pre-release» markiert. |
 | `channels` | Setzt die Kanal-Zeiger (`stable`, `beta`) im Release `channels` auf die neue Version, aber nie rückwärts. |
 

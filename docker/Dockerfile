@@ -6,14 +6,14 @@
 #   --target updater  helper service for updates from the interface (Docker socket, no port)
 # Build: docker build -f docker/Dockerfile --target app --build-arg INFRAVO_VERSION=1.0.0 -t infravo:1.0.0 .
 
-FROM composer:2 AS vendor
+FROM --platform=$BUILDPLATFORM composer:2 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs
 COPY . .
 RUN composer dump-autoload --no-dev --classmap-authoritative --no-scripts --ignore-platform-reqs
 
-FROM node:26-alpine AS assets
+FROM --platform=$BUILDPLATFORM node:26-alpine AS assets
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
