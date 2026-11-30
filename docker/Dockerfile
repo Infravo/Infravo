@@ -61,12 +61,16 @@ CMD ["fpm"]
 # Updater: runs jobs from the interface (check, update, back up, roll back) with the infravo CLI. The only container with the Docker socket.
 FROM docker:29-cli AS updater
 ARG INFRAVO_VERSION=dev
-RUN apk add --no-cache bash curl openssl coreutils findutils tar gzip
+RUN apk upgrade --no-cache && apk add --no-cache bash curl openssl coreutils findutils tar gzip
 COPY cli/infravo /usr/local/bin/infravo
 RUN sed -i "s/__CLI_VERSION__/${INFRAVO_VERSION}/" /usr/local/bin/infravo && chmod +x /usr/local/bin/infravo && bash -n /usr/local/bin/infravo
 ENTRYPOINT ["infravo", "__updater"]
 
 FROM nginxinc/nginx-unprivileged:1.31-alpine AS web
+# The base image is not rebuilt for every Alpine fix; pick up patched packages at build time.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=app /var/www/html/public /var/www/html/public
 EXPOSE 8080
