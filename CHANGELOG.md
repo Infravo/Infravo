@@ -4,6 +4,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-01
+
 ### Added
 - **Settings → System updates:** "View changes" opens the change list in a window instead of linking to GitHub. It shows every version between the installed one and the latest, so skipped releases are included. A button opens the release on GitHub.
 - **Settings → Branding → Show app name in document headers:** a separate option that prints the app name below the logo in e-mails and in documents such as the handover protocol (PDF). It is off by default, so existing documents do not change.
@@ -23,6 +25,7 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ### Upgrade notes
 - The change list in the window appears from the next release on. The update to this version still links to GitHub, because the update check runs in the updater of the installed version.
+- No database or `.env` changes. CLI 1.0.3 or newer can install this release directly; the updater image is replaced as part of the update.
 
 ## [1.0.4] - 2026-12-01
 
@@ -82,7 +85,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.5...HEAD
+[1.0.5]: https://github.com/Infravo/Infravo/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/Infravo/Infravo/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/Infravo/Infravo/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/Infravo/Infravo/compare/v1.0.1...v1.0.2
