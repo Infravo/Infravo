@@ -37,9 +37,9 @@ class ListIpAddresses extends ListRecords
         $tabs = ['all' => Tab::make(__('All subnets'))];
 
         foreach (Subnet::query()->orderBy('name')->orderBy('cidr')->get(['id', 'name', 'cidr']) as $subnet) {
-            $label = $subnet->name.' ('.$subnet->cidr.')';
-            $tabs['subnet-'.$subnet->getKey()] = Tab::make($label)
-                ->extraAttributes(['title' => $label])
+            // Filament writes extra tab attributes without escaping them, so the tooltip is escaped here.
+            $tabs['subnet-'.$subnet->getKey()] = Tab::make($subnet->name)
+                ->extraAttributes(['title' => e($subnet->name.' ('.$subnet->cidr.')')])
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('subnet_id', $subnet->getKey()));
         }
 
@@ -54,11 +54,11 @@ class ListIpAddresses extends ListRecords
         return Tabs::make(__('Subnets'))
             ->key('resourceTabs', isInheritable: false)
             ->tabs(collect($tabs)->map(fn (Tab $tab, string $key): Tab => Tab::make($tab->getLabel())
-                ->key($key, isInheritable: false))->values()->all())
+                ->extraAttributes($tab->getExtraAttributes())->key($key, isInheritable: false))->values()->all())
             ->activeTab($activeTabIndex === false ? 1 : $activeTabIndex + 1)
             ->extraAttributes([
                 'class' => 'infravo-subnet-tabs',
-                'x-init' => "\$watch('tab', value => \$wire.set('activeTab', value))",
+                'x-init' => "\$watch('tab', value => \$wire.set('activeTab', value)); \$nextTick(() => \$el.querySelector('.fi-tabs-item.fi-active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))",
             ], merge: true)
             ->hidden(empty($tabs));
     }

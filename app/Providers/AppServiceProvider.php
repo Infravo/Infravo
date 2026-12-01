@@ -202,7 +202,11 @@ class AppServiceProvider extends ServiceProvider
         Table::configureUsing(fn (Table $table) => $table->defaultDateDisplayFormat(fn (): string => Locales::dateFormat())->defaultDateTimeDisplayFormat(fn (): string => Locales::dateTimeFormat()));
         Schema::configureUsing(fn (Schema $schema) => $schema->defaultDateDisplayFormat(fn (): string => Locales::dateFormat())->defaultDateTimeDisplayFormat(fn (): string => Locales::dateTimeFormat()));
         DatePicker::configureUsing(fn (DatePicker $picker) => $picker->displayFormat(fn (): string => Locales::dateFormat())->locale(fn (): string => Locales::current()));
-        Tabs::configureUsing(fn (Tabs $tabs) => $tabs->extraAttributes(['class' => 'infravo-segmented'], merge: true));
+        // Tab bars wider than their space scroll sideways; a normal mouse wheel scrolls them too, until either end is reached.
+        Tabs::configureUsing(fn (Tabs $tabs) => $tabs->extraAttributes([
+            'class' => 'infravo-segmented',
+            'x-on:wheel' => "const bar = \$el.querySelector(':scope > .fi-tabs'); const step = \$event.deltaY; if (bar && step !== 0 && Math.abs(step) > Math.abs(\$event.deltaX) && (step > 0 ? bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 1 : bar.scrollLeft > 0)) { bar.scrollLeft += step; \$event.preventDefault(); }",
+        ], merge: true));
         TextInput::configureUsing(fn (TextInput $input) => $input->inlinePrefix()->inlineSuffix());
         Select::configureUsing(fn (Select $select) => $select->native(false)->selectablePlaceholder(fn (Select $field): bool => ! $field->isRequired()));
         Textarea::configureUsing(fn (Textarea $textarea) => $textarea->autosize()->rows(1));

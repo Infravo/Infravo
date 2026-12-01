@@ -25,7 +25,7 @@ class IpSubnetTabsTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('infravo'));
     }
 
-    public function test_subnet_pills_show_names_and_cidrs_above_the_table_and_remain_available_for_empty_results(): void
+    public function test_subnet_pills_show_names_with_the_cidr_as_tooltip_and_remain_available_for_empty_results(): void
     {
         $this->loginReader(['ViewAny:Subnet', 'View:Subnet']);
         $ipv4 = Subnet::factory()->create(['name' => 'Standort', 'cidr' => '192.0.2.0/24']);
@@ -35,7 +35,8 @@ class IpSubnetTabsTest extends TestCase
         $page = Livewire::test(ListIpAddresses::class)
             ->assertSet('activeTab', 'all')
             ->assertSeeHtml('role="tablist"')
-            ->assertSeeInOrder(['All subnets', 'Standort (192.0.2.0/24)', 'Standort (2001:db8::/64)', 'Edit as spreadsheet'])
+            ->assertSeeHtmlInOrder(['All subnets', 'title="Standort (192.0.2.0/24)"', 'Standort', 'title="Standort (2001:db8::/64)"', 'Standort', 'Edit as spreadsheet'])
+            ->assertDontSeeHtml('<span class="fi-tabs-item-label"> Standort (192.0.2.0/24)')
             ->assertDontSeeHtml('fi-ta-header-filter-cell');
         $this->assertNull($page->instance()->getTable()->getFilter('subnet', withHidden: true));
         $page->set('activeTab', 'subnet-'.$ipv6->id)->assertCountTableRecords(0)
@@ -70,7 +71,7 @@ class IpSubnetTabsTest extends TestCase
         $name = '<script>alert("subnet")</script>';
         Subnet::factory()->create(['name' => $name, 'cidr' => '192.0.2.0/24']);
 
-        Livewire::test(ListIpAddresses::class)->assertSee($name.' (192.0.2.0/24)')
+        Livewire::test(ListIpAddresses::class)->assertSee($name)->assertSeeHtml('title="'.e($name.' (192.0.2.0/24)').'"')
             ->assertDontSeeHtml($name);
     }
 

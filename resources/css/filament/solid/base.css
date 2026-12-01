@@ -1236,11 +1236,16 @@ body .fi-right-click-submenu {
     background: oklch(0.967 0.001 286.375);
     border: 0;
     box-shadow: none;
-    scrollbar-width: none;
+    scrollbar-width: thin;
 }
 
+/* A thin scrollbar shows that there are more tabs; it only appears when the tabs do not fit. */
 .infravo-segmented > .fi-tabs::-webkit-scrollbar {
-    display: none;
+    height: 4px;
+}
+
+.infravo-segmented > .fi-tabs::-webkit-scrollbar-track {
+    background: transparent;
 }
 
 .infravo-segmented > .fi-tabs::before {
