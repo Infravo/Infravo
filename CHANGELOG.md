@@ -4,6 +4,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-01
+
 ### Changed
 - **Search** opens as a command panel in the middle of the screen: click Search in the sidebar or press ⌘K / Ctrl+K anywhere, move through the results with the arrow keys, open one with Enter, close with Esc. It finds more than titles: IP addresses by hostname, function, MAC address and device; devices by asset tag, serial number, network name, MAC and IP address; subnets by CIDR, VLAN name and interface; suppliers, contracts and users by e-mail, customer or contract number. Results show a short detail line, e.g. the subnet and device of an IP address.
 - **Network → IP addresses:** the subnet tabs sit closer to the table. When there are more tabs than fit, a thin scrollbar floats over their bottom edge while the pointer is over them; it can be dragged.
@@ -135,7 +137,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.8...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.9...HEAD
+[1.0.9]: https://github.com/Infravo/Infravo/compare/v1.0.8...v1.0.9
 [1.0.8]: https://github.com/Infravo/Infravo/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/Infravo/Infravo/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/Infravo/Infravo/compare/v1.0.5...v1.0.6
