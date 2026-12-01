@@ -4,6 +4,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-01
+
 ### Changed
 - **Network → Subnets:** VLAN ID, VLAN name, interface and port each have their own column instead of sharing a cell. Every column except the name can be hidden with the column selector; IP version, location and port start hidden.
 - **Network → IP addresses:** the subnet tabs show only the subnet name; the address range appears as a tooltip.
@@ -125,7 +127,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.7...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.8...HEAD
+[1.0.8]: https://github.com/Infravo/Infravo/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/Infravo/Infravo/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/Infravo/Infravo/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/Infravo/Infravo/compare/v1.0.4...v1.0.5
