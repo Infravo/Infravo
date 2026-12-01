@@ -46,6 +46,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use UnitEnum;
@@ -59,6 +60,18 @@ class ContractResource extends Resource
     protected static string|UnitEnum|null $navigationGroup = 'Management';
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    /** @return list<string> */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'contract_number', 'provider'];
+    }
+
+    /** @return array<string, string> */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return array_filter([__('Contract number') => $record->contract_number, __('Provider') => $record->provider]);
+    }
 
     protected static ?int $navigationSort = 1;
 

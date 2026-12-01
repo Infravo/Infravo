@@ -50,6 +50,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
@@ -62,6 +63,26 @@ class AssetResource extends Resource
     protected static string|UnitEnum|null $navigationGroup = 'Management';
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    /** @return list<string> */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'asset_tag', 'serial_number', 'network_name', 'mac_address_lan', 'mac_address_wlan', 'mac_address_dock', 'ipAddress.address'];
+    }
+
+    /** @return array<string, string> */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return array_filter([
+            __('Asset tag') => $record->asset_tag,
+            __('IP address') => $record->ipAddress?->address,
+        ]);
+    }
+
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return parent::getGlobalSearchEloquentQuery()->with(['ipAddress']);
+    }
 
     protected static ?int $navigationSort = 1;
 

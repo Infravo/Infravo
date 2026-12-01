@@ -35,6 +35,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use UnitEnum;
@@ -48,6 +49,26 @@ class IpAddressResource extends Resource
     protected static string|UnitEnum|null $navigationGroup = 'IP Address Management';
 
     protected static ?string $recordTitleAttribute = 'address';
+
+    /** @return list<string> */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['address', 'hostname', 'function', 'mac_address', 'asset.name', 'asset.network_name'];
+    }
+
+    /** @return array<string, string> */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return array_filter([
+            __('Subnet') => $record->subnet === null ? null : $record->subnet->name.' ('.$record->subnet->cidr.')',
+            __('Device') => $record->asset?->name ?? $record->hostname,
+        ]);
+    }
+
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return parent::getGlobalSearchEloquentQuery()->with(['subnet', 'asset']);
+    }
 
     protected static ?int $navigationSort = 2;
 

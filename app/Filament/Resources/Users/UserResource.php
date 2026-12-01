@@ -42,6 +42,18 @@ class UserResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /** @return list<string> */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'email'];
+    }
+
+    /** @return array<string, string> */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return array_filter([__('E-mail') => $record->email]);
+    }
+
     protected static ?int $navigationSort = 1;
 
     public static function getModelLabel(): string

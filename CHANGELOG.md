@@ -4,6 +4,13 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Changed
+- **Search** (sidebar) finds more than titles: IP addresses by hostname, function, MAC address and device; devices by asset tag, serial number, network name, MAC and IP address; subnets by CIDR, VLAN name and interface; suppliers, contracts and users by e-mail, customer or contract number. Results show a short detail line, e.g. the subnet and device of an IP address.
+- **Network → IP addresses:** the subnet tabs sit closer to the table. When there are more tabs than fit, a thin scrollbar floats over their bottom edge while the pointer is over them; it can be dragged.
+
+### Fixed
+- The search in the sidebar showed no results: they were cut off below the search field and hidden behind the navigation.
+
 ## [1.0.8] - 2026-12-01
 
 ### Changed

@@ -47,6 +47,21 @@ class SubnetResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /** @return list<string> */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['name', 'cidr', 'vlan_name', 'interface'];
+    }
+
+    /** @return array<string, string> */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return array_filter([
+            'CIDR' => $record->cidr,
+            __('VLAN') => $record->vlan_id === null ? null : trim($record->vlan_id.' '.$record->vlan_name),
+        ]);
+    }
+
     protected static ?int $navigationSort = 1;
 
     public static function getModelLabel(): string
