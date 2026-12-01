@@ -88,7 +88,8 @@ class SystemUpdates extends Page
                 ->visible(fn (): bool => $available() && ($gateway->updateStatus()['available'] ?? false) && ! $gateway->isBusy())
                 ->modalHeading(fn (): string => __('Update to :version', ['version' => $gateway->updateStatus()['latest'] ?? '']))
                 ->modalDescription(__('Infravo will be unavailable for a few minutes. A backup is created before the update; if the update fails, it is rolled back automatically.'))
-                ->schema(fn (): array => $this->confirmationFields($gateway->updateStatus()['latest'] ?? '', __('Enter the target version to confirm')))
+                ->requiresConfirmation()->modalIcon('heroicon-o-arrow-down-circle')->modalIconColor('primary')
+                ->schema(fn (): array => $this->passwordFields())
                 ->modalSubmitActionLabel(__('Update now'))
                 ->action(fn () => $this->submit('update', $gateway->updateStatus()['latest'] ?? null)),
         ];
@@ -116,24 +117,36 @@ class SystemUpdates extends Page
     /** @return list<TextInput> */
     private function confirmationFields(string $expected, string $label): array
     {
-        $fields = [
+        return [
             TextInput::make('confirmation')->label($label)->required()->autocomplete(false)
                 ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($expected): void {
                     if (trim((string) $value) !== $expected || $expected === '') {
                         $fail(__('The input does not match.'));
                     }
                 }),
+            ...$this->passwordFields(),
         ];
-        if (auth()->user()?->ssoIdentities()->doesntExist()) {
-            $fields[] = TextInput::make('password')->label(__('Your password'))->password()->required()->autocomplete('current-password')
+    }
+
+    /**
+     * Users with a local password confirm with it; users who only sign in via SSO have none to enter.
+     *
+     * @return list<TextInput>
+     */
+    private function passwordFields(): array
+    {
+        if (auth()->user()?->ssoIdentities()->exists()) {
+            return [];
+        }
+
+        return [
+            TextInput::make('password')->label(__('Your password'))->password()->required()->autocomplete('current-password')
                 ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
                     if (! Hash::check((string) $value, (string) auth()->user()?->password)) {
                         $fail(__('The password is incorrect.'));
                     }
-                });
-        }
-
-        return $fields;
+                }),
+        ];
     }
 
     private function submit(string $action, ?string $version = null): void

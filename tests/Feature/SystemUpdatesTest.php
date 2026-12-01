@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\SystemUpdates;
 use App\Models\AuditLog;
 use App\Models\Role;
+use App\Models\SsoIdentity;
 use App\Models\User;
 use App\Services\System\SystemUpdates as Gateway;
 use Filament\Facades\Filament;
@@ -258,22 +259,36 @@ class SystemUpdatesTest extends TestCase
         Livewire::test(SystemUpdates::class)->assertActionVisible('installUpdate')->assertActionVisible('checkNow')->assertActionVisible('backupNow')->assertActionHidden('rollback');
     }
 
-    public function test_installing_needs_the_version_and_the_password_and_is_recorded_in_the_audit_log(): void
+    public function test_installing_needs_only_the_password_and_is_recorded_in_the_audit_log(): void
     {
         $this->heartbeat();
         $this->available('1.1.0');
         $this->administrator();
 
-        Livewire::test(SystemUpdates::class)->callAction('installUpdate', ['confirmation' => '1.0.9', 'password' => 'geheim-passwort-1'])->assertHasActionErrors(['confirmation']);
-        Livewire::test(SystemUpdates::class)->callAction('installUpdate', ['confirmation' => '1.1.0', 'password' => 'falsch'])->assertHasActionErrors(['password']);
+        Livewire::test(SystemUpdates::class)->mountAction('installUpdate')
+            ->assertMountedActionModalSee(['Update to 1.1.0', 'Your password'])->assertMountedActionModalDontSee('Enter the target version to confirm');
+        Livewire::test(SystemUpdates::class)->callAction('installUpdate', ['password' => 'falsch'])->assertHasActionErrors(['password']);
+        Livewire::test(SystemUpdates::class)->callAction('installUpdate')->assertHasActionErrors(['password' => 'required']);
         $this->assertSame([], $this->requests());
 
-        Livewire::test(SystemUpdates::class)->callAction('installUpdate', ['confirmation' => '1.1.0', 'password' => 'geheim-passwort-1'])->assertHasNoActionErrors();
+        Livewire::test(SystemUpdates::class)->callAction('installUpdate', ['password' => 'geheim-passwort-1'])->assertHasNoActionErrors();
 
         $this->assertSame('1.1.0', $this->requests()[0]['version']);
         $entry = AuditLog::where('event', 'update.requested')->firstOrFail();
         $this->assertSame('warning', $entry->severity);
         $this->assertSame('update', $entry->data()['action']);
+    }
+
+    public function test_users_who_only_sign_in_via_sso_confirm_the_update_without_a_password(): void
+    {
+        $this->heartbeat();
+        $this->available('1.1.0');
+        SsoIdentity::factory()->for($this->administrator())->create();
+
+        Livewire::test(SystemUpdates::class)->mountAction('installUpdate')->assertMountedActionModalDontSee('Your password');
+        Livewire::test(SystemUpdates::class)->callAction('installUpdate')->assertHasNoActionErrors();
+
+        $this->assertSame('1.1.0', $this->requests()[0]['version']);
     }
 
     public function test_a_rollback_request_needs_the_typed_confirmation(): void

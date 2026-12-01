@@ -4,6 +4,9 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Changed
+- **Settings → System updates:** starting an update no longer asks you to type the target version; your password is enough. Users who only sign in via SSO have no password in Infravo and just confirm. Rolling back still requires typing the confirmation word.
+
 ## [1.0.5] - 2026-12-01
 
 ### Added
