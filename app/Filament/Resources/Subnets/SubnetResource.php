@@ -142,17 +142,17 @@ class SubnetResource extends Resource
                 }
 
                 return $query->where('cidr', 'like', '%'.$search.'%');
-            })->sortable(),
+            })->sortable()->toggleable(),
             TextColumn::make('family')->label(__('IP version'))->formatStateUsing(fn (int $state): string => 'IPv'.$state)->badge()->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('location')->label(__('Location'))->placeholder('—')->wrap()->searchable()->toggleable(isToggledHiddenByDefault: true),
-            TextColumn::make('vlan_id')->label(__('VLAN ID'))->placeholder('—')->sortable()->searchable(),
+            TextColumn::make('vlan_id')->label(__('VLAN ID'))->placeholder('—')->sortable()->searchable()->toggleable(),
             TextColumn::make('vlan_name')->label(__('VLAN name'))->placeholder('—')->wrap()->searchable()->toggleable(),
             TextColumn::make('assignment')->label(__('IP assignment'))->formatStateUsing(fn (string $state): string => __(Subnet::ASSIGNMENTS[$state] ?? $state))->placeholder('—')->badge()->color('gray')->toggleable(),
             TextColumn::make('interface')->label(__('Interface'))->placeholder('—')->searchable()->sortable()->toggleable(),
             TextColumn::make('port')->label(__('Port'))->placeholder('—')->extraCellAttributes(['class' => 'ifv-mono'])->searchable()->sortable()->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('mask')->label(__('Subnet mask'))->state(fn (Subnet $record): string => IpNetwork::details($record->cidr)['mask'])->extraCellAttributes(['class' => 'ifv-mono'])->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('broadcast')->label(__('Broadcast address'))->state(fn (Subnet $record): ?string => IpNetwork::details($record->cidr)['broadcast'])->placeholder('—')->extraCellAttributes(['class' => 'ifv-mono'])->toggleable(isToggledHiddenByDefault: true),
-            TextColumn::make('ip_addresses_count')->label(__('Recorded IPs'))->counts('ipAddresses')->sortable(),
+            TextColumn::make('ip_addresses_count')->label(__('Recorded IPs'))->counts('ipAddresses')->sortable()->toggleable(),
             TextColumn::make('allocation_ranges')->label(__('IP allocation ranges'))->state(fn (Subnet $record): string => IpAllocation::describe($record->allocation_ranges))
                 ->wrap()->toggleable(isToggledHiddenByDefault: true),
         ])->filters([

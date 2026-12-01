@@ -187,6 +187,15 @@ class NetworkListImportTest extends TestCase
             ->assertTableColumnExists('port')->assertTableColumnExists('location');
     }
 
+    public function test_every_subnet_column_except_the_name_can_be_hidden(): void
+    {
+        $this->administrator();
+
+        $columns = Livewire::test(ListSubnets::class)->instance()->getTable()->getColumns();
+
+        $this->assertSame(['name'], array_values(array_map(fn ($column): string => $column->getName(), array_filter($columns, fn ($column): bool => ! $column->isToggleable()))));
+    }
+
     public function test_the_subnet_import_needs_its_own_permission(): void
     {
         $user = User::factory()->create();

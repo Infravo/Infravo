@@ -5,7 +5,7 @@ All notable changes to Infravo. Every release needs a section here before it is 
 ## [Unreleased]
 
 ### Changed
-- **Network → Subnets:** VLAN ID, VLAN name, interface and port each have their own column instead of sharing a cell. IP version, location and port are hidden by default and can be shown with the column selector.
+- **Network → Subnets:** VLAN ID, VLAN name, interface and port each have their own column instead of sharing a cell. Every column except the name can be hidden with the column selector; IP version, location and port start hidden.
 - **Network → IP addresses:** the subnet tabs show only the subnet name; the address range appears as a tooltip.
 
 ### Fixed
