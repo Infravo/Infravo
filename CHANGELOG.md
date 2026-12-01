@@ -4,6 +4,13 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Changed
+- **Network → Subnets:** VLAN ID, VLAN name, interface and port each have their own column instead of sharing a cell. IP version, location and port are hidden by default and can be shown with the column selector.
+
+### Fixed
+- Tables could get a scrollbar of their own that scrolled only a few pixels: the row action button ("⋮") stuck out of the last row. It now fits the row.
+- The page always reserves room for its scrollbar, so the content width no longer changes when a long list (e.g. 50 rows per page) makes the page scrollable.
+
 ## [1.0.7] - 2026-12-01
 
 ### Added

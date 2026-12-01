@@ -134,7 +134,7 @@ class SubnetResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->defaultSort('name')->columns([
-            TextColumn::make('name')->label(__('Name'))->searchable()->sortable(),
+            TextColumn::make('name')->label(__('Name'))->wrap()->searchable()->sortable(),
             TextColumn::make('cidr')->label('CIDR')->extraCellAttributes(['class' => 'ifv-mono'])->searchable(query: function (Builder $query, string $search): Builder {
                 try {
                     $search = IpNetwork::subnet($search)['cidr'];
@@ -143,11 +143,13 @@ class SubnetResource extends Resource
 
                 return $query->where('cidr', 'like', '%'.$search.'%');
             })->sortable(),
-            TextColumn::make('family')->label(__('IP version'))->formatStateUsing(fn (int $state): string => 'IPv'.$state)->badge(),
-            TextColumn::make('location')->label(__('Location'))->placeholder('—')->searchable(),
-            TextColumn::make('vlan_id')->label(__('VLAN'))->placeholder('—')->sortable()->description(fn (Subnet $record): ?string => $record->vlan_name)->searchable(['vlan_id', 'vlan_name']),
+            TextColumn::make('family')->label(__('IP version'))->formatStateUsing(fn (int $state): string => 'IPv'.$state)->badge()->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('location')->label(__('Location'))->placeholder('—')->wrap()->searchable()->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('vlan_id')->label(__('VLAN ID'))->placeholder('—')->sortable()->searchable(),
+            TextColumn::make('vlan_name')->label(__('VLAN name'))->placeholder('—')->wrap()->searchable()->toggleable(),
             TextColumn::make('assignment')->label(__('IP assignment'))->formatStateUsing(fn (string $state): string => __(Subnet::ASSIGNMENTS[$state] ?? $state))->placeholder('—')->badge()->color('gray')->toggleable(),
-            TextColumn::make('interface')->label(__('Interface'))->placeholder('—')->description(fn (Subnet $record): ?string => $record->port)->searchable(['interface', 'port'])->toggleable(),
+            TextColumn::make('interface')->label(__('Interface'))->placeholder('—')->searchable()->sortable()->toggleable(),
+            TextColumn::make('port')->label(__('Port'))->placeholder('—')->extraCellAttributes(['class' => 'ifv-mono'])->searchable()->sortable()->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('mask')->label(__('Subnet mask'))->state(fn (Subnet $record): string => IpNetwork::details($record->cidr)['mask'])->extraCellAttributes(['class' => 'ifv-mono'])->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('broadcast')->label(__('Broadcast address'))->state(fn (Subnet $record): ?string => IpNetwork::details($record->cidr)['broadcast'])->placeholder('—')->extraCellAttributes(['class' => 'ifv-mono'])->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('ip_addresses_count')->label(__('Recorded IPs'))->counts('ipAddresses')->sortable(),

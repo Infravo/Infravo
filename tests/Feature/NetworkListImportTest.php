@@ -176,6 +176,17 @@ class NetworkListImportTest extends TestCase
         $this->assertDatabaseHas('ip_addresses', ['address' => '172.16.200.2', 'status' => 'assigned', 'allocation_type' => null]);
     }
 
+    public function test_vlan_and_interface_values_have_their_own_columns_and_rarely_used_ones_start_hidden(): void
+    {
+        $this->administrator();
+        Subnet::factory()->create(['cidr' => '10.1.0.0/24', 'vlan_id' => 20, 'vlan_name' => 'Server VLAN', 'interface' => 'SERVER', 'port' => 'bond0']);
+
+        Livewire::test(ListSubnets::class)
+            ->assertCanRenderTableColumn('vlan_id')->assertCanRenderTableColumn('vlan_name')->assertCanRenderTableColumn('interface')
+            ->assertCanNotRenderTableColumn('port')->assertCanNotRenderTableColumn('family')->assertCanNotRenderTableColumn('location')
+            ->assertTableColumnExists('port')->assertTableColumnExists('location');
+    }
+
     public function test_the_subnet_import_needs_its_own_permission(): void
     {
         $user = User::factory()->create();
