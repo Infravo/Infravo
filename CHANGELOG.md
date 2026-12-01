@@ -6,11 +6,13 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ### Added
 - **Settings → System updates:** "View changes" opens the change list in a window instead of linking to GitHub. It shows every version between the installed one and the latest, so skipped releases are included. A button opens the release on GitHub.
-- **Settings → Branding → Show app name in document headers:** a separate option that prints the app name below the logo in documents such as the handover protocol (PDF). It is off by default, so existing documents do not change.
+- **Settings → Branding → Show app name in document headers:** a separate option that prints the app name below the logo in e-mails and in documents such as the handover protocol (PDF). It is off by default, so existing documents do not change.
 - Releases include their `CHANGELOG.md`, covered by the signed checksums. The update check downloads it and checks it against the checksum before the interface shows it; offline bundles carry it as well.
 
 ### Changed
-- With an own logo, the app name now appears below the logo in small gray type instead of next to it: in the menu, on the sign-in page and in e-mails. The option is now called "Show app name below own logo". On phones, the top bar shows only the logo.
+- With an own logo, the app name now appears below the logo in small gray type instead of next to it, in the menu and on the sign-in page. The option is now called "Show app name below own logo". On phones, the top bar shows only the logo.
+- E-mails follow the new document header option instead of the menu option. With an own logo, the app name no longer appears in e-mail headers until that option is switched on.
+- Slim scrollbars (5 px) in light and dark mode throughout the interface.
 - With an own logo, the expanded menu shows only the logo, with a small button on the right to collapse the menu. The app icon appears only when the menu is collapsed to the narrow bar.
 
 ### Fixed

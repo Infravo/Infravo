@@ -119,12 +119,23 @@ class AppNameDisplayTest extends TestCase
         $this->assertStringContainsString('Northwind GmbH', $html);
     }
 
-    public function test_e_mails_show_the_app_name_below_an_own_logo(): void
+    public function test_e_mails_show_the_app_name_below_the_logo_when_it_is_enabled_for_documents(): void
     {
-        $this->brand(['show_app_name' => true]);
-        $this->assertMatchesRegularExpression('#<img [^>]+><div [^>]*>Northwind IT</div>\s*</td>#', (new MailMessage)->line('Message')->render()->toHtml());
+        $nameBelowLogo = '#<img [^>]+><div [^>]*>Northwind IT</div>\s*</td>#';
 
-        $this->brand(['show_app_name' => false]);
-        $this->assertStringNotContainsString('>Northwind IT</div>', (new MailMessage)->line('Message')->render()->toHtml());
+        $this->brand(['show_app_name' => false, 'show_app_name_documents' => true]);
+        $this->assertMatchesRegularExpression($nameBelowLogo, (new MailMessage)->line('Message')->render()->toHtml());
+
+        $this->brand(['show_app_name' => true, 'show_app_name_documents' => false]);
+        $html = (new MailMessage)->line('Message')->render()->toHtml();
+        $this->assertDoesNotMatchRegularExpression($nameBelowLogo, $html);
+        $this->assertStringNotContainsString('color: #18181b;">Northwind IT</td>', $html);
+    }
+
+    public function test_e_mails_keep_a_custom_app_name_without_own_logo_next_to_the_default_logo(): void
+    {
+        $this->brand(['show_app_name' => true, 'show_app_name_documents' => false], withLogo: false);
+
+        $this->assertStringContainsString('color: #18181b;">Northwind IT</td>', (new MailMessage)->line('Message')->render()->toHtml());
     }
 }

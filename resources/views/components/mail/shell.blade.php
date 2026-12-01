@@ -16,9 +16,10 @@
         }
         $logoSrc = $message ? $message->embedData($logo['bytes'], $logo['name'], $logo['mime']) : 'data:'.$logo['mime'].';base64,'.base64_encode($logo['bytes']);
     }
-    $showName = $logo && $settings->customBrand() && $values['show_app_name'];
-    // Below an own logo the name is a small gray line; next to the app icon it stays the bold brand name.
-    $nameBelowLogo = $logo && $settings->showsNameBelowLogo();
+    // E-mails follow the document header option: the app name as a small gray line below the logo.
+    $nameBelowLogo = $logo && $values['show_app_name_documents'];
+    // A custom app name without an own logo is the brand itself and stays next to the default logo.
+    $showName = $logo && ! $nameBelowLogo && $settings->customBrand() && ! $settings->hasOwnLogo() && $values['show_app_name'];
     $organization = $values['organization_name'] ?: $settings->name();
     $font = "'Segoe UI', Arial, Helvetica, sans-serif";
 @endphp
@@ -59,7 +60,7 @@ body { margin: 0; padding: 0; width: 100% !important; }
 @if ($logoSrc)
 <td valign="middle" style="padding:0;"><img src="{{ $logoSrc }}" alt="{{ $settings->name() }}" width="{{ $logoWidth }}" height="{{ $logoHeight }}" style="display:block;width:{{ $logoWidth }}px;height:{{ $logoHeight }}px;border:0;" />@if ($nameBelowLogo)<div style="padding-top:4px;font-family:{!! $font !!};font-size:13px;line-height:18px;font-weight:600;color:#71717a;">{{ $settings->name() }}</div>@endif</td>
 @endif
-@if (! $logoSrc || ($showName && ! $nameBelowLogo))
+@if (! $logoSrc || $showName)
 <td valign="middle" style="padding:0 0 0 {{ $logoSrc ? 10 : 0 }}px;font-family:{!! $font !!};font-size:22px;line-height:28px;font-weight:bold;color:#18181b;">{{ $settings->name() }}</td>
 @endif
 </tr>

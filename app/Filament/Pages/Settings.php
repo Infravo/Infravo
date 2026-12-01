@@ -306,8 +306,8 @@ class Settings extends Page
                 FormLayout::section(__('Your application'))->description(__('App name and logos apply to both panels, the sign-in pages and the e-mail design.'))->schema([
                     TextInput::make('app_name')->label(__('App name'))->required()->maxLength(80),
                     TextInput::make('organization_name')->label(__('Company / organization'))->maxLength(120),
-                    Toggle::make('show_app_name')->label(__('Show app name below own logo'))->helperText(__('In the menu, on the sign-in page and in e-mails. Switch off for a logo with a built-in wordmark.'))->columnSpanFull(),
-                    Toggle::make('show_app_name_documents')->label(__('Show app name in document headers'))->helperText(__('Below the logo in documents such as the handover protocol (PDF).'))->columnSpanFull(),
+                    Toggle::make('show_app_name')->label(__('Show app name below own logo'))->helperText(__('In the menu and on the sign-in page. Switch off for a logo with a built-in wordmark.'))->columnSpanFull(),
+                    Toggle::make('show_app_name_documents')->label(__('Show app name in document headers'))->helperText(__('Below the logo in e-mails and in documents such as the handover protocol (PDF).'))->columnSpanFull(),
                     View::make('filament.components.settings-brand-preview')->columnSpanFull(),
                 ])->columns(2),
                 FormLayout::section(__('Accent colour'))->description(__('Colours the line in the header of documents such as the handover protocol (PDF). The application interface stays unchanged. Without a selection, the default blue applies.'))->schema([

@@ -102,7 +102,6 @@
 
 .infravo-deadline-timeline-scroll {
     overflow-x: auto;
-    scrollbar-width: thin;
     border-radius: 0.25rem;
 }
 
@@ -2347,5 +2346,51 @@ body .fi-right-click-submenu {
 
     .infravo-calendar-day-add {
         opacity: 1;
+    }
+}
+
+/* Slim scrollbars everywhere. ".dark::" covers the page's own scrollbar, which belongs to <html class="dark"> itself. */
+::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+
+::-webkit-scrollbar-track {
+    background: #e5e7eb;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+}
+
+.dark::-webkit-scrollbar-track,
+.dark ::-webkit-scrollbar-track {
+    background: #64748b;
+}
+
+.dark::-webkit-scrollbar-thumb,
+.dark ::-webkit-scrollbar-thumb {
+    background: #475569;
+}
+
+.dark::-webkit-scrollbar-thumb:hover,
+.dark ::-webkit-scrollbar-thumb:hover {
+    background: #334155;
+}
+
+/* Firefox has no ::-webkit-scrollbar; the standard properties give it the same colours. */
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: #d1d5db #e5e7eb;
+    }
+
+    .dark,
+    .dark * {
+        scrollbar-color: #475569 #64748b;
     }
 }

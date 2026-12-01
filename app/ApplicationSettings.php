@@ -105,7 +105,7 @@ class ApplicationSettings
         return filled($values['logo_light']) || filled($values['logo_dark']);
     }
 
-    /** The app name appears in small type below an own logo (menu, sign-in page and e-mails). */
+    /** The app name appears in small type below an own logo in the menu and on the sign-in page. */
     public function showsNameBelowLogo(): bool
     {
         return $this->customBrand() && $this->hasOwnLogo() && $this->values()['show_app_name'];
