@@ -9,8 +9,10 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -90,6 +92,25 @@ class SystemUpdates extends Page
                 ->modalSubmitActionLabel(__('Update now'))
                 ->action(fn () => $this->submit('update', $gateway->updateStatus()['latest'] ?? null)),
         ];
+    }
+
+    public function viewChangesAction(): Action
+    {
+        $gateway = $this->gateway();
+        $latest = fn (): string => $gateway->updateStatus()['latest'] ?? '';
+
+        return Action::make('viewChanges')->link()->icon('heroicon-o-document-text')
+            ->label(fn (): string => __('View changes in :version', ['version' => $latest()]))
+            ->visible(fn (): bool => $gateway->changes() !== [])
+            ->modalHeading(fn (): string => __('Changes in :version', ['version' => $latest()]))
+            ->modalDescription(fn (): string => __('Installed: :version', ['version' => $gateway->installedVersion()]))
+            ->modalIcon('heroicon-o-document-text')->modalWidth(Width::ThreeExtraLarge)
+            ->modalContent(fn (): View => view('filament.components.release-changes', ['changes' => $gateway->changes()]))
+            ->modalSubmitAction(false)->modalCancelActionLabel(__('Close'))
+            ->extraModalFooterActions(fn (): array => array_filter([
+                ($url = $gateway->updateStatus()['changelog_url'] ?? null) === null ? null
+                    : Action::make('openRelease')->label(__('Open on GitHub'))->icon('heroicon-o-arrow-top-right-on-square')->color('gray')->url($url, shouldOpenInNewTab: true),
+            ]));
     }
 
     /** @return list<TextInput> */

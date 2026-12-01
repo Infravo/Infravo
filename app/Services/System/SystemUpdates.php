@@ -3,6 +3,7 @@
 namespace App\Services\System;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -17,6 +18,8 @@ final class SystemUpdates
     private const string VERSION_PATTERN = '/^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$/';
 
     private const int MAX_BYTES = 65536;
+
+    private const int MAX_CHANGELOG_BYTES = 1048576;
 
     public function __construct(private readonly string $path) {}
 
@@ -60,6 +63,48 @@ final class SystemUpdates
             'breaking' => ($data['breaking'] ?? false) === true,
             'channel' => in_array($data['channel'] ?? null, ['stable', 'beta'], true) ? (string) $data['channel'] : 'stable',
         ];
+    }
+
+    /**
+     * The change list of every version after the installed one up to the latest, newest first. The updater copies the
+     * signed CHANGELOG.md of the latest release next to the update status; releases before 1.0.5 have none.
+     *
+     * @return list<array{version:string, date:?string, html:HtmlString}>
+     */
+    public function changes(): array
+    {
+        $status = $this->updateStatus();
+        $changelog = $this->read('status/changelog.md', self::MAX_CHANGELOG_BYTES);
+        if ($status === null || $changelog === null) {
+            return [];
+        }
+        $installed = $this->installedVersion();
+        $hasInstalledVersion = preg_match(self::VERSION_PATTERN, $installed) === 1;
+
+        $changelog = str_replace("\r\n", "\n", $changelog);
+        preg_match_all('/^## \[([^\]\n]+)\](?:[ \t]+-[ \t]+(\d{4}-\d{2}-\d{2}))?[^\n]*$/m', $changelog, $headings, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+
+        $changes = [];
+        foreach ($headings as $index => $heading) {
+            $version = trim($heading[1][0]);
+            if (preg_match(self::VERSION_PATTERN, $version) !== 1 || version_compare($version, $status['latest'], '>')
+                || ($hasInstalledVersion ? version_compare($version, $installed, '<=') : $version !== $status['latest'])) {
+                continue;
+            }
+            $start = $heading[0][1] + strlen($heading[0][0]);
+            $end = isset($headings[$index + 1]) ? $headings[$index + 1][0][1] : strlen($changelog);
+            $body = trim(preg_replace('/^\[[^\]\n]+\]:[ \t]+\S+.*$/m', '', substr($changelog, $start, $end - $start)) ?? '');
+            if ($body !== '') {
+                $changes[] = [
+                    'version' => $version,
+                    'date' => isset($heading[2]) && $heading[2][1] >= 0 ? $heading[2][0] : null,
+                    'html' => new HtmlString(Str::markdown($body, ['html_input' => 'escape', 'allow_unsafe_links' => false])),
+                ];
+            }
+        }
+        usort($changes, fn (array $newer, array $older): int => version_compare($older['version'], $newer['version']));
+
+        return $changes;
     }
 
     /** @return array{id:string, action:string, version:string, requested_by:string, state:string, step:string, started_at:?CarbonImmutable, finished_at:?CarbonImmutable, exit_code:?int}|null */
@@ -162,10 +207,10 @@ final class SystemUpdates
         }
     }
 
-    private function read(string $relative): ?string
+    private function read(string $relative, int $maxBytes = self::MAX_BYTES): ?string
     {
         $file = $this->path.'/'.$relative;
-        if ($this->path === '' || ! is_file($file) || is_link($file) || filesize($file) > self::MAX_BYTES) {
+        if ($this->path === '' || ! is_file($file) || is_link($file) || filesize($file) > $maxBytes) {
             return null;
         }
         $content = @file_get_contents($file);

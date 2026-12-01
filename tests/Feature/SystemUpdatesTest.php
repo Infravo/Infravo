@@ -153,6 +153,78 @@ class SystemUpdatesTest extends TestCase
         $this->assertSame("==> b\n==> c", $gateway->jobLog(2));
     }
 
+    private function changelog(): string
+    {
+        return <<<'MD'
+            # Changelog
+
+            ## [Unreleased]
+
+            - Not released yet
+
+            ## [1.2.0] - 2026-12-20
+
+            - Newer than the latest release
+
+            ## [1.1.0] - 2026-12-10
+
+            ### Added
+            - **Asset labels** with QR codes
+            - <script>alert(1)</script> and [a link](javascript:alert)
+
+            ## [1.0.1] - 2026-12-05
+
+            ### Fixed
+            - Backup restore
+
+            ## [1.0.0] - 2026-12-01
+
+            - Already installed
+
+            [1.1.0]: https://example.test/compare/v1.0.1...v1.1.0
+            MD;
+    }
+
+    public function test_the_changes_between_the_installed_and_the_latest_version_are_read_from_the_changelog_newest_first(): void
+    {
+        $this->available('1.1.0');
+        $this->writeStatus('changelog.md', $this->changelog());
+
+        $changes = Gateway::make()->changes();
+
+        $this->assertSame(['1.1.0', '1.0.1'], array_column($changes, 'version'));
+        $this->assertSame('2026-12-10', $changes[0]['date']);
+        $this->assertStringContainsString('<strong>Asset labels</strong>', $changes[0]['html']->toHtml());
+        $this->assertStringContainsString('&lt;script&gt;', $changes[0]['html']->toHtml());
+        $this->assertStringNotContainsString('href="javascript', $changes[0]['html']->toHtml());
+        $this->assertStringNotContainsString('example.test/compare', $changes[0]['html']->toHtml());
+        $this->assertStringContainsString('Backup restore', $changes[1]['html']->toHtml());
+    }
+
+    public function test_there_are_no_changes_without_a_changelog_or_an_update_status(): void
+    {
+        $this->available('1.1.0');
+        $this->assertSame([], Gateway::make()->changes());
+
+        File::delete($this->run.'/status/update-status.json');
+        $this->writeStatus('changelog.md', $this->changelog());
+        $this->assertSame([], Gateway::make()->changes());
+    }
+
+    public function test_the_changes_open_in_a_modal_and_fall_back_to_the_release_link_without_a_changelog(): void
+    {
+        $this->heartbeat();
+        $this->available('1.1.0');
+        $this->viewer(['View:SystemUpdates']);
+
+        Livewire::test(SystemUpdates::class)->assertActionHidden('viewChanges')->assertSeeHtml('href="https://example.test/c"');
+
+        $this->writeStatus('changelog.md', $this->changelog());
+        Livewire::test(SystemUpdates::class)->assertActionVisible('viewChanges')->assertDontSeeHtml('href="https://example.test/c"')
+            ->mountAction('viewChanges')->assertMountedActionModalSee(['Changes in 1.1.0', 'Installed: 1.0.0', 'Asset labels', 'Backup restore', 'Open on GitHub'])
+            ->assertMountedActionModalDontSee(['Already installed', 'Newer than the latest release']);
+    }
+
     public function test_a_rollback_is_only_possible_right_after_a_completed_update_of_the_installed_version(): void
     {
         $this->writeStatus('state.json', ['from' => '0.9.0', 'to' => '1.0.0', 'status' => 'ok', 'started_at' => 'x', 'backup' => 'infravo-0.9.0.tar.gz']);

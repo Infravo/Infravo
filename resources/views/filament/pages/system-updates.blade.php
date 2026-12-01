@@ -108,7 +108,9 @@
                     @if ($status['breaking'])
                         <p class="font-medium text-warning-700 dark:text-warning-300">{{ __('This release contains changes that need attention. Please read the changelog before updating.') }}</p>
                     @endif
-                    @if ($status['changelog_url'])
+                    @if ($this->viewChangesAction->isVisible())
+                        <p>{{ $this->viewChangesAction }}</p>
+                    @elseif ($status['changelog_url'])
                         <p><a href="{{ $status['changelog_url'] }}" target="_blank" rel="noopener noreferrer" class="font-medium text-primary-600 hover:underline dark:text-primary-400">{{ __('View changes in :version', ['version' => $status['latest']]) }}</a></p>
                     @endif
                 </div>

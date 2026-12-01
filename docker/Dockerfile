@@ -61,7 +61,8 @@ CMD ["fpm"]
 # Updater: runs jobs from the interface (check, update, back up, roll back) with the infravo CLI. The only container with the Docker socket.
 FROM docker:29-cli AS updater
 ARG INFRAVO_VERSION=dev
-RUN apk upgrade --no-cache && apk add --no-cache bash curl openssl coreutils findutils tar gzip
+# cosign checks the release signature before an update (without it the updater only checks the checksums).
+RUN apk upgrade --no-cache && apk add --no-cache bash curl openssl coreutils findutils tar gzip cosign
 COPY cli/infravo /usr/local/bin/infravo
 RUN sed -i "s/__CLI_VERSION__/${INFRAVO_VERSION}/" /usr/local/bin/infravo && chmod +x /usr/local/bin/infravo && bash -n /usr/local/bin/infravo
 ENTRYPOINT ["infravo", "__updater"]

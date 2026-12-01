@@ -1162,6 +1162,16 @@ backup_schedule() {
 state_file() { printf '%s/update.state' "$INFRAVO_HOME"; }
 status_file() { printf '%s/status/update-status.json' "$(run_dir)"; }
 
+# Hands the verified change list of the latest release to the interface (System updates → View changes).
+write_changelog_status() {
+    local source="$1" target; target="$(run_dir)/status/changelog.md"
+    if [ -f "$source" ]; then
+        cp "$source" "$target.tmp" && chmod 644 "$target.tmp" && mv "$target.tmp" "$target"
+    else
+        rm -f "$target"
+    fi
+}
+
 kv_get() {
     [ -f "$1" ] || return 0
     awk -F= -v key="$2" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "$1"
@@ -1203,19 +1213,36 @@ fetch_release() {
     local version="$1" dir="$2" file expected
     if [ -n "${INFRAVO_SOURCE_DIR:-}" ] && [ -f "$INFRAVO_SOURCE_DIR/release.json" ]; then
         cp "$INFRAVO_SOURCE_DIR"/release.json "$INFRAVO_SOURCE_DIR"/compose.yaml "$INFRAVO_SOURCE_DIR"/SHA256SUMS "$dir"/
+        if [ -f "$INFRAVO_SOURCE_DIR/CHANGELOG.md" ]; then cp "$INFRAVO_SOURCE_DIR/CHANGELOG.md" "$dir"/; fi
     else
         for file in release.json compose.yaml SHA256SUMS; do
             fetch "$(release_url "$version" "$file")" "$dir/$file" || { err "The file $file for version $version could not be downloaded ($(release_url "$version" "$file"))."; return 1; }
         done
         fetch "$(release_url "$version" SHA256SUMS.sig)" "$dir/SHA256SUMS.sig" 2>/dev/null || true
         fetch "$(release_url "$version" SHA256SUMS.pem)" "$dir/SHA256SUMS.pem" 2>/dev/null || true
+        # Releases from 1.0.5 on ship their change list; it is optional so older releases still work.
+        fetch "$(release_url "$version" CHANGELOG.md)" "$dir/CHANGELOG.md" 2>/dev/null || rm -f "$dir/CHANGELOG.md"
     fi
     for file in release.json compose.yaml; do
         expected="$(awk -v f="$file" '$2 == f || $2 == "*" f {print $1}' "$dir/SHA256SUMS")"
         [ -n "$expected" ] && [ "$expected" = "$(sha256_of "$dir/$file")" ] || { err "The checksum of $file does not match. Aborting."; return 1; }
     done
+    if [ -f "$dir/CHANGELOG.md" ]; then
+        expected="$(awk '$2 == "CHANGELOG.md" || $2 == "*CHANGELOG.md" {print $1}' "$dir/SHA256SUMS")"
+        if [ -z "$expected" ] || [ "$expected" != "$(sha256_of "$dir/CHANGELOG.md")" ]; then
+            warn "The change list of version $version does not match its checksum and is ignored."
+            rm -f "$dir/CHANGELOG.md"
+        fi
+    fi
     verify_signature "$dir" || return 1
     return 0
+}
+
+# The GitHub repository whose release workflow must have signed the release (owner and name are case-insensitive on GitHub).
+release_repo() {
+    local repo="${INFRAVO_RELEASE_REPO:-}"
+    if [ -z "$repo" ] && [[ "$RELEASE_BASE" =~ ^https://github\.com/([^/]+/[^/]+)/releases/?$ ]]; then repo="${BASH_REMATCH[1]}"; fi
+    printf '%s' "${repo:-infravo/infravo}"
 }
 
 verify_signature() {
@@ -1229,8 +1256,13 @@ verify_signature() {
         [ "${INFRAVO_REQUIRE_SIGNATURE:-0}" = 1 ] && return 1
         return 0
     fi
-    cosign verify-blob --certificate "$dir/SHA256SUMS.pem" --signature "$dir/SHA256SUMS.sig" \
-        --certificate-identity-regexp "^https://github.com/${INFRAVO_RELEASE_REPO:-infravo/infravo}/" \
+    # cosign caches the Sigstore trust root in $HOME; the updater container has a read-only file system apart from /tmp.
+    local cosign_home="${HOME:-}" repo; repo="$(release_repo)"
+    if [ -z "$cosign_home" ] || ! { mkdir -p "$cosign_home/.sigstore" && [ -w "$cosign_home/.sigstore" ]; } 2>/dev/null; then
+        cosign_home="$(mktemp -d)"; TMP_PATHS+=("$cosign_home")
+    fi
+    HOME="$cosign_home" cosign verify-blob --certificate "$dir/SHA256SUMS.pem" --signature "$dir/SHA256SUMS.sig" \
+        --certificate-identity-regexp "(?i)^https://github\.com/${repo//./\\.}/" \
         --certificate-oidc-issuer https://token.actions.githubusercontent.com "$dir/SHA256SUMS" >/dev/null 2>&1 \
         || { err "The release signature is invalid. Aborting."; return 1; }
     ok "Release signature checked"
@@ -1298,6 +1330,7 @@ update_check() {
     latest="$(latest_version)" || die "The latest version could not be determined ($RELEASE_BASE)."
     work="$(mktemp -d)"; TMP_PATHS+=("$work")
     fetch_release "$latest" "$work" || die "The release information could not be downloaded."
+    write_changelog_status "$work/CHANGELOG.md"
     local php url breaking min
     php="$(json_get "$work/release.json" php_version)"; url="$(json_get "$work/release.json" changelog_url)"
     breaking="$(json_get "$work/release.json" breaking)"; min="$(json_get "$work/release.json" min_upgrade_from)"

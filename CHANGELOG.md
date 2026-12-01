@@ -4,6 +4,18 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Added
+- **Settings → System updates:** "View changes" opens the change list in a window instead of linking to GitHub. It shows every version between the installed one and the latest, so skipped releases are included. A button opens the release on GitHub.
+- Releases include their `CHANGELOG.md`, covered by the signed checksums. The update check downloads it and checks it against the checksum before the interface shows it; offline bundles carry it as well.
+
+### Fixed
+- The update check in the interface warned "cosign is not installed", even when cosign was installed on the server. The check runs in the updater container, which now includes cosign. Release signatures are therefore also checked for updates started in the interface.
+- Empty tables: the "No records" area below the column headers no longer has rounded top corners, so it joins the header line cleanly.
+- The signature check no longer depends on the capitalization of the GitHub organization. Previously, a correctly signed release would have been rejected as soon as cosign was available in the updater.
+
+### Upgrade notes
+- The change list in the window appears from the next release on. The update to this version still links to GitHub, because the update check runs in the updater of the installed version.
+
 ## [1.0.4] - 2026-12-01
 
 ### Changed

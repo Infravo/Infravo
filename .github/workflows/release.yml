@@ -174,11 +174,11 @@ jobs:
                   repo="${{ github.repository }}"
                   mkdir -p dist
                   sed -e "s/__CLI_VERSION__/${version}/" \
-                      -e "s#https://github.com/infravo/infravo/releases#https://github.com/${repo}/releases#" \
-                      -e "s#INFRAVO_RELEASE_REPO:-infravo/infravo#INFRAVO_RELEASE_REPO:-${repo}#" cli/infravo > dist/infravo
+                      -e "s#https://github.com/infravo/infravo/releases#https://github.com/${repo}/releases#" cli/infravo > dist/infravo
                   sed -e "s#ghcr.io/infravo/#ghcr.io/${owner}/#g" docker/compose.production.yaml > dist/compose.yaml
                   sed -e "s#https://github.com/infravo/infravo/releases#https://github.com/${repo}/releases#g" install.sh > dist/install.sh
                   echo "${version}" > dist/VERSION
+                  cp CHANGELOG.md dist/CHANGELOG.md
                   chmod +x dist/infravo dist/install.sh
                   grep -q "ghcr.io/${owner}/infravo" dist/compose.yaml
 
@@ -202,7 +202,7 @@ jobs:
                     "digest_updater": "$(digest infravo-updater)"
                   }
                   JSON
-                  (cd dist && sha256sum infravo compose.yaml install.sh VERSION release.json > SHA256SUMS)
+                  (cd dist && sha256sum infravo compose.yaml install.sh VERSION release.json CHANGELOG.md > SHA256SUMS)
             - name: Sign checksums
               run: cosign sign-blob --yes --output-signature dist/SHA256SUMS.sig --output-certificate dist/SHA256SUMS.pem dist/SHA256SUMS
             - name: Write release notes

@@ -669,9 +669,25 @@
     border-radius: calc(1rem - var(--solid-table-inset));
 }
 
+/* Below the column headers the empty state continues the table, so only its bottom corners are rounded. */
+.fi-ta-ctn .fi-ta-content-ctn ~ .fi-ta-empty-state {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+}
+
 .fi-ta-ctn .fi-pagination {
     background: var(--solid-surface);
     border-color: var(--solid-border);
     border-end-start-radius: calc(1rem - var(--solid-table-inset));
     border-end-end-radius: calc(1rem - var(--solid-table-inset));
+}
+
+.ifv-release-changes {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.ifv-release-changes-version + .ifv-release-changes-version {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--solid-border);
 }
