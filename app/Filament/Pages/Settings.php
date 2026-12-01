@@ -35,6 +35,8 @@ use Filament\Navigation\NavigationItem;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
@@ -57,10 +59,8 @@ class Settings extends Page
         'general' => ['label' => 'General', 'icon' => 'heroicon-o-adjustments-horizontal', 'fields' => [
             'default_locale', 'support_email', 'offer_validity_days', 'document_reminder_days', 'procurement_reminder_days', 'deadline_reminders_enabled', 'calendar_feed_enabled', 'handover_extra_text',
         ]],
-        'entra' => ['label' => 'Entra ID', 'icon' => 'heroicon-o-cloud', 'fields' => [
+        'sso' => ['label' => 'SSO', 'icon' => 'heroicon-o-key', 'fields' => [
             'entra_enabled', 'entra_tenant_id', 'entra_client_id', 'entra_client_secret', 'clear_entra_secret', 'entra_redirect_uri',
-        ]],
-        'directory' => ['label' => 'Active Directory', 'icon' => 'heroicon-o-server-stack', 'fields' => [
             'directory_enabled', 'directory_host', 'directory_port', 'directory_security', 'directory_base_dn',
             'directory_bind_dn', 'directory_password', 'clear_directory_password',
             'directory_sync_enabled', 'directory_user_filter', 'directory_sync_interval_minutes', 'directory_auto_tasks_enabled',
@@ -78,7 +78,7 @@ class Settings extends Page
         'smtp' => ['label' => 'E-mail delivery', 'icon' => 'heroicon-o-paper-airplane', 'fields' => [
             'mail_enabled', 'mail_host', 'mail_port', 'mail_encryption', 'mail_username', 'mail_password', 'clear_mail_password', 'mail_from_address', 'mail_verify_peer',
         ]],
-        'siem' => ['label' => 'SIEM (Wazuh)', 'icon' => 'heroicon-o-shield-check', 'fields' => [
+        'siem' => ['label' => 'SIEM', 'icon' => 'heroicon-o-shield-check', 'fields' => [
             'siem_enabled', 'siem_host', 'siem_port', 'siem_protocol', 'siem_format', 'siem_verify_peer',
         ]],
         'mail' => ['label' => 'E-mail', 'icon' => 'heroicon-o-envelope', 'fields' => ['mail_signature_html', 'mail_footer_text']],
@@ -87,6 +87,13 @@ class Settings extends Page
             'invoice_mailbox', 'invoice_mail_start_on', 'clear_invoice_mail_secret',
         ]],
     ];
+
+    /**
+     * Entra ID and Active Directory had their own sections until 1.0.3; old links open the matching tab of "SSO".
+     *
+     * @var array<string, string>
+     */
+    public const array SSO_TABS = ['entra' => 'entra', 'directory' => 'directory'];
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
@@ -105,9 +112,12 @@ class Settings extends Page
     #[Locked]
     public string $section = 'branding';
 
+    #[Locked]
+    public string $ssoTab = 'entra';
+
     public function getTitle(): string|Htmlable
     {
-        return __('Settings');
+        return __(self::SECTIONS[$this->section]['label']);
     }
 
     public static function getNavigationLabel(): string
@@ -117,14 +127,24 @@ class Settings extends Page
 
     public static function resolveSection(mixed $section): string
     {
+        if (is_string($section) && array_key_exists($section, self::SSO_TABS)) {
+            return 'sso';
+        }
+
         return is_string($section) && array_key_exists($section, self::SECTIONS) ? $section : 'branding';
     }
 
-    public static function sectionUrl(string $section): string
+    public static function sectionUrl(string $section, ?string $tab = null): string
     {
+        $tab = self::SSO_TABS[$tab ?? $section] ?? null;
         $section = self::resolveSection($section);
+        $query = match (true) {
+            $section === 'branding' => [],
+            $section === 'sso' && $tab !== null => ['section' => $section, 'tab' => $tab],
+            default => ['section' => $section],
+        };
 
-        return static::getUrl($section === 'branding' ? [] : ['section' => $section]);
+        return static::getUrl($query);
     }
 
     public static function canAccess(): bool
@@ -152,6 +172,7 @@ class Settings extends Page
             return;
         }
         $this->section = self::resolveSection(request()->query('section'));
+        $this->ssoTab = self::requestedSsoTab(request()->query('tab'), request()->query('section'));
         $settings = app(ApplicationSettings::class);
         $this->revision = $settings->record()?->revision ?? 0;
         $this->form->fill(Arr::only($settings->formData(), self::SECTIONS[$this->section]['fields']));
@@ -325,51 +346,56 @@ class Settings extends Page
                     ? __('Sending is not set up yet. Notifications are currently only logged locally; an SMTP server can be configured under "E-mail delivery".')
                     : __('Sending uses the e-mail connection set up on the server.')),
             ],
-            'entra' => [
-                FormLayout::section(__('Microsoft Entra ID · SSO'))->description(__('Uses the existing SSO sign-in in both panels. User identities are linked explicitly; roles are kept.'))->schema([
-                    Toggle::make('entra_enabled')->label(__('Enable Entra ID sign-in'))->live()->columnSpanFull(),
-                    TextInput::make('entra_tenant_id')->label(__('Directory / tenant ID'))->maxLength(36)->required(fn (Get $get): bool => (bool) $get('entra_enabled')),
-                    TextInput::make('entra_client_id')->label(__('Application / client ID'))->maxLength(36)->required(fn (Get $get): bool => (bool) $get('entra_enabled')),
-                    TextInput::make('entra_client_secret')->label(__('Replace client secret'))->password()->autocomplete('new-password')->maxLength(4096)
-                        ->helperText(fn (): string => filled(app(ApplicationSettings::class)->secret('entra_client_secret')) ? __('Secret stored. Leave empty to keep it.') : __('No secret stored yet.')),
-                    Toggle::make('clear_entra_secret')->label(__('Remove stored client secret'))->helperText(__('Entra sign-in must be disabled to remove it.'))
-                        ->visible(fn (): bool => filled(app(ApplicationSettings::class)->secret('entra_client_secret'))),
-                    TextInput::make('entra_redirect_uri')->label(__('Redirect URI for the app registration'))->readOnly()->dehydrated(false)->columnSpanFull(),
-                    Actions::make([Action::make('testEntra')->label(__('Test saved Entra tenant'))->icon('heroicon-o-signal')->color('gray')
-                        ->action(fn () => $this->testEntra())])->columnSpanFull(),
-                    Text::make(__('Profile photos: at SSO sign-in, the user\'s own photo is imported with the "User.Read" permission. For the daily sync of all users, the app registration also needs the application permission "ProfilePhoto.Read.All" (or "User.Read.All") with admin consent. Without a photo, initials are shown.'))->columnSpanFull(),
-                    View::make('filament.components.entra-photos-status')->columnSpanFull(),
-                    Actions::make([Action::make('syncEntraPhotos')->label(__('Sync profile photos now'))->icon('heroicon-o-photo')->color('gray')
-                        ->action(fn () => $this->syncEntraPhotos())])->columnSpanFull(),
-                ])->columns(2),
-            ],
-            'directory' => [
-                FormLayout::section(__('Active Directory · LDAP'))->description(__('Configure and test the connection to the on-premises directory. The service account only needs read permissions; nothing is changed in the directory. There is no direct AD sign-in.'))->schema([
-                    Toggle::make('directory_enabled')->label(__('Enable directory integration'))->live()->columnSpanFull(),
-                    TextInput::make('directory_host')->label(__('Domain controller'))->placeholder(__('dc01.company.internal'))->maxLength(253),
-                    TextInput::make('directory_port')->label(__('Port'))->numeric()->minValue(1)->maxValue(65535)->required(),
-                    Select::make('directory_security')->label(__('Encryption'))
-                        ->options(['ldaps' => 'LDAPS', 'starttls' => __('LDAP with StartTLS')])->required()
-                        ->helperText(__('Certificates must be trusted by the application server.')),
-                    TextInput::make('directory_base_dn')->label(__('Base DN'))->placeholder(__('DC=company,DC=internal'))->maxLength(1000),
-                    TextInput::make('directory_bind_dn')->label(__('Bind DN / service account'))->placeholder(__('svc-infravo@company.internal'))->maxLength(1000)->autocomplete(false),
-                    TextInput::make('directory_password')->label(__('Replace service account password'))->password()->autocomplete('new-password')->maxLength(4096)
-                        ->helperText(fn (): string => filled(app(ApplicationSettings::class)->secret('directory_password')) ? __('Password stored. Leave empty to keep it.') : __('No password stored yet.')),
-                    Toggle::make('clear_directory_password')->label(__('Remove stored password'))->helperText(__('The integration must be disabled to remove it.'))
-                        ->visible(fn (): bool => filled(app(ApplicationSettings::class)->secret('directory_password'))),
-                    Actions::make([Action::make('testDirectory')->label(__('Test saved AD connection'))->icon('heroicon-o-signal')->color('gray')
-                        ->action(fn () => $this->testDirectory())])->columnSpanFull(),
-                ])->columns(2),
-                FormLayout::section(__('Sync employees'))->description(__('Reads the user accounts from the directory (read-only) and shows them under "Employees (AD)". The first run only records the initial state. After that, new and disabled accounts can automatically create an onboarding or offboarding task.'))->schema([
-                    Toggle::make('directory_sync_enabled')->label(__('Sync user accounts regularly'))->live()->columnSpanFull(),
-                    Select::make('directory_sync_interval_minutes')->label(__('Sync'))->options(Locales::labels(ApplicationSettings::INTUNE_INTERVALS))->required(),
-                    TextInput::make('directory_user_filter')->label(__('LDAP filter'))->maxLength(500)->required()
-                        ->helperText(__('Default: all person accounts. Service accounts can be excluded e.g. with (!(sAMAccountName=svc-*)).')),
-                    Toggle::make('directory_auto_tasks_enabled')->label(__('Create onboarding and offboarding tasks automatically'))->columnSpanFull()
-                        ->helperText(__('Uses the first template of the type "Onboarding" or "Offboarding". For offboarding, the person\'s devices and licensed software are added.')),
-                    Actions::make([Action::make('syncDirectory')->label(__('Sync now'))->icon('heroicon-o-arrow-path')->color('gray')->action(fn () => $this->syncDirectory())])->columnSpanFull(),
-                    View::make('filament.components.directory-status')->columnSpanFull(),
-                ])->columns(2),
+            'sso' => [
+                Tabs::make(__('SSO'))->contained(false)->persistTabInQueryString('tab')
+                    ->activeTab(fn (): int => $this->ssoTab === 'directory' ? 2 : 1)->tabs([
+                        Tab::make(__('Entra ID'))->id('entra')->schema([
+                            FormLayout::section(__('Microsoft Entra ID · SSO'))->description(__('Uses the existing SSO sign-in in both panels. User identities are linked explicitly; roles are kept.'))->schema([
+                                Toggle::make('entra_enabled')->label(__('Enable Entra ID sign-in'))->live()->columnSpanFull(),
+                                TextInput::make('entra_tenant_id')->label(__('Directory / tenant ID'))->maxLength(36)->required(fn (Get $get): bool => (bool) $get('entra_enabled')),
+                                TextInput::make('entra_client_id')->label(__('Application / client ID'))->maxLength(36)->required(fn (Get $get): bool => (bool) $get('entra_enabled')),
+                                TextInput::make('entra_client_secret')->label(__('Replace client secret'))->password()->autocomplete('new-password')->maxLength(4096)
+                                    ->helperText(fn (): string => filled(app(ApplicationSettings::class)->secret('entra_client_secret')) ? __('Secret stored. Leave empty to keep it.') : __('No secret stored yet.')),
+                                Toggle::make('clear_entra_secret')->label(__('Remove stored client secret'))->helperText(__('Entra sign-in must be disabled to remove it.'))
+                                    ->visible(fn (): bool => filled(app(ApplicationSettings::class)->secret('entra_client_secret'))),
+                                TextInput::make('entra_redirect_uri')->label(__('Redirect URI for the app registration'))->readOnly()->dehydrated(false)->columnSpanFull(),
+                                Actions::make([Action::make('testEntra')->label(__('Test saved Entra tenant'))->icon('heroicon-o-signal')->color('gray')
+                                    ->action(fn () => $this->testEntra())])->columnSpanFull(),
+                                Text::make(__('Profile photos: at SSO sign-in, the user\'s own photo is imported with the "User.Read" permission. For the daily sync of all users, the app registration also needs the application permission "ProfilePhoto.Read.All" (or "User.Read.All") with admin consent. Without a photo, initials are shown.'))->columnSpanFull(),
+                                View::make('filament.components.entra-photos-status')->columnSpanFull(),
+                                Actions::make([Action::make('syncEntraPhotos')->label(__('Sync profile photos now'))->icon('heroicon-o-photo')->color('gray')
+                                    ->action(fn () => $this->syncEntraPhotos())])->columnSpanFull(),
+                            ])->columns(2),
+                        ]),
+                        Tab::make(__('Active Directory'))->id('directory')->schema([
+                            FormLayout::section(__('Active Directory · LDAP'))->description(__('Configure and test the connection to the on-premises directory. The service account only needs read permissions; nothing is changed in the directory. There is no direct AD sign-in.'))->schema([
+                                Toggle::make('directory_enabled')->label(__('Enable directory integration'))->live()->columnSpanFull(),
+                                TextInput::make('directory_host')->label(__('Domain controller'))->placeholder(__('dc01.company.internal'))->maxLength(253),
+                                TextInput::make('directory_port')->label(__('Port'))->numeric()->minValue(1)->maxValue(65535)->required(),
+                                Select::make('directory_security')->label(__('Encryption'))
+                                    ->options(['ldaps' => 'LDAPS', 'starttls' => __('LDAP with StartTLS')])->required()
+                                    ->helperText(__('Certificates must be trusted by the application server.')),
+                                TextInput::make('directory_base_dn')->label(__('Base DN'))->placeholder(__('DC=company,DC=internal'))->maxLength(1000),
+                                TextInput::make('directory_bind_dn')->label(__('Bind DN / service account'))->placeholder(__('svc-infravo@company.internal'))->maxLength(1000)->autocomplete(false),
+                                TextInput::make('directory_password')->label(__('Replace service account password'))->password()->autocomplete('new-password')->maxLength(4096)
+                                    ->helperText(fn (): string => filled(app(ApplicationSettings::class)->secret('directory_password')) ? __('Password stored. Leave empty to keep it.') : __('No password stored yet.')),
+                                Toggle::make('clear_directory_password')->label(__('Remove stored password'))->helperText(__('The integration must be disabled to remove it.'))
+                                    ->visible(fn (): bool => filled(app(ApplicationSettings::class)->secret('directory_password'))),
+                                Actions::make([Action::make('testDirectory')->label(__('Test saved AD connection'))->icon('heroicon-o-signal')->color('gray')
+                                    ->action(fn () => $this->testDirectory())])->columnSpanFull(),
+                            ])->columns(2),
+                            FormLayout::section(__('Sync employees'))->description(__('Reads the user accounts from the directory (read-only) and shows them under "Employees (AD)". The first run only records the initial state. After that, new and disabled accounts can automatically create an onboarding or offboarding task.'))->schema([
+                                Toggle::make('directory_sync_enabled')->label(__('Sync user accounts regularly'))->live()->columnSpanFull(),
+                                Select::make('directory_sync_interval_minutes')->label(__('Sync'))->options(Locales::labels(ApplicationSettings::INTUNE_INTERVALS))->required(),
+                                TextInput::make('directory_user_filter')->label(__('LDAP filter'))->maxLength(500)->required()
+                                    ->helperText(__('Default: all person accounts. Service accounts can be excluded e.g. with (!(sAMAccountName=svc-*)).')),
+                                Toggle::make('directory_auto_tasks_enabled')->label(__('Create onboarding and offboarding tasks automatically'))->columnSpanFull()
+                                    ->helperText(__('Uses the first template of the type "Onboarding" or "Offboarding". For offboarding, the person\'s devices and licensed software are added.')),
+                                Actions::make([Action::make('syncDirectory')->label(__('Sync now'))->icon('heroicon-o-arrow-path')->color('gray')->action(fn () => $this->syncDirectory())])->columnSpanFull(),
+                                View::make('filament.components.directory-status')->columnSpanFull(),
+                            ])->columns(2),
+                        ]),
+                    ])->columnSpanFull(),
             ],
         });
     }
@@ -417,7 +443,23 @@ class Settings extends Page
                 ->mapWithKeys(fn (array $messages, string $key): array => [str_starts_with($key, 'data.') || $key === 'settings' ? $key : 'data.'.$key => $messages])->all());
         }
         Notification::make()->title(__('Settings saved'))->success()->send();
-        $this->redirect(static::sectionUrl($this->section), navigate: false);
+        $this->redirect(static::sectionUrl($this->section, $this->section === 'sso' ? $this->currentSsoTab() : null), navigate: false);
+    }
+
+    private static function requestedSsoTab(mixed $tab, mixed $section): string
+    {
+        return self::SSO_TABS[is_string($tab) ? $tab : ''] ?? self::SSO_TABS[is_string($section) ? $section : ''] ?? 'entra';
+    }
+
+    /**
+     * The tabs switch in the browser only and keep the open tab in the address, so the save request finds it in the referrer.
+     * Without one, the tab the page was opened with stays open.
+     */
+    private function currentSsoTab(): string
+    {
+        parse_str((string) parse_url((string) request()->header('Referer'), PHP_URL_QUERY), $query);
+
+        return self::requestedSsoTab($query['tab'] ?? $this->ssoTab, null);
     }
 
     public function testEntra(): void

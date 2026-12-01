@@ -72,7 +72,7 @@ class SettingsNavigationTest extends TestCase
         $xpath = $this->document($response);
         $navigation = '//*[@aria-label="Settings navigation"]';
         $this->assertSame(1, $xpath->query($navigation)->length);
-        $this->assertSame(26, $xpath->query($navigation.'//a')->length);
+        $this->assertSame(25, $xpath->query($navigation.'//a')->length);
         $this->assertSame(1, $xpath->query($navigation.'//li[contains(concat(" ", normalize-space(@class), " "), " fi-active ")]//a[@href="'.url('/app/'.$activePath).'"]')->length);
         $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//li[contains(concat(" ", normalize-space(@class), " "), " fi-active ")]//a[@href="'.Settings::getUrl().'"]')->length);
     }
@@ -82,8 +82,9 @@ class SettingsNavigationTest extends TestCase
         return [
             ['settings', 'settings'], ['users', 'users'], ['users/create', 'users'],
             ['settings?section=general', 'settings?section=general'],
-            ['settings?section=entra', 'settings?section=entra'],
-            ['settings?section=directory', 'settings?section=directory'],
+            ['settings?section=sso', 'settings?section=sso'],
+            ['settings?section=entra', 'settings?section=sso'],
+            ['settings?section=directory', 'settings?section=sso'],
             ['settings?section=invoices', 'settings?section=invoices'],
             ['settings?section=siem', 'settings?section=siem'], ['audit-logs', 'audit-logs'],
             ['device-types', 'device-types'], ['departments', 'departments'], ['invoice-routing-rules', 'invoice-routing-rules'],
@@ -105,7 +106,7 @@ class SettingsNavigationTest extends TestCase
         $this->assertSame(0, $xpath->query('//form//*[@role="tablist"]')->length);
         $this->assertSame(1, $xpath->query('//form//*[@id="form.'.$field.'"]')->length);
         $this->assertSame(1, $xpath->query('//*[@aria-label="Settings navigation"]//a[@aria-current="page" and @href="'.url('/app/'.$activePath).'"]')->length);
-        $this->assertSame(1, $xpath->query('//form//*[@id="form.app_name" or @id="form.support_email" or @id="form.entra_client_id" or @id="form.directory_host" or @id="form.invoice_mailbox"]')->length);
+        $this->assertSame(1, $xpath->query('//form//*[@id="form.app_name" or @id="form.support_email" or @id="form.invoice_mailbox"]')->length);
     }
 
     public static function systemSections(): array
@@ -113,12 +114,60 @@ class SettingsNavigationTest extends TestCase
         return [
             'default branding' => ['', 'app_name', 'settings'],
             'general' => ['?section=general', 'support_email', 'settings?section=general'],
-            'entra' => ['?section=entra', 'entra_client_id', 'settings?section=entra'],
-            'directory' => ['?section=directory', 'directory_host', 'settings?section=directory'],
             'invoices' => ['?section=invoices', 'invoice_mailbox', 'settings?section=invoices'],
             'unknown section' => ['?section=missing', 'app_name', 'settings'],
             'malformed section' => ['?section[]=general', 'app_name', 'settings'],
         ];
+    }
+
+    #[DataProvider('ssoTabs')]
+    public function test_entra_and_active_directory_share_the_sso_page_as_two_tabs(string $query, int $activeTab): void
+    {
+        $this->administrator();
+
+        $response = $this->get('/app/settings'.$query)->assertOk()->assertSee('activeTab: '.$activeTab, escape: false);
+
+        $xpath = $this->document($response);
+        $this->assertSame(['Entra ID', 'Active Directory'], array_map(fn ($tab): string => trim($tab->textContent), iterator_to_array($xpath->query('//form//*[@role="tablist"]//button'))));
+        $this->assertSame(1, $xpath->query('//form//*[@id="form.entra_client_id"]')->length);
+        $this->assertSame(1, $xpath->query('//form//*[@id="form.directory_host"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@aria-label="Settings navigation"]//a[@aria-current="page" and @href="'.url('/app/settings?section=sso').'"]')->length);
+    }
+
+    public static function ssoTabs(): array
+    {
+        return [
+            'sso' => ['?section=sso', 1],
+            'entra tab' => ['?section=sso&tab=entra', 1],
+            'directory tab' => ['?section=sso&tab=directory', 2],
+            'old entra link' => ['?section=entra', 1],
+            'old directory link' => ['?section=directory', 2],
+        ];
+    }
+
+    #[DataProvider('administrationPages')]
+    public function test_every_settings_page_has_breadcrumbs_starting_with_settings(string $path): void
+    {
+        $this->administrator();
+        Storage::fake('settings-navigation-logs');
+        FilamentLogsExplorerPlugin::get()->logDirectory(Storage::disk('settings-navigation-logs')->path(''));
+
+        $xpath = $this->document($this->get('/app/'.$path)->assertOk());
+
+        $breadcrumbs = $xpath->query('//header[contains(@class,"fi-header")]//*[contains(@class,"fi-breadcrumbs")]//li');
+        $this->assertGreaterThanOrEqual(2, $breadcrumbs->length, $path);
+        $this->assertSame('Settings', trim($breadcrumbs->item(0)->textContent), $path);
+        $this->assertSame(0, $xpath->query('//header[contains(@class,"fi-header")]//*[contains(@class,"fi-header-subheading")]')->length, $path);
+    }
+
+    public function test_settings_sections_use_their_own_name_as_heading(): void
+    {
+        $this->administrator();
+
+        $xpath = $this->document($this->get('/app/settings?section=siem')->assertOk());
+
+        $this->assertSame('SIEM', trim($xpath->query('//h1[contains(@class,"fi-header-heading")]')->item(0)->textContent));
+        $this->assertSame(['Settings', 'SIEM'], array_map(fn ($item): string => trim($item->textContent), iterator_to_array($xpath->query('//*[contains(@class,"fi-breadcrumbs")]//li'))));
     }
 
     public function test_record_editing_keeps_the_settings_context_and_user_actions(): void

@@ -77,7 +77,7 @@ class ApplicationSettingsTest extends TestCase
     public function test_administrator_can_save_the_native_settings_form(): void
     {
         $this->administrator();
-        $this->get('/app/settings')->assertOk()->assertSee('Branding')->assertSee('Active Directory');
+        $this->get('/app/settings')->assertOk()->assertSee('Branding')->assertSee('SSO');
 
         Livewire::test(Settings::class)->fillForm(['app_name' => 'Firmenportal'])
             ->call('save')->assertHasNoFormErrors()->assertRedirect(Settings::getUrl());
@@ -110,12 +110,12 @@ class ApplicationSettingsTest extends TestCase
         $this->assertSame(['offer_validity_days'], Activity::where('log_name', 'settings')->latest('id')->first()->properties['changed_fields']);
     }
 
-    public function test_entra_settings_can_be_saved_from_their_submenu_page(): void
+    public function test_entra_settings_can_be_saved_from_the_sso_page(): void
     {
         $this->administrator();
 
-        Livewire::withQueryParams(['section' => 'entra'])->test(Settings::class)->fillForm($this->entraData())
-            ->call('save')->assertHasNoFormErrors()->assertRedirect(Settings::getUrl(['section' => 'entra']));
+        Livewire::withQueryParams(['section' => 'sso'])->test(Settings::class)->fillForm($this->entraData())
+            ->call('save')->assertHasNoFormErrors()->assertRedirect(Settings::getUrl(['section' => 'sso', 'tab' => 'entra']));
 
         $record = ApplicationSetting::sole();
         $this->assertTrue($record->values['entra_enabled']);
@@ -124,12 +124,12 @@ class ApplicationSettingsTest extends TestCase
         $this->assertSame('synthetic-client-secret', $record->secrets['entra_client_secret']);
     }
 
-    public function test_directory_settings_can_be_saved_from_their_submenu_page(): void
+    public function test_directory_settings_can_be_saved_from_the_sso_page_and_keep_their_tab_open(): void
     {
         $this->administrator();
 
-        Livewire::withQueryParams(['section' => 'directory'])->test(Settings::class)->fillForm($this->directoryData())
-            ->call('save')->assertHasNoFormErrors()->assertRedirect(Settings::getUrl(['section' => 'directory']));
+        Livewire::withQueryParams(['section' => 'sso', 'tab' => 'directory'])->test(Settings::class)->fillForm($this->directoryData())
+            ->call('save')->assertHasNoFormErrors()->assertRedirect(Settings::getUrl(['section' => 'sso', 'tab' => 'directory']));
 
         $record = ApplicationSetting::sole();
         $this->assertTrue($record->values['directory_enabled']);

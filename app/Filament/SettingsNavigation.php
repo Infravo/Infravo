@@ -34,7 +34,7 @@ class SettingsNavigation
         return [
             ...collect(Settings::SECTIONS)->map(fn (array $section, string $key): array => [
                 'component' => Settings::class, 'label' => __($section['label']),
-                'group' => in_array($key, ['entra', 'directory', 'invoices', 'intune', 'knowledge', 'smtp', 'siem', 'api'], true) ? __('Integrations') : __('System settings'),
+                'group' => in_array($key, ['sso', 'invoices', 'intune', 'knowledge', 'smtp', 'siem', 'api'], true) ? __('Integrations') : __('System settings'),
                 'section' => $key, 'icon' => $section['icon'],
             ])->values()->all(),
             ['component' => SystemUpdates::class, 'label' => __('System updates'), 'group' => __('System settings')],
@@ -95,6 +95,24 @@ class SettingsNavigation
     {
         return Filament::getCurrentOrDefaultPanel()->getId() === 'infravo'
             && collect(self::sections())->contains(fn (array $section): bool => self::isActive($section));
+    }
+
+    /**
+     * Every page in the settings area starts its breadcrumbs with "Settings", so the header has the same height on all of them.
+     *
+     * @param  array<int|string, string>  $breadcrumbs
+     * @return array<int|string, string>
+     */
+    public static function breadcrumbs(array $breadcrumbs): array
+    {
+        if ($breadcrumbs === []) {
+            $current = collect(self::accessibleSections())->first(fn (array $section): bool => self::isActive($section));
+            $breadcrumbs = $current === null ? [] : [$current['label']];
+        }
+
+        $landingUrl = self::landingUrl();
+
+        return [...(array_key_exists($landingUrl, $breadcrumbs) ? [__('Settings')] : [$landingUrl => __('Settings')]), ...$breadcrumbs];
     }
 
     /** @return list<NavigationGroup>|null */

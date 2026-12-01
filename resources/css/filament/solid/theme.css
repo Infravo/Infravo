@@ -298,6 +298,16 @@
     display: none;
 }
 
+.ifv-settings-subheading {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--color-gray-600);
+}
+
+.dark .ifv-settings-subheading {
+    color: var(--color-gray-400);
+}
+
 @container solid-page (width >= 58rem) {
     .ifv-page-header-ctn > .fi-header {
         display: grid;
@@ -311,13 +321,19 @@
         min-width: 0;
     }
 
+    /* Header buttons stay on one line, so a page with more actions is not taller than one with fewer. */
     .fi-header-actions-ctn {
         min-width: 0;
-        max-width: 36rem;
+        max-width: none;
     }
 
     .fi-header-actions-ctn > .fi-ac {
         justify-content: flex-end;
+        flex-wrap: nowrap;
+    }
+
+    .fi-header-actions-ctn .fi-btn {
+        white-space: nowrap;
     }
 }
 

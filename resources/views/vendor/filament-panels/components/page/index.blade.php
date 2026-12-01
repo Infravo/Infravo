@@ -58,6 +58,11 @@
                 $headerActionsAlignment = $this->getHeaderActionsAlignment();
                 $breadcrumbs = filament()->hasBreadcrumbs() ? $this->getBreadcrumbs() : [];
                 $subheading = $this->getSubheading();
+                if ($settingsNavigation !== null) {
+                    $breadcrumbs = \App\Filament\SettingsNavigation::breadcrumbs($breadcrumbs);
+                    $settingsSubheading = $subheading;
+                    $subheading = null;
+                }
             @endphp
 
             @if (filled($headerActions) || $breadcrumbs || filled($heading) || filled($subheading))
@@ -110,6 +115,10 @@
             @endif
 
             <div class="fi-page-content">
+                @if (filled($settingsSubheading ?? null))
+                    <p class="ifv-settings-subheading">{{ $settingsSubheading }}</p>
+                @endif
+
                 {{ FilamentView::renderHook(PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE, scopes: $this->getRenderHookScopes()) }}
 
                 {{ $this->headerWidgets }}

@@ -237,7 +237,7 @@ The real end-to-end Entra sign-in has not been tested without a real tenant/clie
 
 ## Employee sync with Active Directory
 
-Under **Settings → Active Directory**, an on-premises Active Directory is connected via LDAP/LDAPS (host, base DN, service account with read access; the directory is never changed). With "Sync employees", a scheduled job (configurable interval, checked every five minutes) reads the user accounts page by page and stores them as the list **Management → Employees (AD)**. The list is read-only and needs the permissions `ViewAny:DirectoryUser` / `View:DirectoryUser` (the IT role gets them via `infravo:sync-it-role`).
+Under **Settings → SSO → Active Directory**, an on-premises Active Directory is connected via LDAP/LDAPS (host, base DN, service account with read access; the directory is never changed). With "Sync employees", a scheduled job (configurable interval, checked every five minutes) reads the user accounts page by page and stores them as the list **Management → Employees (AD)**. The list is read-only and needs the permissions `ViewAny:DirectoryUser` / `View:DirectoryUser` (the IT role gets them via `infravo:sync-it-role`).
 
 - The first run only records the starting point and creates no tasks.
 - After that, a new account (at most 14 days old) creates an onboarding task, and a disabled account an offboarding task with the assigned devices and a return protocol, each from the first template of the kind "Onboarding" or "Offboarding". The automatic tasks can be turned off; you can start them manually from the list.
@@ -267,7 +267,7 @@ Limits: whoever owns the MySQL root account can change triggers and permissions.
 
 ### Forwarding to Wazuh
 
-**Settings → Integrations → SIEM (Wazuh)**: server, port, protocol (UDP, TCP or TLS) and format. Every entry is sent as a syslog line with JSON (application `infravo`, facility `local0`). Progress is only stored after a successful send; after an outage, sending resumes from the last confirmed entry (at least once; duplicates can be recognized by `seq` and `hash`). The scheduler checks every minute; manually: `php artisan audit:forward`.
+**Settings → Integrations → SIEM**: server, port, protocol (UDP, TCP or TLS) and format. Every entry is sent as a syslog line with JSON (application `infravo`, facility `local0`). Progress is only stored after a successful send; after an outage, sending resumes from the last confirmed entry (at least once; duplicates can be recognized by `seq` and `hash`). The scheduler checks every minute; manually: `php artisan audit:forward`.
 
 On the Wazuh manager, enable syslog reception in `ossec.conf` (UDP or TCP only; for TLS put an rsyslog in front):
 
