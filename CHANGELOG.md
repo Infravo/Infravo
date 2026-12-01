@@ -4,12 +4,19 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-01
+
 ### Changed
 - **Settings → System updates:** starting an update no longer asks you to type the target version; your password is enough. Users who only sign in via SSO have no password in Infravo and just confirm. Rolling back still requires typing the confirmation word.
 - **Backups are encrypted whenever a passphrase is configured.** Set `INFRAVO_BACKUP_PASSPHRASE` (or, stricter, `INFRAVO_BACKUP_PASSPHRASE_FILE` pointing to a file below the installation folder) in `.env`. Every backup then uses it: scheduled ones, those started in the interface, the backup before an update and the safety copy before a restore. Restoring an encrypted backup uses the same passphrase without asking.
 
 ### Fixed
 - A backup passphrase in `.env` was ignored, so backups started in the interface stayed unencrypted. Previously the CLI only read it from the environment of the shell, which the updater container does not have.
+
+### Upgrade notes
+- Requires CLI 1.0.6. An update started in the interface runs in the updater of 1.0.6, so with a passphrase in `.env` the backup before this update is already encrypted. An update started with `infravo update` updates the CLI first.
+- **Scheduled backups** run the CLI installed on the server (`/usr/local/bin/infravo`), which an update in the interface does not replace. Run `infravo self-update` once on the server so they use the passphrase from `.env` too.
+- No database or `.env` changes are required; the passphrase keys are optional.
 
 ## [1.0.5] - 2026-12-01
 
@@ -92,7 +99,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.5...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.6...HEAD
+[1.0.6]: https://github.com/Infravo/Infravo/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/Infravo/Infravo/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/Infravo/Infravo/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/Infravo/Infravo/compare/v1.0.2...v1.0.3
