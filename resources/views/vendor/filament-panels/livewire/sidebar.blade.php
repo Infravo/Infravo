@@ -130,7 +130,7 @@
                     <div class="ifv-sidebar-tools">
                         @if ($hasGlobalSearchInSidebar)
                             <div class="ifv-sidebar-search">
-                                @livewire(Filament\Livewire\GlobalSearch::class)
+                                @include('filament.components.command-palette-trigger')
                             </div>
                         @endif
 

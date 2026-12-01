@@ -5,8 +5,9 @@ All notable changes to Infravo. Every release needs a section here before it is 
 ## [Unreleased]
 
 ### Changed
-- **Search** (sidebar) finds more than titles: IP addresses by hostname, function, MAC address and device; devices by asset tag, serial number, network name, MAC and IP address; subnets by CIDR, VLAN name and interface; suppliers, contracts and users by e-mail, customer or contract number. Results show a short detail line, e.g. the subnet and device of an IP address.
+- **Search** opens as a command panel in the middle of the screen: click Search in the sidebar or press ⌘K / Ctrl+K anywhere, move through the results with the arrow keys, open one with Enter, close with Esc. It finds more than titles: IP addresses by hostname, function, MAC address and device; devices by asset tag, serial number, network name, MAC and IP address; subnets by CIDR, VLAN name and interface; suppliers, contracts and users by e-mail, customer or contract number. Results show a short detail line, e.g. the subnet and device of an IP address.
 - **Network → IP addresses:** the subnet tabs sit closer to the table. When there are more tabs than fit, a thin scrollbar floats over their bottom edge while the pointer is over them; it can be dragged.
+- **Scrollbars:** vertical scrollbars (page, sidebar, lists, dialogs) no longer take up space. A thin bar floats over the right edge of the area under the pointer and can be dragged. Firefox keeps its own thin scrollbar.
 
 ### Fixed
 - The search in the sidebar showed no results: they were cut off below the search field and hidden behind the navigation.

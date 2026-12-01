@@ -68,6 +68,19 @@ class GlobalSearchTest extends TestCase
         $this->assertContains('Server LAN', $this->search('SERVER VLAN')['Subnets'] ?? []);
     }
 
+    public function test_the_sidebar_opens_the_search_as_a_command_panel_and_guests_get_none(): void
+    {
+        $this->get('/app/login')->assertOk()->assertDontSee('ifv-command-palette', escape: false);
+
+        $this->administrator();
+        $html = $this->get('/app')->assertOk()->getContent();
+
+        $this->assertStringContainsString('ifv-search-trigger', $html);
+        $this->assertSame(1, substr_count($html, 'class="ifv-command-palette"'));
+        $this->assertSame(1, substr_count($html, 'wire:name="Filament\\Livewire\\GlobalSearch"') + substr_count($html, 'wire:name="filament.livewire.global-search"'));
+        $this->assertStringContainsString('open-command-palette', $html);
+    }
+
     public function test_results_respect_the_permission_to_see_the_resource(): void
     {
         $user = User::factory()->create();

@@ -37,7 +37,8 @@ class SolidThemeTest extends TestCase
         $xpath = new DOMXPath($document);
         $this->assertSame(0, $xpath->query('//nav[@aria-label="Topbar"]')->length);
         $this->assertSame(1, $xpath->query('//input[@type="search"]')->length);
-        $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//input[@type="search"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//button[contains(@class,"ifv-search-trigger")]')->length);
+        $this->assertSame(1, $xpath->query('//*[contains(@class,"ifv-command-palette-panel")]//input[@type="search"]')->length);
         $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//*[contains(@class,"fi-sidebar-footer")]//button[contains(@class,"fi-user-menu-trigger")]')->length);
         $this->assertSame(1, $xpath->query('//*[contains(@class,"solid-mobile-header")]//button[@aria-controls="fi-main-sidebar"]')->length);
     }

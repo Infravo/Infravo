@@ -106,14 +106,6 @@
     min-width: 0;
 }
 
-/* The search results open below the field in the sidebar: as wide as the sidebar allows, above the navigation. */
-.fi-sidebar-header-controls .fi-global-search-results-ctn {
-    inset-inline: 0 auto;
-    width: calc(var(--sidebar-width, 16.5rem) - 1rem);
-    max-width: none;
-    z-index: 30;
-}
-
 .fi-sidebar .fi-sidebar-nav {
     padding: 1rem 0.875rem 1.25rem;
     scrollbar-gutter: auto;
