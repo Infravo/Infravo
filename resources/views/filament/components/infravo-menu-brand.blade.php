@@ -1,9 +1,12 @@
-@php($branding = app(\App\ApplicationSettings::class))
+@php
+    $branding = app(\App\ApplicationSettings::class);
+    $ownLogo = $branding->customBrand() && $branding->hasOwnLogo();
+@endphp
 <div
     x-cloak
     x-data="{ isDesktop: window.matchMedia('(min-width: 1024px)').matches }"
     x-on:resize.window="isDesktop = window.matchMedia('(min-width: 1024px)').matches"
-    class="ifv-brand {{ $branding->customBrand() ? 'ifv-custom-brand-menu' : '' }}"
+    @class(['ifv-brand', 'ifv-custom-brand-menu' => $branding->customBrand(), 'ifv-logo-brand' => $ownLogo])
 >
     <button
         type="button"
@@ -27,17 +30,30 @@
             <img class="ifv-brand-light" src="{{ $branding->customBrand() ? $branding->markUrl() : $branding->logoUrl() }}" alt="" />
             <img class="ifv-brand-dark" src="{{ $branding->customBrand() ? $branding->markUrl(true) : $branding->logoUrl(true) }}" alt="" />
         </span>
+        @if ($ownLogo)
+            {{-- With an own logo, the expanded menu shows only the logo; the button then becomes a small collapse control. --}}
+            <span class="ifv-brand-collapse" aria-hidden="true">
+                <x-filament::icon icon="heroicon-o-chevron-double-left" x-show="$store.fhs.pinned" />
+                <x-filament::icon icon="heroicon-o-chevron-double-right" x-show="! $store.fhs.pinned" x-cloak />
+            </span>
+            <span class="ifv-brand-menu-icon" aria-hidden="true">
+                <x-filament::icon icon="heroicon-o-bars-3" />
+            </span>
+        @endif
     </button>
 
     <a class="ifv-brand-home" href="{{ filament()->getHomeUrl() }}" aria-label="{{ $branding->name() }} – Dashboard">
-        @if ($branding->customBrand())
+        @if ($ownLogo)
+            <span class="ifv-custom-wordmark" aria-hidden="true">
+                <img class="ifv-brand-light" src="{{ $branding->logoUrl() }}" alt="" />
+                <img class="ifv-brand-dark" src="{{ $branding->logoUrl(true) }}" alt="" />
+                @if ($branding->showsNameBelowLogo())
+                    <span class="ifv-brand-caption">{{ $branding->name() }}</span>
+                @endif
+            </span>
+        @elseif ($branding->customBrand())
             @if ($branding->values()['show_app_name'])
                 <span class="ifv-custom-brand-name">{{ $branding->name() }}</span>
-            @else
-                <span class="ifv-custom-wordmark" aria-hidden="true">
-                    <img class="ifv-brand-light" src="{{ $branding->logoUrl() }}" alt="" />
-                    <img class="ifv-brand-dark" src="{{ $branding->logoUrl(true) }}" alt="" />
-                </span>
             @endif
         @else
             <span class="ifv-brand-name" aria-hidden="true">

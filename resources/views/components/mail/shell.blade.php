@@ -17,6 +17,8 @@
         $logoSrc = $message ? $message->embedData($logo['bytes'], $logo['name'], $logo['mime']) : 'data:'.$logo['mime'].';base64,'.base64_encode($logo['bytes']);
     }
     $showName = $logo && $settings->customBrand() && $values['show_app_name'];
+    // Below an own logo the name is a small gray line; next to the app icon it stays the bold brand name.
+    $nameBelowLogo = $logo && $settings->showsNameBelowLogo();
     $organization = $values['organization_name'] ?: $settings->name();
     $font = "'Segoe UI', Arial, Helvetica, sans-serif";
 @endphp
@@ -55,9 +57,9 @@ body { margin: 0; padding: 0; width: 100% !important; }
 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
 <tr>
 @if ($logoSrc)
-<td valign="middle" style="padding:0;"><img src="{{ $logoSrc }}" alt="{{ $settings->name() }}" width="{{ $logoWidth }}" height="{{ $logoHeight }}" style="display:block;width:{{ $logoWidth }}px;height:{{ $logoHeight }}px;border:0;" /></td>
+<td valign="middle" style="padding:0;"><img src="{{ $logoSrc }}" alt="{{ $settings->name() }}" width="{{ $logoWidth }}" height="{{ $logoHeight }}" style="display:block;width:{{ $logoWidth }}px;height:{{ $logoHeight }}px;border:0;" />@if ($nameBelowLogo)<div style="padding-top:4px;font-family:{!! $font !!};font-size:13px;line-height:18px;font-weight:600;color:#71717a;">{{ $settings->name() }}</div>@endif</td>
 @endif
-@if (! $logoSrc || $showName)
+@if (! $logoSrc || ($showName && ! $nameBelowLogo))
 <td valign="middle" style="padding:0 0 0 {{ $logoSrc ? 10 : 0 }}px;font-family:{!! $font !!};font-size:22px;line-height:28px;font-weight:bold;color:#18181b;">{{ $settings->name() }}</td>
 @endif
 </tr>

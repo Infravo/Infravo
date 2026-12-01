@@ -59,7 +59,7 @@ class ApplicationSettings
     {
         return [
             'app_name' => config('app.name', 'Infravo'), 'organization_name' => null, 'default_locale' => Locales::isSupported(config('app.locale')) ? config('app.locale') : Locales::FALLBACK,
-            'support_email' => null, 'show_app_name' => true,
+            'support_email' => null, 'show_app_name' => true, 'show_app_name_documents' => false,
             'logo_light' => null, 'logo_dark' => null, 'favicon' => null, 'accent_color' => null,
             'offer_validity_days' => config('documents.offer_validity_days', 14),
             'document_reminder_days' => config('documents.first_reminder_business_days', 2),
@@ -95,6 +95,20 @@ class ApplicationSettings
         $values = $this->values();
 
         return $values['app_name'] !== 'Infravo' || filled($values['logo_light']) || filled($values['logo_dark']);
+    }
+
+    /** Has an own logo been uploaded (light or dark)? Without one, the brand is the icon with the app name. */
+    public function hasOwnLogo(): bool
+    {
+        $values = $this->values();
+
+        return filled($values['logo_light']) || filled($values['logo_dark']);
+    }
+
+    /** The app name appears in small type below an own logo (menu, sign-in page and e-mails). */
+    public function showsNameBelowLogo(): bool
+    {
+        return $this->customBrand() && $this->hasOwnLogo() && $this->values()['show_app_name'];
     }
 
     public function logoUrl(bool $dark = false): string
@@ -231,7 +245,7 @@ class ApplicationSettings
                 $values = Validator::make($values, [
                     'app_name' => ['required', 'string', 'max:80', 'not_regex:/[\x00-\x1F\x7F]/'],
                     'organization_name' => ['nullable', 'string', 'max:120'], 'support_email' => ['nullable', 'email:rfc', 'max:255'],
-                    'show_app_name' => ['required', 'boolean'],
+                    'show_app_name' => ['required', 'boolean'], 'show_app_name_documents' => ['required', 'boolean'],
                     'accent_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
                     'offer_validity_days' => ['required', 'integer', 'between:1,90'],
                     'document_reminder_days' => ['required', 'integer', 'between:1,10'],
@@ -314,7 +328,7 @@ class ApplicationSettings
                     'intune_tenant_id' => [Rule::requiredIf((bool) $values['intune_enabled']), 'nullable', 'uuid'],
                     'intune_client_id' => [Rule::requiredIf((bool) $values['intune_enabled']), 'nullable', 'uuid'],
                 ])->validate() + Arr::only($values, [...self::LOGOS, 'entra_redirect_uri']);
-                foreach (['show_app_name', 'entra_enabled', 'directory_enabled', 'invoice_mail_enabled', 'intune_enabled', 'intune_scripts_enabled', 'software_sync_enabled', 'advisory_check_enabled', 'cve_import_enabled', 'deadline_reminders_enabled', 'calendar_feed_enabled', 'advisory_tasks_enabled', 'outline_enabled', 'api_enabled', 'mail_enabled', 'mail_verify_peer', 'directory_sync_enabled', 'directory_auto_tasks_enabled', 'siem_enabled', 'siem_verify_peer'] as $key) {
+                foreach (['show_app_name', 'show_app_name_documents', 'entra_enabled', 'directory_enabled', 'invoice_mail_enabled', 'intune_enabled', 'intune_scripts_enabled', 'software_sync_enabled', 'advisory_check_enabled', 'cve_import_enabled', 'deadline_reminders_enabled', 'calendar_feed_enabled', 'advisory_tasks_enabled', 'outline_enabled', 'api_enabled', 'mail_enabled', 'mail_verify_peer', 'directory_sync_enabled', 'directory_auto_tasks_enabled', 'siem_enabled', 'siem_verify_peer'] as $key) {
                     $values[$key] = (bool) $values[$key];
                 }
                 foreach (['offer_validity_days', 'document_reminder_days', 'procurement_reminder_days', 'directory_port', 'intune_sync_interval_minutes', 'mail_port', 'directory_sync_interval_minutes', 'siem_port'] as $key) {

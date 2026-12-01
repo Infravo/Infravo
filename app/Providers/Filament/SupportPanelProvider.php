@@ -48,7 +48,7 @@ class SupportPanelProvider extends PanelProvider
             ->id('support')->path('support')->brandName(fn (): string => app(ApplicationSettings::class)->name().' Support')
             ->brandLogo(fn (): View => view('filament.components.brand-logo', ['dark' => false]))
             ->darkModeBrandLogo(fn (): View => view('filament.components.brand-logo', ['dark' => true]))
-            ->brandLogoHeight('2rem')->favicon(fn (): string => app(ApplicationSettings::class)->iconUrl())
+            ->brandLogoHeight(fn (): string => app(ApplicationSettings::class)->showsNameBelowLogo() ? '3.125rem' : '2rem')->favicon(fn (): string => app(ApplicationSettings::class)->iconUrl())
             ->font(null, url: fn (): string => asset('fonts/infravo-fonts.css'), provider: LocalFontProvider::class)
             ->monoFont('JetBrains Mono', provider: LocalFontProvider::class)
             ->sidebarWidth('16.5rem')->collapsedSidebarWidth('4.5rem')->topbar(false)

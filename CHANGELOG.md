@@ -6,9 +6,15 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ### Added
 - **Settings → System updates:** "View changes" opens the change list in a window instead of linking to GitHub. It shows every version between the installed one and the latest, so skipped releases are included. A button opens the release on GitHub.
+- **Settings → Branding → Show app name in document headers:** a separate option that prints the app name below the logo in documents such as the handover protocol (PDF). It is off by default, so existing documents do not change.
 - Releases include their `CHANGELOG.md`, covered by the signed checksums. The update check downloads it and checks it against the checksum before the interface shows it; offline bundles carry it as well.
 
+### Changed
+- With an own logo, the app name now appears below the logo in small gray type instead of next to it: in the menu, on the sign-in page and in e-mails. The option is now called "Show app name below own logo". On phones, the top bar shows only the logo.
+- With an own logo, the expanded menu shows only the logo, with a small button on the right to collapse the menu. The app icon appears only when the menu is collapsed to the narrow bar.
+
 ### Fixed
+- With "Show app name" switched off, the menu showed the app icon and the logo next to each other instead of only the logo.
 - The update check in the interface warned "cosign is not installed", even when cosign was installed on the server. The check runs in the updater container, which now includes cosign. Release signatures are therefore also checked for updates started in the interface.
 - Empty tables: the "No records" area below the column headers no longer has rounded top corners, so it joins the header line cleanly.
 - The signature check no longer depends on the capitalization of the GitHub organization. Previously, a correctly signed release would have been rejected as soon as cosign was available in the updater.

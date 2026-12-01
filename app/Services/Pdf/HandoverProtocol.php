@@ -38,6 +38,7 @@ class HandoverProtocol
             'handover' => $handover,
             'organization' => (string) ($values['organization_name'] ?: $values['app_name']),
             'logo' => $this->logo->dataUri(),
+            'appName' => $values['show_app_name_documents'] ? $this->settings->name() : null,
             'accent' => preg_match('/^#[0-9a-fA-F]{6}$/', $accent) === 1 ? $accent : ApplicationSettings::DEFAULT_ACCENT,
             'extraText' => trim((string) $values['handover_extra_text']),
         ])->render();

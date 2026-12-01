@@ -35,6 +35,9 @@
             <td>
                 @if ($logo)
                     <img src="{{ $logo['uri'] }}" alt="{{ $organization }}" style="height: 34px; width: {{ round(34 * $logo['ratio'], 1) }}px;">
+                    @if ($appName)
+                        <div style="margin-top: 3px; font-size: 8pt; color: #71717a;">{{ $appName }}</div>
+                    @endif
                 @else
                     <strong style="font-size: 12pt;">{{ $organization }}</strong>
                 @endif

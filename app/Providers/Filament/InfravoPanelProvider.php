@@ -69,7 +69,7 @@ class InfravoPanelProvider extends PanelProvider
             ->brandName(fn (): string => app(ApplicationSettings::class)->name())
             ->brandLogo(fn (): View => view('filament.components.brand-logo', ['dark' => false]))
             ->darkModeBrandLogo(fn (): View => view('filament.components.brand-logo', ['dark' => true]))
-            ->brandLogoHeight('2rem')
+            ->brandLogoHeight(fn (): string => app(ApplicationSettings::class)->showsNameBelowLogo() ? '3.125rem' : '2rem')
             ->favicon(fn (): string => app(ApplicationSettings::class)->iconUrl())
             ->font(null, url: fn (): string => asset('fonts/infravo-fonts.css'), provider: LocalFontProvider::class)
             ->monoFont('JetBrains Mono', provider: LocalFontProvider::class)

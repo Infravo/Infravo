@@ -661,6 +661,11 @@
     box-shadow: none;
 }
 
+/* Room for the app name below an own logo; the height stays the same when the menu collapses to the rail. */
+.fi-sidebar-header:has(.ifv-brand-caption) {
+    height: 3.75rem;
+}
+
 .fi-sidebar-header-ctn {
     flex-shrink: 0;
 }
@@ -1714,10 +1719,98 @@ body .fi-right-click-submenu {
     font-size: 1.125rem;
 }
 
+.ifv-custom-wordmark {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
 .ifv-custom-wordmark img {
     width: auto;
     max-width: 11rem;
     object-fit: contain;
+    object-position: left center;
+}
+
+/* The app name below an own logo: small and gray, so the logo stays the brand. */
+.ifv-brand-caption {
+    max-width: 11rem;
+    margin-top: 0.125rem;
+    overflow: hidden;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1rem;
+    color: var(--gray-500);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dark .ifv-brand-caption {
+    color: var(--gray-400);
+}
+
+.ifv-logo-brand .ifv-brand-home {
+    height: auto;
+    min-height: 2.75rem;
+    padding-block: 0.25rem;
+}
+
+.ifv-logo-brand :is(.ifv-brand-collapse, .ifv-brand-menu-icon) {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--gray-500);
+}
+
+.ifv-logo-brand :is(.ifv-brand-collapse, .ifv-brand-menu-icon) .fi-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.dark .ifv-logo-brand :is(.ifv-brand-collapse, .ifv-brand-menu-icon) {
+    color: var(--gray-400);
+}
+
+/* Expanded menu with an own logo: only the logo (and the name below it), the collapse control on the right.
+   Collapsed to the rail, only the app icon remains. */
+.fi-sidebar.fi-sidebar-open .ifv-logo-brand {
+    width: 100%;
+}
+
+.fi-sidebar.fi-sidebar-open .ifv-logo-brand .ifv-brand-home {
+    order: -1;
+    flex: 1;
+    min-width: 0;
+    padding-inline-start: 0.5rem;
+}
+
+.fi-sidebar.fi-sidebar-open .ifv-logo-brand .ifv-brand-tile {
+    display: none;
+}
+
+.fi-sidebar.fi-sidebar-open .ifv-logo-brand .ifv-brand-collapse {
+    display: flex;
+}
+
+.fi-sidebar.fi-sidebar-open .ifv-logo-brand .ifv-brand-toggle {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+}
+
+.fi-sidebar.fi-sidebar-open .ifv-logo-brand .ifv-brand-toggle:hover {
+    background: var(--solid-toolbar-control, var(--gray-100));
+}
+
+/* Mobile bar: a menu button followed by the logo; the bar is too low for the name below it. */
+.solid-mobile-header .ifv-logo-brand .ifv-brand-tile,
+.solid-mobile-header .ifv-brand-caption {
+    display: none;
+}
+
+.solid-mobile-header .ifv-logo-brand .ifv-brand-menu-icon {
+    display: flex;
 }
 
 .ifv-settings-page {
