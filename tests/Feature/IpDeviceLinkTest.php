@@ -42,6 +42,18 @@ class IpDeviceLinkTest extends TestCase
         $this->assertSame(IpAddress::sole()->id, $asset->fresh()->ip_address_id);
     }
 
+    public function test_a_host_outside_the_inventory_can_be_recorded_with_a_hostname_instead_of_a_device(): void
+    {
+        $subnet = Subnet::factory()->create(['cidr' => '192.0.2.0/24']);
+
+        Livewire::test(CreateIpAddress::class)->fillForm(['subnet_id' => $subnet->id, 'address' => '192.0.2.20', 'status' => 'assigned', 'hostname' => 'plc-line-3', 'function' => 'Line controller'])
+            ->call('create')->assertHasNoFormErrors();
+
+        $ip = IpAddress::sole();
+        $this->assertSame(['plc-line-3', 'Line controller'], [$ip->hostname, $ip->function]);
+        $this->assertNull($ip->asset);
+    }
+
     public function test_only_free_devices_with_a_type_allowed_by_the_subnet_are_offered(): void
     {
         $subnet = Subnet::factory()->create(['cidr' => '192.0.2.0/24', 'device_type_codes' => ['server']]);

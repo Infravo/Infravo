@@ -26,7 +26,9 @@ class CreateIpAddress extends CreateRecord
 
         return $this->saveNetworkRecord(fn (): Model => DB::transaction(function () use ($data, $assetId): Model {
             $record = parent::handleRecordCreation($data);
-            $record->linkAsset($assetId);
+            if (filled($assetId)) {
+                $record->linkAsset($assetId);
+            }
 
             return $record;
         }));

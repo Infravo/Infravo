@@ -4,6 +4,7 @@ namespace App\Filament\Resources\BudgetLines\Pages;
 
 use App\Filament\Imports\BudgetLineImporter;
 use App\Filament\Resources\BudgetLines\BudgetLineResource;
+use App\Filament\SpreadsheetImportAction;
 use App\Models\BudgetLine;
 use Asignua\FilamentSpreadsheetGrid\Concerns\InteractsWithSpreadsheetGrid;
 use Asignua\FilamentSpreadsheetGrid\SpreadsheetGrid;
@@ -11,7 +12,6 @@ use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Support\Facades\Gate;
 use MortalKiller\FilamentPageHeader\Concerns\HasPageHeader;
-use RomanSulzhyk\FilamentImport\Actions\ExcelImportAction;
 
 class ListBudgetLines extends ListRecords
 {
@@ -29,7 +29,7 @@ class ListBudgetLines extends ListRecords
     {
         return [
             CreateAction::make(),
-            ExcelImportAction::make()->label(__('Import CSV / XLSX'))
+            SpreadsheetImportAction::make()->label(__('Import CSV / XLSX'))
                 ->importer(BudgetLineImporter::class)->authorize(fn () => Gate::allows('import', BudgetLine::class)),
         ];
     }

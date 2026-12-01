@@ -208,7 +208,7 @@ return [
             BudgetResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
             BudgetLineResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'import'],
             BudgetExpenseResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'uploadAttachment', 'deleteAttachment'],
-            SubnetResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
+            SubnetResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'import'],
             IpAddressResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'import'],
             RoleResource::class => [
                 'viewAny',

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Contracts\Pages;
 use App\Filament\Imports\ContractImporter;
 use App\Filament\InteractsWithDeadlineTimeline;
 use App\Filament\Resources\Contracts\ContractResource;
+use App\Filament\SpreadsheetImportAction;
 use App\Filament\TableExport;
 use App\Models\Contract;
 use App\TimelineWindow;
@@ -15,7 +16,6 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use MortalKiller\FilamentPageHeader\Concerns\HasPageHeader;
-use RomanSulzhyk\FilamentImport\Actions\ExcelImportAction;
 
 class ListContracts extends ListRecords
 {
@@ -81,7 +81,7 @@ class ListContracts extends ListRecords
         return [
             CreateAction::make(),
             TableExport::make('vertraege'),
-            ExcelImportAction::make()->label(__('Import CSV / XLSX'))
+            SpreadsheetImportAction::make()->label(__('Import CSV / XLSX'))
                 ->importer(ContractImporter::class)->authorize(fn () => Gate::allows('import', Contract::class)),
         ];
     }

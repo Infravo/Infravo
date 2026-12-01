@@ -29,16 +29,16 @@ class IpAddressesDefinition extends ApiResourceDefinition
     {
         return [
             'id' => 'integer', 'subnet_id' => 'integer', 'address' => 'string', 'allocation_type' => 'string', 'status' => 'string',
-            'mac_address' => 'string', 'note' => 'string', 'created_at' => 'datetime', 'updated_at' => 'datetime',
+            'hostname' => 'string', 'function' => 'string', 'mac_address' => 'string', 'note' => 'string', 'created_at' => 'datetime', 'updated_at' => 'datetime',
         ];
     }
 
     public function writable(): array
     {
-        return ['subnet_id', 'address', 'allocation_type', 'status', 'mac_address', 'note'];
+        return ['subnet_id', 'address', 'allocation_type', 'status', 'hostname', 'function', 'mac_address', 'note'];
     }
 
-    /** The device is linked through asset_id as in the form (required when creating). */
+    /** The device is linked through asset_id as in the form (required when creating, unless a hostname is given). */
     public function virtualWritable(): array
     {
         return ['asset_id'];
@@ -51,7 +51,7 @@ class IpAddressesDefinition extends ApiResourceDefinition
 
     public function searchable(): array
     {
-        return ['address', 'mac_address', 'note'];
+        return ['address', 'hostname', 'function', 'mac_address', 'note'];
     }
 
     public function canDelete(): bool
@@ -68,8 +68,8 @@ class IpAddressesDefinition extends ApiResourceDefinition
 
     public function fill(Model $record, array $data, User $user): void
     {
-        if (! $record->exists && blank($data['asset_id'] ?? null)) {
-            throw ValidationException::withMessages(['asset_id' => 'Please specify a device to assign the IP address to.']);
+        if (! $record->exists && blank($data['asset_id'] ?? null) && blank($data['hostname'] ?? null)) {
+            throw ValidationException::withMessages(['asset_id' => 'Please specify a device to assign the IP address to, or a hostname for a host that is not in the inventory.']);
         }
         parent::fill($record, $data, $user);
     }

@@ -20,7 +20,7 @@ use Packstub\Flow\Concerns\HasWorkflows;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
-#[Fillable(['subnet_id', 'address', 'allocation_type', 'status', 'mac_address', 'note'])]
+#[Fillable(['subnet_id', 'address', 'allocation_type', 'status', 'hostname', 'function', 'mac_address', 'note'])]
 class IpAddress extends Model
 {
     /** @use HasFactory<IpAddressFactory> */
@@ -35,9 +35,14 @@ class IpAddress extends Model
     protected static function booted(): void
     {
         static::saving(function (IpAddress $ipAddress): void {
-            foreach (['mac_address', 'allocation_type', 'note'] as $field) {
+            foreach (['mac_address', 'allocation_type', 'hostname', 'function', 'note'] as $field) {
                 if (is_string($ipAddress->{$field}) && trim($ipAddress->{$field}) === '') {
                     $ipAddress->{$field} = null;
+                }
+            }
+            foreach (['hostname', 'function'] as $field) {
+                if (is_string($ipAddress->{$field})) {
+                    $ipAddress->{$field} = trim($ipAddress->{$field});
                 }
             }
 
@@ -46,6 +51,8 @@ class IpAddress extends Model
                 'address' => ['required', 'string', 'max:64'],
                 'status' => ['required', Rule::in(array_keys(self::STATUSES))],
                 'allocation_type' => ['nullable', Rule::in(array_keys(self::ALLOCATION_TYPES))],
+                'hostname' => ['nullable', 'string', 'max:255'],
+                'function' => ['nullable', 'string', 'max:500'],
                 'mac_address' => ['nullable', 'mac_address'],
                 'note' => ['nullable', 'string', 'max:10000'],
             ], [
@@ -53,7 +60,7 @@ class IpAddress extends Model
                 'allocation_type.in' => __('Please select Static, DHCP or DHCP Fixed as the allocation type.'),
                 'mac_address.mac_address' => __('Please enter a valid MAC address (e.g. 02:00:00:00:00:01).'),
             ], [
-                'subnet_id' => __('Subnet'), 'address' => __('IP address'), 'allocation_type' => __('Allocation type'), 'status' => __('Status'), 'mac_address' => __('MAC address'), 'note' => __('Note'),
+                'subnet_id' => __('Subnet'), 'address' => __('IP address'), 'allocation_type' => __('Allocation type'), 'status' => __('Status'), 'hostname' => __('Hostname'), 'function' => __('Function'), 'mac_address' => __('MAC address'), 'note' => __('Note'),
             ])->validate();
             $subnet = Subnet::query()->lockForUpdate()->find($ipAddress->subnet_id);
             if ($subnet === null) {
@@ -146,6 +153,6 @@ class IpAddress extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('ip_addresses')
-            ->logOnly(['subnet_id', 'address', 'allocation_type', 'status', 'mac_address', 'note'])->logOnlyDirty()->dontLogEmptyChanges();
+            ->logOnly(['subnet_id', 'address', 'allocation_type', 'status', 'hostname', 'function', 'mac_address', 'note'])->logOnlyDirty()->dontLogEmptyChanges();
     }
 }

@@ -18,23 +18,26 @@ use Packstub\Flow\Concerns\HasWorkflows;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
-#[Fillable(['name', 'cidr', 'location', 'description', 'allocation_ranges', 'device_type_codes'])]
+#[Fillable(['name', 'cidr', 'location', 'description', 'allocation_ranges', 'device_type_codes', 'assignment', 'port', 'interface', 'vlan_id', 'vlan_name'])]
 class Subnet extends Model
 {
     /** @use HasFactory<SubnetFactory> */
     use HasFactory, HasWorkflows, LogsActivity;
 
+    /** How addresses in the subnet are handed out; "mixed" is DHCP with additional static addresses. */
+    public const array ASSIGNMENTS = ['static' => 'Static', 'dhcp' => 'DHCP', 'mixed' => 'DHCP and static'];
+
     protected function casts(): array
     {
-        return ['family' => 'integer', 'allocation_ranges' => 'array', 'device_type_codes' => 'array'];
+        return ['family' => 'integer', 'vlan_id' => 'integer', 'allocation_ranges' => 'array', 'device_type_codes' => 'array'];
     }
 
     protected static function booted(): void
     {
         static::saving(function (Subnet $subnet): void {
-            foreach (['location', 'description'] as $field) {
-                if (is_string($subnet->{$field}) && trim($subnet->{$field}) === '') {
-                    $subnet->{$field} = null;
+            foreach (['location', 'description', 'assignment', 'port', 'interface', 'vlan_id', 'vlan_name'] as $field) {
+                if (is_string($subnet->{$field})) {
+                    $subnet->{$field} = trim($subnet->{$field}) === '' ? null : trim($subnet->{$field});
                 }
             }
 
@@ -43,7 +46,18 @@ class Subnet extends Model
                 'cidr' => ['required', 'string', 'max:64'],
                 'location' => ['nullable', 'string', 'max:255'],
                 'description' => ['nullable', 'string', 'max:10000'],
-            ], [], ['name' => __('Name'), 'cidr' => 'CIDR', 'location' => __('Location'), 'description' => __('Description')])->validate();
+                'assignment' => ['nullable', Rule::in(array_keys(self::ASSIGNMENTS))],
+                'port' => ['nullable', 'string', 'max:64'],
+                'interface' => ['nullable', 'string', 'max:64'],
+                'vlan_id' => ['nullable', 'integer', 'between:1,4094'],
+                'vlan_name' => ['nullable', 'string', 'max:255'],
+            ], [
+                'assignment.in' => __('Please select Static, DHCP or DHCP and static as the IP assignment.'),
+                'vlan_id.between' => __('The VLAN ID must be between 1 and 4094.'),
+            ], [
+                'name' => __('Name'), 'cidr' => 'CIDR', 'location' => __('Location'), 'description' => __('Description'), 'assignment' => __('IP assignment'),
+                'port' => __('Port'), 'interface' => __('Interface'), 'vlan_id' => __('VLAN ID'), 'vlan_name' => __('VLAN name'),
+            ])->validate();
             $codes = $subnet->device_type_codes;
             Validator::make(['device_type_codes' => $codes], [
                 'device_type_codes' => ['nullable', 'array', 'list'],
@@ -136,7 +150,7 @@ class Subnet extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('subnets')
-            ->logOnly(['name', 'cidr', 'location', 'description', 'allocation_ranges', 'device_type_codes'])->logOnlyDirty()->dontLogEmptyChanges();
+            ->logOnly(['name', 'cidr', 'location', 'description', 'allocation_ranges', 'device_type_codes', 'assignment', 'port', 'interface', 'vlan_id', 'vlan_name'])->logOnlyDirty()->dontLogEmptyChanges();
     }
 
     public function nextAvailableAddress(string $type): ?string

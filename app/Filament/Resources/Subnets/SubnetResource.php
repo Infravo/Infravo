@@ -72,6 +72,13 @@ class SubnetResource extends Resource
                     ->options(fn (): array => DeviceType::options())
                     ->hintAction(OperationsForms::help(__('These device types may use IP addresses from this subnet. Without a selection the subnet is available to all device types.'))),
             ]),
+            FormLayout::section(__('Connection'))->description(__('How addresses are assigned and where the subnet is attached.'))->schema([
+                Select::make('assignment')->label(__('IP assignment'))->options(Locales::labels(Subnet::ASSIGNMENTS))->placeholder(__('Not set')),
+                TextInput::make('port')->label(__('Port'))->maxLength(64)->placeholder(__('e.g. bond0 or eth2')),
+                TextInput::make('interface')->label(__('Interface'))->maxLength(64)->placeholder(__('e.g. SERVER')),
+                TextInput::make('vlan_id')->label(__('VLAN ID'))->integer()->minValue(1)->maxValue(4094),
+                TextInput::make('vlan_name')->label(__('VLAN name'))->maxLength(255)->columnSpanFull(),
+            ])->columns(['default' => 1, 'md' => 2]),
             FormLayout::section(__('IP allocation ranges'))->description(__('Static and dynamic address ranges within the subnet.'))->afterHeader([OperationsForms::help(__('Several separate ranges are possible. Use full IPv4/IPv6 addresses; in IPv4 subnets from /24 to /32 also e.g. .1 to .50. Ranges must not overlap. Without ranges, IP addresses can still be created manually.'))->label(__('Help on IP allocation ranges'))])->schema([
                 Repeater::make('allocation_ranges')->label(__('IP allocation ranges'))->hiddenLabel()->schema([
                     Select::make('type')->label(__('Allocation type'))->options(Locales::labels(IpAllocation::TYPES))->required(),
@@ -107,6 +114,20 @@ class SubnetResource extends Resource
                 TextEntry::make('address_count')->label(__('Recorded IP addresses'))->state(fn (Subnet $record): int => $record->ipAddresses()->count()),
                 TextEntry::make('description')->label(__('Description'))->placeholder('—'),
             ]),
+            DetailLayout::keyValues(__('Address range'), 'heroicon-o-calculator', [
+                TextEntry::make('details.mask')->label(__('Subnet mask'))->state(fn (Subnet $record): string => IpNetwork::details($record->cidr)['mask'])->extraAttributes(['class' => 'ifv-mono']),
+                TextEntry::make('details.range')->label(__('Usable addresses'))->state(fn (Subnet $record): string => ($details = IpNetwork::details($record->cidr))['first'].' – '.$details['last'])->extraAttributes(['class' => 'ifv-mono']),
+                TextEntry::make('details.network')->label(__('Network address'))->state(fn (Subnet $record): string => IpNetwork::details($record->cidr)['network'])->extraAttributes(['class' => 'ifv-mono']),
+                TextEntry::make('details.broadcast')->label(__('Broadcast address'))->state(fn (Subnet $record): ?string => IpNetwork::details($record->cidr)['broadcast'])->placeholder('—')->extraAttributes(['class' => 'ifv-mono']),
+                TextEntry::make('details.hosts')->label(__('Host addresses'))->state(fn (Subnet $record): string => IpNetwork::details($record->cidr)['hosts']),
+            ]),
+            DetailLayout::keyValues(__('Connection'), 'heroicon-o-arrows-right-left', [
+                TextEntry::make('assignment')->label(__('IP assignment'))->formatStateUsing(fn (string $state): string => __(Subnet::ASSIGNMENTS[$state] ?? $state))->placeholder('—'),
+                TextEntry::make('port')->label(__('Port'))->placeholder('—')->extraAttributes(['class' => 'ifv-mono']),
+                TextEntry::make('interface')->label(__('Interface'))->placeholder('—'),
+                TextEntry::make('vlan_id')->label(__('VLAN ID'))->placeholder('—'),
+                TextEntry::make('vlan_name')->label(__('VLAN name'))->placeholder('—'),
+            ]),
         ]);
     }
 
@@ -124,11 +145,17 @@ class SubnetResource extends Resource
             })->sortable(),
             TextColumn::make('family')->label(__('IP version'))->formatStateUsing(fn (int $state): string => 'IPv'.$state)->badge(),
             TextColumn::make('location')->label(__('Location'))->placeholder('—')->searchable(),
+            TextColumn::make('vlan_id')->label(__('VLAN'))->placeholder('—')->sortable()->description(fn (Subnet $record): ?string => $record->vlan_name)->searchable(['vlan_id', 'vlan_name']),
+            TextColumn::make('assignment')->label(__('IP assignment'))->formatStateUsing(fn (string $state): string => __(Subnet::ASSIGNMENTS[$state] ?? $state))->placeholder('—')->badge()->color('gray')->toggleable(),
+            TextColumn::make('interface')->label(__('Interface'))->placeholder('—')->description(fn (Subnet $record): ?string => $record->port)->searchable(['interface', 'port'])->toggleable(),
+            TextColumn::make('mask')->label(__('Subnet mask'))->state(fn (Subnet $record): string => IpNetwork::details($record->cidr)['mask'])->extraCellAttributes(['class' => 'ifv-mono'])->toggleable(isToggledHiddenByDefault: true),
+            TextColumn::make('broadcast')->label(__('Broadcast address'))->state(fn (Subnet $record): ?string => IpNetwork::details($record->cidr)['broadcast'])->placeholder('—')->extraCellAttributes(['class' => 'ifv-mono'])->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('ip_addresses_count')->label(__('Recorded IPs'))->counts('ipAddresses')->sortable(),
             TextColumn::make('allocation_ranges')->label(__('IP allocation ranges'))->state(fn (Subnet $record): string => IpAllocation::describe($record->allocation_ranges))
                 ->wrap()->toggleable(isToggledHiddenByDefault: true),
         ])->filters([
             SelectFilter::make('family')->label(__('IP version'))->options([4 => 'IPv4', 6 => 'IPv6']),
+            SelectFilter::make('assignment')->label(__('IP assignment'))->options(Locales::labels(Subnet::ASSIGNMENTS)),
         ])->recordActions([
             ActionGroup::make([ViewAction::make(), EditAction::make(), DeleteAction::make()])
                 ->label(__('Actions'))->button()->color('gray'),

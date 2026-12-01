@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\IpAddresses\Pages;
 
+use App\Filament\Imports\IpAddressImporter;
 use App\Filament\Resources\IpAddresses\IpAddressResource;
+use App\Filament\SpreadsheetImportAction;
+use App\Models\IpAddress;
 use App\Models\Subnet;
 use Asignua\FilamentSpreadsheetGrid\Concerns\InteractsWithSpreadsheetGrid;
 use Asignua\FilamentSpreadsheetGrid\SpreadsheetGrid;
@@ -89,6 +92,15 @@ class ListIpAddresses extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            SpreadsheetImportAction::make('importIpAddresses')->label(__('Import IP addresses'))->color('gray')
+                ->modalHeading(__('Import IP addresses'))
+                ->modalDescription(__('XLSX, CSV or TSV, at most 2,000 data rows and 10 MB. Map the columns of your file below; only the IP address is required. Each address goes to the most specific subnet that contains it, so import the subnets first. Existing addresses are updated.'))
+                ->importer(IpAddressImporter::class)->syncRowLimit(2000)->maxFileSize(10240)
+                ->authorize(fn (): bool => Gate::allows('import', IpAddress::class) && Gate::allows('viewAny', Subnet::class))
+                ->beforeImport(function (): void {
+                    Gate::authorize('import', IpAddress::class);
+                    Gate::authorize('viewAny', Subnet::class);
+                }),
             CreateAction::make(),
         ];
     }

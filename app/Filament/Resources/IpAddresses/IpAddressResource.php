@@ -80,7 +80,7 @@ class IpAddressResource extends Resource
                 Select::make('status')->label(__('Status'))->options(Locales::labels(IpAddress::STATUSES))->default('available')->required(),
             ])->columns(['default' => 1, 'md' => 2])->columnSpanFull(),
             FormLayout::section(__('Network details'))->icon(Heroicon::OutlinedServer)->schema([
-                Select::make('asset_id')->label(__('Device'))->required()->searchable()->live()
+                Select::make('asset_id')->label(__('Device'))->required(fn (Get $get): bool => blank($get('hostname')))->searchable()->live()
                     ->options(fn (Get $get, ?IpAddress $record): array => static::assetOptions($get, $record))
                     ->getSearchResultsUsing(fn (string $search, Get $get, ?IpAddress $record): array => static::assetOptions($get, $record, $search))
                     ->getOptionLabelUsing(fn (mixed $value): ?string => ($asset = Asset::query()->find($value)) === null ? null : static::assetLabel($asset))
@@ -89,10 +89,13 @@ class IpAddressResource extends Resource
                             $component->state($record->asset?->getKey());
                         }
                     })
-                    ->helperText(__('Only devices without an IP address whose device type is allowed in the selected subnet.'))
+                    ->helperText(__('Only devices without an IP address whose device type is allowed in the selected subnet. For a host that is not in the inventory, enter its hostname instead.'))
                     ->disabled(fn (): bool => ! Gate::allows('viewAny', Asset::class))->validatedWhenNotDehydrated(false),
                 TextInput::make('mac_address')->label(__('MAC address'))->maxLength(17)->rules(['nullable', 'mac_address'])
                     ->placeholder('02:00:00:00:00:01'),
+                TextInput::make('hostname')->label(__('Hostname'))->maxLength(255)->live(onBlur: true)
+                    ->helperText(__('For hosts that are not devices in the inventory. A linked device shows its own network name.')),
+                TextInput::make('function')->label(__('Function'))->maxLength(500),
                 Textarea::make('note')->label(__('Note'))->rows(2)->maxLength(10000)->columnSpanFull(),
             ])->columns(['default' => 1, 'md' => 2])->columnSpanFull(),
         ]);
@@ -111,6 +114,8 @@ class IpAddressResource extends Resource
                 TextEntry::make('asset.name')->label(__('Device'))->placeholder('—')
                     ->url(fn (IpAddress $record): ?string => static::assetUrl($record)),
                 TextEntry::make('mac_address')->label(__('MAC address'))->placeholder('—')->copyable()->extraAttributes(['class' => 'ifv-mono']),
+                TextEntry::make('hostname')->label(__('Hostname'))->state(fn (IpAddress $record): ?string => $record->asset?->network_name ?: $record->hostname)->placeholder('—')->copyable(),
+                TextEntry::make('function')->label(__('Function'))->placeholder('—'),
             ])->columns(['default' => 1, 'sm' => 2]),
             Section::make(__('Notes'))->schema([
                 TextEntry::make('note')->label(__('Note'))->placeholder('—')->columnSpanFull(),
@@ -152,6 +157,8 @@ class IpAddressResource extends Resource
                 GridColumn::make('allocation_type')->label(__('Allocation type'))->select(['' => __('Not set'), ...Locales::labels(IpAddress::ALLOCATION_TYPES)]),
                 TextColumn::make('asset.name')->label(__('Device'))->placeholder('—')->searchable()->sortable()
                     ->url(fn (IpAddress $record): ?string => static::assetUrl($record)),
+                GridColumn::make('hostname')->label(__('Hostname'))->maxLength(255)->searchable()->sortable()->toggleable(),
+                GridColumn::make('function')->label(__('Function'))->maxLength(500)->searchable()->toggleable(),
                 GridColumn::make('mac_address')->label(__('MAC address'))->maxLength(17)->rules(['nullable', 'mac_address'])->searchable()->sortable()->toggleable()->extraCellAttributes(['class' => 'ifv-mono']),
                 GridColumn::make('note')->label(__('Note'))->maxLength(10000)->searchable()->toggleable(isToggledHiddenByDefault: true),
             ])->filters([
@@ -161,7 +168,7 @@ class IpAddressResource extends Resource
                 ActionGroup::make([ViewAction::make(), EditAction::make(), DeleteAction::make()])
                     ->label(__('Actions'))->button()->color('gray'),
             ])
-            ->emptyStateHeading(__('No IP addresses yet'))->emptyStateDescription(__('Record individual addresses. XLSX, CSV and TSV files can be imported on the detail page of a subnet.'));
+            ->emptyStateHeading(__('No IP addresses yet'))->emptyStateDescription(__('Record individual addresses or import a list (XLSX, CSV or TSV); each address is assigned to its subnet automatically.'));
     }
 
     public static function getPages(): array

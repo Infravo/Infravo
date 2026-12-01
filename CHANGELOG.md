@@ -4,6 +4,18 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Added
+- **Network → Subnets:** new fields IP assignment (Static, DHCP, DHCP and static), port, interface, VLAN ID and VLAN name. The detail page calculates subnet mask, usable address range, network and broadcast address from the CIDR.
+- **Import subnets** (Network → Subnets): XLSX, CSV or TSV with a mapping step in which you pick the file column for each field; common headers such as "IP Subnetz", "IP Adresszuweisung" or "VLAN Beschreibung" are preselected. The subnet can be given as CIDR or as network address plus a subnet mask column. Existing subnets with the same CIDR are updated, rows without a subnet (e.g. a WAN line) are skipped, and calculated columns in the file are not needed.
+- **Import IP addresses** (Network → IP addresses): each address goes to the most specific subnet that contains it. Rows that only contain an address are skipped (switchable), new addresses get a selectable allocation type (Static by default), and addresses with a hostname, function or MAC address are marked as assigned.
+- **IP addresses:** new fields Hostname and Function for hosts that are not devices in the inventory. A new address needs either a device or a hostname. Both fields are available in the REST API and the MCP server, as are the new subnet fields.
+- Imports find the real header row when a sheet starts with a title or notes above the table.
+
+### Upgrade notes
+- The update adds database columns for the new fields; existing data is kept.
+- Importing subnets needs the new permission `Import:Subnet` (together with create and update), which can be granted under Settings → Roles. Super admins have it automatically.
+- Old Excel files (`.xls`) are not supported; save them as `.xlsx` first.
+
 ## [1.0.6] - 2026-12-01
 
 ### Changed

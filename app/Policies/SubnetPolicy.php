@@ -32,6 +32,13 @@ class SubnetPolicy
         return $user->can('Delete:Subnet');
     }
 
+    public function import(User $user): bool
+    {
+        return $user->can('Import:Subnet')
+            && $user->can('Create:Subnet')
+            && $user->can('Update:Subnet');
+    }
+
     public function deleteAny(User $user): bool
     {
         return false;

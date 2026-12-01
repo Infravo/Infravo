@@ -20,7 +20,7 @@ IT-Operations-Anwendung für die IT-Abteilung mit Laravel 13 und Filament 5, Obe
 | Rechnungseingang | Postfach (Microsoft 365) und Upload, lokale Texterkennung (OCR), Prüfung, Zuordnung und Dokumentenfreigaben |
 | Support | Mitarbeiter-Portal mit Tickets, Anhängen, Hardware-Genehmigung und Artikelvorschlägen aus Outline (Wissensdatenbank); Ticketbearbeitung für die IT |
 | Aufgaben | Kanban-Board mit Checklisten, Verknüpfungen und Wiederholung (täglich bis jährlich); Ein- und Austritte aus anpassbaren Vorlagen (beim Austritt mit Geräten und lizenzierter Software der Person) |
-| Netzwerk | Subnetze und IP-Adressen mit Vergabebereichen |
+| Netzwerk | Subnetze mit VLAN, Port, Interface und IP-Adresszuweisung; IP-Adressen mit Vergabebereichen, Hostname und Funktion; Import von Subnetz- und IP-Listen (XLSX/CSV) mit Spaltenzuordnung |
 | Automatisierung | Workflow-Baukasten (Packstub Flow) mit Triggern für Datum, Zeitplan und Webhook; PowerShell über Intune |
 | Verwaltung | Rollen und Rechte (Shield), Änderungsprotokoll, Entra-SSO, Authenticator-App mit Wiederherstellungscodes, Einstellungen im Panel |
 | API und MCP | REST-API (`/api/v1`) und MCP-Server (`/mcp`) mit persönlichen Tokens, siehe Abschnitt „API und MCP-Server“ |

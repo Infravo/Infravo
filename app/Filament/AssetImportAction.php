@@ -3,12 +3,11 @@
 namespace App\Filament;
 
 use Livewire\Component;
-use RomanSulzhyk\FilamentImport\Actions\ExcelImportAction;
 use RomanSulzhyk\FilamentImport\Importing\ImportResult;
 use RomanSulzhyk\FilamentImport\Importing\RowFailure;
 use RomanSulzhyk\FilamentImport\Reading\SpreadsheetReader;
 
-class AssetImportAction extends ExcelImportAction
+class AssetImportAction extends SpreadsheetImportAction
 {
     /** @var list<string> */
     protected array $sensitiveHeaders = [];

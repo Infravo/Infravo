@@ -20,7 +20,7 @@ IT operations application for IT departments, built with Laravel 13 and Filament
 | Invoice inbox | Mailbox (Microsoft 365) and upload, local text recognition (OCR), review, routing and document approvals |
 | Support | Employee portal with tickets, attachments, hardware approval and article suggestions from Outline (knowledge base); ticket handling for IT |
 | Tasks | Kanban board with checklists, links and recurrence (daily to yearly); onboarding and offboarding from customizable templates (offboarding includes the person's devices and licensed software) |
-| Network | Subnets and IP addresses with allocation ranges |
+| Network | Subnets with VLAN, port, interface and IP assignment; IP addresses with allocation ranges, hostname and function; import of subnet and IP lists (XLSX/CSV) with column mapping |
 | Automation | Workflow builder (Packstub Flow) with triggers for dates, schedules and webhooks; PowerShell via Intune |
 | Administration | Roles and permissions (Shield), change log, Entra SSO, authenticator app with recovery codes, settings in the panel, English and German interface |
 | API and MCP | REST API (`/api/v1`) and MCP server (`/mcp`) with personal tokens, see "API and MCP server" |
