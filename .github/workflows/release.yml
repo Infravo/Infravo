@@ -30,6 +30,8 @@ jobs:
               run: |
                   previous="$(git describe --tags --abbrev=0 --match 'v*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
                   .github/scripts/check-release.sh "${GITHUB_REF_NAME}" "${previous}"
+            - name: Check release notes in CHANGELOG.md
+              run: .github/scripts/release-notes.sh "${GITHUB_REF_NAME}"
 
     build:
         # Each platform builds natively (arm64 on GitHub's arm runners, no QEMU) and is pushed by digest only.
@@ -203,9 +205,12 @@ jobs:
                   (cd dist && sha256sum infravo compose.yaml install.sh VERSION release.json > SHA256SUMS)
             - name: Sign checksums
               run: cosign sign-blob --yes --output-signature dist/SHA256SUMS.sig --output-certificate dist/SHA256SUMS.pem dist/SHA256SUMS
+            - name: Write release notes
+              run: .github/scripts/release-notes.sh "${GITHUB_REF_NAME}" > "${RUNNER_TEMP}/release-notes.md"
             - uses: softprops/action-gh-release@v3
               with:
                   files: dist/*
+                  body_path: ${{ runner.temp }}/release-notes.md
                   generate_release_notes: true
                   prerelease: ${{ contains(github.ref_name, '-') }}
 

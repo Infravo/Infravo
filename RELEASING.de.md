@@ -13,7 +13,8 @@ Ein Release entsteht durch einen Git-Tag. Die Pipeline baut und prüft alles; Si
 2. **Neue `.env`-Schlüssel oder geänderte Compose-Datei:** `CLI_TEMPLATE` in `cli/infravo` erhöhen und eine Funktion `env_step_<n>` ergänzen, die fehlende Schlüssel mit `ensure_env` anlegt. Dann muss `requires_cli` mindestens diese Version sein (die Pipeline prüft das).
 3. **Datenbank-Migrationen** müssen vorwärts laufen und bei einem Abbruch gefahrlos wiederholbar sein; der Rollback stellt die Sicherung wieder her und kehrt Migrationen nicht um.
 4. **Tests lokal:** `vendor/bin/phpunit` und `shellcheck -x -S warning cli/infravo install.sh docker/entrypoint.sh .github/scripts/*.sh`.
-5. Änderungen mergen, `main` muss grün sein.
+5. **Changelog schreiben:** in `CHANGELOG.md` `## [Unreleased]` in `## [1.4.0] - JJJJ-MM-TT` umbenennen, darüber ein neues leeres `## [Unreleased]` anlegen und die Vergleichslinks am Ende ergänzen. Jede Änderung für Administratoren beschreiben: was neu ist, sich geändert hat oder behoben wurde und was beim Update zu tun ist (`### Added`, `### Changed`, `### Fixed`, `### Upgrade notes`). Der Abschnitt wird zur Release-Beschreibung auf GitHub; fehlt er, bricht das Release ab. Der Changelog ist auf Englisch.
+6. Änderungen mergen, `main` muss grün sein.
 
 ## 2. Taggen
 
@@ -28,10 +29,10 @@ Versionen folgen X.Y.Z (Semantic Versioning); ein Suffix wie `-rc.1` kennzeichne
 
 | Schritt | Ergebnis |
 |---|---|
-| `checks` | `.github/scripts/check-release.sh`: Versionen in `release.meta` gültig und nicht neuer als das Release, `breaking` gültig, bei geändertem `CLI_TEMPLATE` ein passendes `requires_cli`. Scheitert die Prüfung, wird nichts veröffentlicht. |
+| `checks` | `.github/scripts/check-release.sh`: Versionen in `release.meta` gültig und nicht neuer als das Release, `breaking` gültig, bei geändertem `CLI_TEMPLATE` ein passendes `requires_cli`; `.github/scripts/release-notes.sh` findet in `CHANGELOG.md` einen nicht leeren Abschnitt für die Version. Scheitert eine Prüfung, wird nichts veröffentlicht. |
 | `build` | Baut `infravo` (App), `infravo-web`, `infravo-updater` und `infravo-ocr` nativ auf amd64- und arm64-Runnern (ohne Emulation), erzeugt SBOM und Herkunftsnachweis, scannt jede Plattform mit Trivy (kritische, behebbare Lücken brechen ab) und lädt sie per Digest hoch. |
 | `images` | Fasst beide Plattformen zu einem Multi-Arch-Image je Name zusammen, veröffentlicht es mit seinen Tags in `ghcr.io/<Organisation>/…` und signiert die Images mit cosign (GitHub-OIDC, ohne eigenen Schlüssel). |
-| `release` | Erzeugt `infravo` (CLI), `compose.yaml`, `install.sh`, `VERSION` und `release.json` (mit Image-Digests und PHP-Version), berechnet `SHA256SUMS`, signiert sie (`SHA256SUMS.sig`/`.pem`) und legt alles als GitHub-Release ab. Vorabversionen sind als «Pre-release» markiert. |
+| `release` | Erzeugt `infravo` (CLI), `compose.yaml`, `install.sh`, `VERSION` und `release.json` (mit Image-Digests und PHP-Version), berechnet `SHA256SUMS`, signiert sie (`SHA256SUMS.sig`/`.pem`) und legt alles als GitHub-Release ab, mit dem Abschnitt aus `CHANGELOG.md` als Beschreibung. Vorabversionen sind als «Pre-release» markiert. |
 | `channels` | Setzt die Kanal-Zeiger (`stable`, `beta`) im Release `channels` auf die neue Version, aber nie rückwärts. |
 
 ## 4. Kontrollieren

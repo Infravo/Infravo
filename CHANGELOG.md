@@ -1,0 +1,70 @@
+# Changelog
+
+All notable changes to Infravo. Every release needs a section here before it is tagged: the release pipeline publishes it as the release notes on GitHub and stops if it is missing.
+
+## [Unreleased]
+
+## [1.0.4] - 2026-12-01
+
+### Changed
+- **Settings → Integrations → SSO** combines Microsoft Entra ID and Active Directory on one page with two tabs. Old links to the separate pages (`?section=entra`, `?section=directory`) open the matching tab, and saving keeps the open tab.
+- The settings menu entry for the SIEM is now called "SIEM" instead of "SIEM (Wazuh)". Any syslog receiver works; Wazuh remains the documented example.
+- Every page in the settings area has breadcrumbs starting with "Settings" and uses its own name as heading (e.g. "Branding" instead of "Settings"). The header now has the same height on all settings pages, so the content no longer jumps when switching between them.
+- Short descriptions under the heading of the audit log and the application logs moved into the page content for the same reason.
+- Buttons in the page header stay on one line on wide screens instead of wrapping into a second row.
+
+### Upgrade notes
+- No database or configuration changes. CLI 1.0.3 or newer can install this release directly.
+
+## [1.0.3] - 2026-11-30
+
+### Changed
+- `infravo restore` and the automatic rollback after a failed update first import every backup into a temporary database on the same MySQL server. Only if that import succeeds is the current database replaced. If it fails, the restore stops, the current data stays untouched, and the message says how to start Infravo again.
+- The trial import refuses backups that would write into any database other than the one being restored.
+
+### Upgrade notes
+- Requires CLI 1.0.3; older CLIs update themselves before running the update.
+
+## [1.0.2] - 2026-11-30
+
+### Fixed
+- The rollback after a failed update could drop the database and then fail to restore it (`ERROR 3546 … GTID_PURGED`). Backups are now created with `--set-gtid-purged=OFF`, and restore and verification remove that statement from older backups too.
+- Updating from 1.0.0 failed the health check because the old CLI still checked `/infravo/login`. Old `/infravo/…` addresses now redirect permanently to `/app/…`, so bookmarks, e-mail links and older CLIs keep working.
+
+### Changed
+- The last German messages of the server CLI are now in English.
+
+### Upgrade notes
+- Requires CLI 1.0.2; older CLIs update themselves before running the update.
+
+## [1.0.1] - 2026-11-30
+
+### Changed
+- The IT panel moved from `/infravo` to `/app`. This covers all panel pages, sign-in, SSO callbacks and file links.
+- **Entra ID:** update the redirect URI in the app registration to `https://<your-host>/app/oauth/callback/microsoft`.
+- Error messages in the production Compose file are now in English.
+
+## [1.0.0] - 2026-11-30
+
+First public release.
+
+### Added
+- **IT asset management:** devices, software and licenses, contracts, suppliers and procurement requests, with handover protocols (PDF), custom fields and file attachments.
+- **Microsoft integrations:** Entra ID sign-in (SSO) with profile photos, device and software import from Intune, PowerShell via Intune Remediations, an invoice mailbox in Microsoft 365, and an employee sync from an on-premises Active Directory.
+- **Vulnerabilities:** BSI (CERT-Bund) advisories and NVD/CIRCL CVEs matched against the installed software, with CISA KEV and EPSS, notifications and automatic tasks.
+- **Invoice inbox:** mailbox and upload, local text recognition (OCR), review, routing rules and document approvals.
+- **Support:** employee portal with tickets, attachments, hardware approval and article suggestions from Outline.
+- **Tasks:** Kanban board with checklists and recurrence, and onboarding/offboarding from templates.
+- **Network:** subnets and IP addresses with allocation ranges.
+- **Automation:** workflow builder with date, schedule and webhook triggers.
+- **Administration:** roles and permissions, change log, tamper-evident audit log with SIEM forwarding, authenticator app with recovery codes, and all settings in the panel.
+- **API and MCP server** with personal tokens.
+- **Interface** in English and German, chosen per user.
+- **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
+
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/Infravo/Infravo/compare/v1.0.3...v1.0.4
+[1.0.3]: https://github.com/Infravo/Infravo/compare/v1.0.2...v1.0.3
+[1.0.2]: https://github.com/Infravo/Infravo/compare/v1.0.1...v1.0.2
+[1.0.1]: https://github.com/Infravo/Infravo/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/Infravo/Infravo/releases/tag/v1.0.0
