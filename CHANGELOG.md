@@ -6,6 +6,10 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ### Changed
 - **Settings → System updates:** starting an update no longer asks you to type the target version; your password is enough. Users who only sign in via SSO have no password in Infravo and just confirm. Rolling back still requires typing the confirmation word.
+- **Backups are encrypted whenever a passphrase is configured.** Set `INFRAVO_BACKUP_PASSPHRASE` (or, stricter, `INFRAVO_BACKUP_PASSPHRASE_FILE` pointing to a file below the installation folder) in `.env`. Every backup then uses it: scheduled ones, those started in the interface, the backup before an update and the safety copy before a restore. Restoring an encrypted backup uses the same passphrase without asking.
+
+### Fixed
+- A backup passphrase in `.env` was ignored, so backups started in the interface stayed unencrypted. Previously the CLI only read it from the environment of the shell, which the updater container does not have.
 
 ## [1.0.5] - 2026-12-01
 

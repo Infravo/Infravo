@@ -124,7 +124,7 @@
                     {{ $backup['encrypted'] ? __('encrypted') : __('not encrypted') }}
                 </p>
                 @if (! $backup['encrypted'])
-                    <p class="mt-2 text-sm text-warning-700 dark:text-warning-300">{!! __('The backup contains all secrets of the installation. Encrypt it on the server with :command.', ['command' => '<code>infravo backup schedule --passphrase-file …</code>']) !!}</p>
+                    <p class="mt-2 text-sm text-warning-700 dark:text-warning-300">{!! __('The backup contains all secrets of the installation. Set :key in the .env on the server to encrypt every backup, including those started here.', ['key' => '<code>INFRAVO_BACKUP_PASSPHRASE</code>']) !!}</p>
                 @endif
                 @if ($backupAge && $backupAge->lessThan(now()->subDays(2)))
                     <p class="mt-2 text-sm text-warning-700 dark:text-warning-300">{{ __('The last backup is older than two days.') }}</p>

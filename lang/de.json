@@ -1881,7 +1881,7 @@
     "The approver needs to be reassigned": "Freigabeperson benötigt eine neue Zuordnung",
     "The asset must be an active, linked Windows device in the configured Intune tenant.": "Das Asset muss ein aktives, zugeordnetes Windows-Gerät im konfigurierten Intune-Mandanten sein.",
     "The assigned manager approves the order through this ticket.": "Die zugeordnete Leitung genehmigt die Bestellung über dieses Ticket.",
-    "The backup contains all secrets of the installation. Encrypt it on the server with :command.": "Die Sicherung enthält alle Geheimnisse der Installation. Auf dem Server mit :command verschlüsseln.",
+    "The backup contains all secrets of the installation. Set :key in the .env on the server to encrypt every backup, including those started here.": "Die Sicherung enthält alle Geheimnisse der Installation. Setzen Sie :key in der .env auf dem Server, damit jede Sicherung verschlüsselt wird, auch die hier gestarteten.",
     "The base amount of the contract applies.": "Es gilt der Grundbetrag des Vertrags.",
     "The browser view may differ from Outlook. Use \"Send test e-mail to me\" to check the result in a real mailbox. The layout is built for Outlook (Classic) with tables and fallbacks.": "Die Darstellung im Browser kann von Outlook abweichen. Mit „Test-E-Mail an mich senden“ lässt sich das Ergebnis im echten Postfach prüfen. Das Layout ist für Outlook (Classic) mit Tabellen und Fallbacks aufgebaut.",
     "The budget line and document must belong to the same contract.": "Budgetposition und Dokument müssen zum selben Vertrag gehören.",

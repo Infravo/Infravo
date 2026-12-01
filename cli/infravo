@@ -662,14 +662,24 @@ sha256_write() {
     if has sha256sum; then (cd "$1" && find . -type f ! -name checksums.sha256 | sort | xargs sha256sum >checksums.sha256); else (cd "$1" && find . -type f ! -name checksums.sha256 | sort | xargs shasum -a 256 >checksums.sha256); fi
 }
 
-# Determines the passphrase and sets PASS_SPEC (for openssl -pass): option, environment, backup.conf. Without a passphrase PASS_SPEC stays empty.
+# Determines the passphrase and sets PASS_SPEC (for openssl -pass): option, environment, .env, backup.conf.
+# Without a passphrase PASS_SPEC stays empty. The .env keys also reach backups started in the interface, whose
+# updater container only sees INFRAVO_HOME.
 PASS_SPEC=''
 resolve_passphrase() {
-    local given="${1:-}" configured
+    local given="${1:-}" configured file
     PASS_SPEC=''
     if [ -n "$given" ]; then [ -r "$given" ] || die "Passphrase file not readable: $given"; PASS_SPEC="file:$given"; return 0; fi
     if [ -n "${INFRAVO_BACKUP_PASSPHRASE_FILE:-}" ]; then PASS_SPEC="file:$INFRAVO_BACKUP_PASSPHRASE_FILE"; return 0; fi
     if [ -n "${INFRAVO_BACKUP_PASSPHRASE:-}" ]; then PASS_SPEC='env:INFRAVO_BACKUP_PASSPHRASE'; return 0; fi
+    file="$(env_get INFRAVO_BACKUP_PASSPHRASE_FILE)"
+    if [ -n "$file" ]; then
+        [ -r "$file" ] || die "The passphrase file $file from .env is not readable here. For backups started in the interface it must be below $INFRAVO_HOME."
+        PASS_SPEC="file:$file"; return 0
+    fi
+    INFRAVO_BACKUP_PASSPHRASE="$(env_get INFRAVO_BACKUP_PASSPHRASE)"
+    if [ -n "$INFRAVO_BACKUP_PASSPHRASE" ]; then export INFRAVO_BACKUP_PASSPHRASE; PASS_SPEC='env:INFRAVO_BACKUP_PASSPHRASE'; return 0; fi
+    unset INFRAVO_BACKUP_PASSPHRASE
     configured="$(conf_get PASSPHRASE_FILE)"
     if [ -n "$configured" ] && [ -r "$configured" ]; then PASS_SPEC="file:$configured"; fi
     return 0
@@ -769,11 +779,12 @@ backup_create() {
     [ -n "$dir" ] && export INFRAVO_BACKUP_DIR="$dir"
     [ -n "$keep" ] || keep="$(conf_get KEEP)"
     [ -n "$maintenance" ] || maintenance="$(conf_get MAINTENANCE)"
+    # Encrypted whenever a passphrase is configured anywhere (option, environment, .env or the backup schedule).
     local pass=''
-    if [ "$encrypt" = 1 ] || [ -n "$(conf_get PASSPHRASE_FILE)" ]; then
+    resolve_passphrase "$pass_file"
+    if [ "$encrypt" = 1 ] || [ -n "$(conf_get PASSPHRASE_FILE)" ] || [ -n "$PASS_SPEC" ]; then
         has openssl || die "Encrypted backups require openssl."
-        resolve_passphrase "$pass_file"
-        [ -n "$PASS_SPEC" ] || die "No passphrase found. Provide one with --passphrase-file FILE or INFRAVO_BACKUP_PASSPHRASE."
+        [ -n "$PASS_SPEC" ] || die "No passphrase found. Provide one with --passphrase-file FILE or INFRAVO_BACKUP_PASSPHRASE (environment or .env)."
         pass="$PASS_SPEC"
     fi
 
@@ -828,7 +839,7 @@ backup_create() {
         mv "$archive.partial" "$archive"
     else
         mv "$plain" "$archive"
-        [ "$include_env" = 0 ] || warn "The backup is not encrypted and contains the .env with all secrets. Better: --passphrase-file or 'infravo backup schedule --passphrase-file …'."
+        [ "$include_env" = 0 ] || warn "The backup is not encrypted and contains the .env with all secrets. Set INFRAVO_BACKUP_PASSPHRASE in .env (or use --passphrase-file) to encrypt every backup."
     fi
     chmod 600 "$archive"
     (cd "$target" && if has sha256sum; then sha256sum "$(basename "$archive")"; else shasum -a 256 "$(basename "$archive")"; fi >"$(basename "$archive").sha256")
@@ -1109,7 +1120,7 @@ backup_schedule() {
     done
     require_installed
     if [ "$show" = 1 ]; then
-        printf 'Time: %s\nRetention: %s backups\nFolder: %s\nEncryption: %s\nMaintenance mode: %s\nPost hook: %s\n' "${time:-$(conf_get TIME)}" "$(conf_get KEEP)" "$(backup_dir)" "$([ -n "$(conf_get PASSPHRASE_FILE)" ] && echo yes || echo no)" "$([ "$(conf_get MAINTENANCE)" = 1 ] && echo yes || echo no)" "$(conf_get POST_HOOK)"
+        printf 'Time: %s\nRetention: %s backups\nFolder: %s\nEncryption: %s\nMaintenance mode: %s\nPost hook: %s\n' "${time:-$(conf_get TIME)}" "$(conf_get KEEP)" "$(backup_dir)" "$(resolve_passphrase; [ -n "$PASS_SPEC" ] && echo yes || echo no)" "$([ "$(conf_get MAINTENANCE)" = 1 ] && echo yes || echo no)" "$(conf_get POST_HOOK)"
         return 0
     fi
     local self; self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
@@ -1133,7 +1144,8 @@ backup_schedule() {
     [ -n "$dir" ] && { mkdir -p "$dir"; conf_set BACKUP_DIR "$(cd "$dir" && pwd)"; }
     [ -n "$maintenance" ] && conf_set MAINTENANCE 1
     [ -n "$hook" ] && conf_set POST_HOOK "$hook"
-    [ -n "$(conf_get PASSPHRASE_FILE)" ] || warn "Without --passphrase-file the scheduled backups are unencrypted and contain the .env with all secrets."
+    resolve_passphrase
+    [ -n "$PASS_SPEC" ] || warn "Without a passphrase (--passphrase-file or INFRAVO_BACKUP_PASSPHRASE in .env) the scheduled backups are unencrypted and contain the .env with all secrets."
 
     local hh="${time%:*}" mm="${time#*:}" log; log="$(backup_dir)/backup.log"
     if has systemctl && [ -d /run/systemd/system ] && [ "$(id -u)" = 0 ]; then
