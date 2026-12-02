@@ -199,7 +199,7 @@ class AppServiceProvider extends ServiceProvider
                 // A missing profile photo must never break the sign-in.
             }
         });
-        Table::configureUsing(fn (Table $table) => $table->defaultDateDisplayFormat(fn (): string => Locales::dateFormat())->defaultDateTimeDisplayFormat(fn (): string => Locales::dateTimeFormat()));
+        Table::configureUsing(fn (Table $table) => $table->defaultPaginationPageOption(25)->defaultDateDisplayFormat(fn (): string => Locales::dateFormat())->defaultDateTimeDisplayFormat(fn (): string => Locales::dateTimeFormat()));
         Schema::configureUsing(fn (Schema $schema) => $schema->defaultDateDisplayFormat(fn (): string => Locales::dateFormat())->defaultDateTimeDisplayFormat(fn (): string => Locales::dateTimeFormat()));
         DatePicker::configureUsing(fn (DatePicker $picker) => $picker->displayFormat(fn (): string => Locales::dateFormat())->locale(fn (): string => Locales::current()));
         // Tab bars wider than their space scroll sideways; a normal mouse wheel scrolls them too, until either end is reached.
