@@ -11,12 +11,13 @@ All notable changes to Infravo. Every release needs a section here before it is 
 - **Network → IP addresses:** a Subnet filter that takes one or more subnets, listed with name and CIDR. It is shown to users who can see subnets.
 
 ### Changed
-- **Menu:** a click on the logo (or the app icon and name) at the top of the menu collapses it to the icon bar and expands it again; on phones it opens the menu. It no longer leads to the dashboard, which stays in the menu. The notification bell moved to the right end of the menu header, where the collapse button used to be, and is hidden while the menu is collapsed.
+- **Menu:** a click on the logo (or the app icon and name) at the top of the menu collapses it to a narrow icon bar and expands it again; on phones it opens the menu. It no longer leads to the dashboard, which stays in the menu. Collapsed, the menu takes only the width of the icon bar, the page uses the freed space, the icons are centred and show their name as a tooltip, and the menu no longer opens when the pointer moves over it. The notification bell moved to the right end of the menu header, where the collapse button used to be, and is hidden while the menu is collapsed.
 - **Settings:** System updates is the first item of the settings menu. "Settings" still opens Branding.
 - **IP addresses:** a DHCP Fixed address can lie in any allocation range of its subnet, static or DHCP. Before, it had to be in a DHCP range. Addresses outside every range are still rejected. The suggested free address still comes from the DHCP ranges first and, if there is none or it is full, from the static ranges. This applies to the form, the spreadsheet editor, imports, the REST API and the MCP server.
 - **Tables** show 25 rows per page by default instead of 10. A different choice in the page-size selector (5, 10, 50 …) still applies until you sign out.
 
 ### Fixed
+- Collapsing the menu only hid the labels: the menu kept its full width and covered part of the page.
 - The "IP addresses" button on a subnet's detail page opened the list of all addresses. It now opens the list with that subnet's tab selected.
 
 ## [1.0.9] - 2026-12-01

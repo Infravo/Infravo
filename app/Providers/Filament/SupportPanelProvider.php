@@ -38,7 +38,6 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Leek\FilamentRightClick\FilamentRightClickPlugin;
-use VitisStudio\FilamentHoverSidebar\HoverSidebarPlugin;
 
 class SupportPanelProvider extends PanelProvider
 {
@@ -51,7 +50,7 @@ class SupportPanelProvider extends PanelProvider
             ->brandLogoHeight(fn (): string => app(ApplicationSettings::class)->showsNameBelowLogo() ? '3.125rem' : '2rem')->favicon(fn (): string => app(ApplicationSettings::class)->iconUrl())
             ->font(null, url: fn (): string => asset('fonts/infravo-fonts.css'), provider: LocalFontProvider::class)
             ->monoFont('JetBrains Mono', provider: LocalFontProvider::class)
-            ->sidebarWidth('16.5rem')->collapsedSidebarWidth('4.5rem')->topbar(false)
+            ->sidebarWidth('16.5rem')->collapsedSidebarWidth('4.5rem')->sidebarCollapsibleOnDesktop()->topbar(false)
             ->login()->profile(EditProfile::class)->strictAuthorization()->globalSearch(false)
             ->multiFactorAuthentication([AppAuthentication::make()->recoverable()])
             ->homeUrl(fn (): string => auth()->user() !== null && ! SupportAccess::isEmployee(auth()->user()) && SupportAccess::isApprover(auth()->user())
@@ -64,7 +63,6 @@ class SupportPanelProvider extends PanelProvider
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->plugins([
                 ResizedColumnPlugin::make()->preserveOnDB(),
-                HoverSidebarPlugin::make()->openDelay(0)->closeDelay(100)->pinnedByDefault(true),
                 FilamentRightClickPlugin::make(),
                 FilamentSocialitePlugin::make()
                     ->providers([Provider::make('microsoft')->label('Microsoft Entra ID')->stateless(false)

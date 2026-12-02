@@ -11,11 +11,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
-class HoverSidebarTest extends TestCase
+class SidebarNavigationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_administrator_sidebar_loads_hover_assets_and_all_authorized_navigation_once(): void
+    public function test_administrator_sidebar_collapses_to_an_icon_bar_without_hover_expansion_and_lists_authorized_navigation_once(): void
     {
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
@@ -23,10 +23,9 @@ class HoverSidebarTest extends TestCase
         $response = $this->actingAs($user)->get('/app');
 
         $response->assertOk()
-            ->assertSee('/css/vitisstudio/filament-hover-sidebar/filament-hover-sidebar.css', false)
-            ->assertSee('/js/vitisstudio/filament-hover-sidebar/filament-hover-sidebar.js', false)
-            ->assertSee('window.fhsConfig', false)
-            ->assertSee('Expand menu and keep it open')->assertSee('Collapse menu')
+            ->assertSee('fi-body-has-sidebar-collapsible-on-desktop', false)
+            ->assertDontSee('window.fhsConfig', false)->assertDontSee('classList.add("fhs")', false)
+            ->assertSee('Expand menu')->assertSee('Collapse menu')
             ->assertDontSee('drilldown-sidebar')->assertDontSee('fi-dd-');
         $sidebar = $this->sidebar($response->getContent());
         $this->assertSame([
@@ -69,11 +68,13 @@ class HoverSidebarTest extends TestCase
         $this->assertSame(1, $buttons->length);
         $button = $buttons->item(0);
         $this->assertSame('button', $button->getAttribute('type'));
-        $this->assertSame('Open menu', $button->getAttribute('aria-label'));
+        $this->assertSame('Collapse menu', $button->getAttribute('aria-label'));
+        $this->assertSame("\$store.sidebar.isOpen ? \$store.sidebar.close() : \$store.sidebar.open()", $button->getAttribute('x-on:click'));
         $this->assertSame('fi-main-sidebar', $button->getAttribute('aria-controls'));
         $this->assertSame(0, $document->query('ancestor::a', $button)->length);
 
         $this->assertSame(0, $document->query('.//a', $brand->item(0))->length);
+        $this->assertSame(0, $document->query('//*[contains(@class,"fi-sidebar-close-collapse-sidebar-btn") or contains(@class,"fi-sidebar-open-collapse-sidebar-btn")]')->length);
         $this->assertSame(1, $document->query('.//*[contains(@class,"ifv-brand-label")]', $button)->length);
         $this->assertSame(0, $document->query('.//img[not(@alt="")]', $brand->item(0))->length);
     }
@@ -109,7 +110,7 @@ class HoverSidebarTest extends TestCase
     }
 
     #[DataProvider('activeResourcePaths')]
-    public function test_active_resource_link_retains_aria_current_in_the_hover_sidebar(string $path): void
+    public function test_active_resource_link_retains_aria_current_in_the_sidebar(string $path): void
     {
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));

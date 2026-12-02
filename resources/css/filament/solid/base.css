@@ -630,7 +630,6 @@
 .fi-body {
     background-color: var(--gray-100);
     font-family: var(--font-family), ui-sans-serif, system-ui, sans-serif;
-    --fhs-sidebar-bg: var(--gray-900);
 }
 
 .dark .fi-body {
@@ -805,120 +804,31 @@
     color: var(--primary-400);
 }
 
-/* Keep the icon rail aligned while the flyout reveals its full-width content. */
+/* Collapsed menu (desktop): a narrow icon bar that does not expand on hover. The app icon, the menu icons
+   and the avatar are centred; labels, group headings, search and bell are hidden by Filament or below. */
 @media (width >= 64rem) {
-    body.fhs #fi-main-sidebar {
-        --ifv-sidebar-duration: 220ms;
-        --ifv-sidebar-easing: cubic-bezier(0.22, 1, 0.36, 1);
-        overflow-x: clip;
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-header {
+        justify-content: center;
+        padding-inline: 0;
     }
 
-    body.fhs:not(.fhs-pinned) #fi-main-sidebar {
-        transition: width var(--ifv-sidebar-duration) var(--ifv-sidebar-easing),
-            box-shadow var(--ifv-sidebar-duration) ease;
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav {
+        padding-inline: 0;
     }
 
-    body.fhs #fi-main-sidebar :is(.fi-sidebar-header, .fi-sidebar-header-controls) {
-        width: var(--sidebar-width);
-        flex-shrink: 0;
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-nav-groups {
+        width: 2.5rem;
+        margin-inline: auto;
     }
 
-    body.fhs #fi-main-sidebar .fi-sidebar-nav {
-        width: var(--sidebar-width);
-        padding-inline: 0.5rem;
-        scrollbar-gutter: stable;
-        overflow-anchor: none;
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) :is(.fi-sidebar-item-btn, .fi-sidebar-group-dropdown-trigger-btn) {
+        justify-content: center;
+        padding-inline: 0;
     }
 
-    body.fhs #fi-main-sidebar .fi-sidebar-nav-groups {
-        width: 100%;
-        margin-inline: 0;
-    }
-
-    body.fhs #fi-main-sidebar .fi-sidebar-item-btn,
-    body.fhs #fi-main-sidebar .fi-sidebar-group-dropdown-trigger-btn {
-        justify-content: flex-start;
-        padding-inline: 0.5rem;
-    }
-
-    body.fhs #fi-main-sidebar :is(.fi-sidebar-item-label, .fi-sidebar-item-badge-ctn, .fi-user-menu-trigger-text, .ifv-brand-label) {
-        display: block !important;
-        opacity: 1 !important;
-        transition: opacity 160ms ease !important;
-        transition-delay: 0ms !important;
-    }
-
-    body.fhs #fi-main-sidebar .ifv-brand-label {
-        display: flex !important;
-    }
-
-    body.fhs #fi-main-sidebar .ifv-sidebar-notifications {
-        transition: opacity 160ms ease;
-    }
-
-    /* On the collapsed rail only the app icon stays in the header; the bell returns with the expanded menu. */
-    body.fhs #fi-main-sidebar:not(.fi-sidebar-open) .ifv-sidebar-notifications {
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-    }
-
-    body.fhs #fi-main-sidebar .fi-sidebar-header-controls {
-        display: flex !important;
-        height: 2.75rem;
-        padding-block: 0;
-        overflow: hidden;
-        opacity: 1;
-        transition: height var(--ifv-sidebar-duration) var(--ifv-sidebar-easing), opacity 160ms ease;
-    }
-
-    body.fhs #fi-main-sidebar .ifv-sidebar-tools {
-        padding-top: 0.25rem;
-    }
-
-    body.fhs #fi-main-sidebar .fi-sidebar-group-btn {
-        display: flex !important;
-        height: 1.5rem;
-        min-height: 0;
-        padding-block: 0;
-        overflow: hidden;
-        opacity: 1 !important;
-        transition: height var(--ifv-sidebar-duration) var(--ifv-sidebar-easing), opacity 160ms ease !important;
-        transition-delay: 0ms !important;
-    }
-
-    body.fhs #fi-main-sidebar .fi-sidebar-group-collapse-btn {
-        width: 1.25rem;
-        height: 1.25rem;
-    }
-
-    body.fhs #fi-main-sidebar .fi-sidebar-group-items {
-        transition-delay: 0ms !important;
-    }
-
-    body.fhs #fi-main-sidebar .fi-sidebar-footer .fi-user-menu-trigger {
-        justify-content: flex-start;
-        padding-inline-start: 0.25rem;
-    }
-
-    body.fhs #fi-main-sidebar:not(.fi-sidebar-open) :is(.fi-sidebar-item-label, .fi-sidebar-item-badge-ctn, .fi-user-menu-trigger-text, .fi-user-menu-trigger > .fi-icon, .ifv-brand-label) {
-        opacity: 0 !important;
-        visibility: hidden;
-        pointer-events: none;
-    }
-
-    body.fhs #fi-main-sidebar:not(.fi-sidebar-open) :is(.fi-sidebar-header-controls, .fi-sidebar-group-btn) {
-        height: 0;
-        opacity: 0 !important;
-        visibility: hidden;
-        pointer-events: none;
-    }
-}
-
-@media (width >= 64rem) and (prefers-reduced-motion: reduce) {
-    body.fhs #fi-main-sidebar,
-    body.fhs #fi-main-sidebar :is(.fi-sidebar-header-controls, .fi-sidebar-group-btn, .fi-sidebar-item-label, .fi-sidebar-item-badge-ctn, .fi-user-menu-trigger-text, .ifv-brand-label, .ifv-sidebar-notifications) {
-        transition: none !important;
+    .fi-body-has-sidebar-collapsible-on-desktop .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-footer .fi-user-menu-trigger {
+        justify-content: center;
+        padding-inline: 0;
     }
 }
 
@@ -941,7 +851,7 @@
     border-bottom-color: var(--gray-800);
 }
 
-.fi-topbar:has(.ifv-brand) > :is(.fhs-pin-btn-ctn, .fi-topbar-open-sidebar-btn, .fi-topbar-close-sidebar-btn, .fi-topbar-start) {
+.fi-topbar:has(.ifv-brand) > :is(.fi-topbar-open-sidebar-btn, .fi-topbar-close-sidebar-btn, .fi-topbar-start) {
     display: none;
 }
 

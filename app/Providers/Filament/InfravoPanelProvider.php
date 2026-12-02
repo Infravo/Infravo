@@ -55,7 +55,6 @@ use MortalKiller\FilamentPageHeader\PageHeaderPlugin;
 use Packstub\Flow\FlowPlugin;
 use Relaticle\Flowforge\FlowforgePlugin;
 use Rmsramos\Activitylog\ActivitylogPlugin;
-use VitisStudio\FilamentHoverSidebar\HoverSidebarPlugin;
 
 class InfravoPanelProvider extends PanelProvider
 {
@@ -75,6 +74,7 @@ class InfravoPanelProvider extends PanelProvider
             ->monoFont('JetBrains Mono', provider: LocalFontProvider::class)
             ->sidebarWidth('16.5rem')
             ->collapsedSidebarWidth('4.5rem')
+            ->sidebarCollapsibleOnDesktop()
             ->topbar(false)
             ->login()
             ->profile(EditProfile::class)
@@ -115,7 +115,6 @@ class InfravoPanelProvider extends PanelProvider
                     ->navigationGroup('Automation')
                     ->authorize(fn (): bool => Filament::auth()->user()?->hasRole('super_admin') ?? false)
                     ->withoutApprovalsPage(),
-                HoverSidebarPlugin::make()->openDelay(0)->closeDelay(100)->pinnedByDefault(true),
                 FilamentRightClickPlugin::make(),
 
                 FilamentShieldPlugin::make()->navigationGroup('Administration'),

@@ -24,7 +24,6 @@
     --solid-muted: #71717a;
     --solid-active: #e9e9ec;
     --solid-accent: #1d4ed8;
-    --fhs-sidebar-bg: var(--solid-sidebar);
     background: var(--solid-canvas);
     color: var(--solid-text);
 }

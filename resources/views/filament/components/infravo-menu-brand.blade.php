@@ -3,32 +3,23 @@
     $logoInMenu = $branding->menuShowsLogo();
     $iconAndName = $branding->menuShowsIconAndName();
 @endphp
-{{-- The whole brand is the menu button: on desktop it collapses the menu to the icon rail and expands it again, on phones it opens the menu. --}}
+{{-- The whole brand is the menu button: on desktop it collapses the menu to the icon bar and expands it again, on phones it opens the menu. --}}
 <div
     x-cloak
-    x-data="{ isDesktop: window.matchMedia('(min-width: 1024px)').matches }"
-    x-on:resize.window="isDesktop = window.matchMedia('(min-width: 1024px)').matches"
     @class(['ifv-brand', 'ifv-custom-brand-menu' => $branding->customBrand(), 'ifv-logo-brand' => $logoInMenu])
 >
     <button
         type="button"
         class="ifv-brand-toggle"
-        aria-label="{{ __('Open menu') }}"
+        aria-label="{{ __('Collapse menu') }}"
         aria-controls="fi-main-sidebar"
-        aria-expanded="false"
-        x-bind:aria-label="isDesktop
-            ? ($store.fhs.pinned ? @js(__('Collapse menu')) : @js(__('Expand menu and keep it open')))
-            : ($store.sidebar.isOpen ? @js(__('Close menu')) : @js(__('Open menu')))"
-        x-bind:title="isDesktop ? ($store.fhs.pinned ? @js(__('Collapse menu')) : @js(__('Expand menu and keep it open'))) : null"
+        aria-expanded="true"
+        x-bind:aria-label="$store.sidebar.isMobile
+            ? ($store.sidebar.isOpen ? @js(__('Close menu')) : @js(__('Open menu')))
+            : ($store.sidebar.isOpen ? @js(__('Collapse menu')) : @js(__('Expand menu')))"
+        x-bind:title="$store.sidebar.isMobile ? null : ($store.sidebar.isOpen ? @js(__('Collapse menu')) : @js(__('Expand menu')))"
         x-bind:aria-expanded="$store.sidebar.isOpen.toString()"
-        x-effect="isDesktop
-            ? $el.setAttribute('aria-pressed', $store.fhs.pinned.toString())
-            : $el.removeAttribute('aria-pressed')"
-        {{-- On the collapsed rail the hover sidebar swallows the first click to only peek; peeking on press lets the click pin the menu. --}}
-        x-on:pointerdown="if (isDesktop && $el.closest('.fi-sidebar') && ! $store.fhs.pinned) { $store.fhs.peekNow(true) }"
-        x-on:click="isDesktop
-            ? $store.fhs.togglePin()
-            : ($store.sidebar.isOpen ? $store.sidebar.close() : $store.sidebar.open())"
+        x-on:click="$store.sidebar.isOpen ? $store.sidebar.close() : $store.sidebar.open()"
     >
         <span class="ifv-brand-mark" aria-hidden="true">
             <span class="ifv-brand-tile">

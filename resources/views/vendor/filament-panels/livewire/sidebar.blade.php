@@ -44,56 +44,7 @@
             <header
                 class="fi-sidebar-header"
             >
-                @if ((! $hasTopbar) && $isSidebarCollapsibleOnDesktop)
-                    <x-filament::icon-button
-                        color="gray"
-                        :icon="$isRtl ? \Filament\Support\Icons\Heroicon::OutlinedChevronLeft : \Filament\Support\Icons\Heroicon::OutlinedChevronRight"
-                        {{-- @deprecated Use `PanelsIconAlias::SIDEBAR_EXPAND_BUTTON_RTL` instead of `PanelsIconAlias::SIDEBAR_EXPAND_BUTTON` for RTL. --}}
-                        :icon-alias="
-                            $isRtl
-                            ? [
-                                \Filament\View\PanelsIconAlias::SIDEBAR_EXPAND_BUTTON_RTL,
-                                \Filament\View\PanelsIconAlias::SIDEBAR_EXPAND_BUTTON,
-                            ]
-                            : \Filament\View\PanelsIconAlias::SIDEBAR_EXPAND_BUTTON
-                        "
-                        icon-size="lg"
-                        :label="__('filament-panels::layout.actions.sidebar.expand.label')"
-                        x-cloak
-                        x-data="{}"
-                        aria-controls="fi-main-sidebar"
-                        x-bind:aria-expanded="$store.sidebar.isOpen"
-                        x-on:click="$store.sidebar.open()"
-                        x-show="! $store.sidebar.isOpen"
-                        class="fi-sidebar-open-collapse-sidebar-btn"
-                    />
-                @endif
-
-                @if ((! $hasTopbar) && ($isSidebarCollapsibleOnDesktop || $isSidebarFullyCollapsibleOnDesktop))
-                    <x-filament::icon-button
-                        color="gray"
-                        :icon="$isRtl ? \Filament\Support\Icons\Heroicon::OutlinedChevronRight : \Filament\Support\Icons\Heroicon::OutlinedChevronLeft"
-                        {{-- @deprecated Use `PanelsIconAlias::SIDEBAR_COLLAPSE_BUTTON_RTL` instead of `PanelsIconAlias::SIDEBAR_COLLAPSE_BUTTON` for RTL. --}}
-                        :icon-alias="
-                            $isRtl
-                            ? [
-                                \Filament\View\PanelsIconAlias::SIDEBAR_COLLAPSE_BUTTON_RTL,
-                                \Filament\View\PanelsIconAlias::SIDEBAR_COLLAPSE_BUTTON,
-                            ]
-                            : \Filament\View\PanelsIconAlias::SIDEBAR_COLLAPSE_BUTTON
-                        "
-                        icon-size="lg"
-                        :label="__('filament-panels::layout.actions.sidebar.collapse.label')"
-                        x-cloak
-                        x-data="{}"
-                        aria-controls="fi-main-sidebar"
-                        x-bind:aria-expanded="$store.sidebar.isOpen"
-                        x-on:click="$store.sidebar.close()"
-                        x-show="$store.sidebar.isOpen"
-                        class="fi-sidebar-close-collapse-sidebar-btn"
-                    />
-                @endif
-
+                {{-- No collapse chevrons: the brand (SIDEBAR_LOGO_BEFORE) is the button that collapses and expands the menu. --}}
                 {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::SIDEBAR_LOGO_BEFORE) }}
 
                 <div
@@ -115,7 +66,7 @@
 
                 @if ($hasDatabaseNotificationsInSidebar)
                     {{-- The bell sits at the right end of the header, next to the brand that collapses the menu. --}}
-                    <div class="ifv-sidebar-notifications">
+                    <div class="ifv-sidebar-notifications" x-show="$store.sidebar.isOpen">
                         @livewire(filament()->getDatabaseNotificationsLivewireComponent(), [
                             'lazy' => filament()->hasLazyLoadedDatabaseNotifications(),
                             'position' => \Filament\Enums\DatabaseNotificationsPosition::Topbar,
