@@ -69,7 +69,7 @@ class SidebarNavigationTest extends TestCase
         $button = $buttons->item(0);
         $this->assertSame('button', $button->getAttribute('type'));
         $this->assertSame('Collapse menu', $button->getAttribute('aria-label'));
-        $this->assertSame("\$store.sidebar.isOpen ? \$store.sidebar.close() : \$store.sidebar.open()", $button->getAttribute('x-on:click'));
+        $this->assertSame('$store.sidebar.isOpen ? $store.sidebar.close() : $store.sidebar.open()', $button->getAttribute('x-on:click'));
         $this->assertSame('fi-main-sidebar', $button->getAttribute('aria-controls'));
         $this->assertSame(0, $document->query('ancestor::a', $button)->length);
 
