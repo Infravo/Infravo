@@ -18,7 +18,9 @@ use Asignua\FilamentSpreadsheetGrid\Columns\GridColumn;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
@@ -152,6 +154,10 @@ class IpAddressResource extends Resource
                     ->view('spreadsheet-grid::toolbar', fn (ListIpAddresses $livewire): array => [
                         'config' => $livewire->spreadsheetGridClientConfig(),
                     ]),
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->missingBulkProcessingFailureNotificationMessage(fn (int $failureCount): string => trans_choice('{1} :count address is still assigned to a device and was not deleted.|[2,*] :count addresses are still assigned to devices and were not deleted.', $failureCount, ['count' => $failureCount])),
+                ]),
             ])
             ->recordUrl(function (IpAddress $record, ListIpAddresses $livewire): ?string {
                 if ($livewire->isSpreadsheetGridActive()) {
@@ -183,6 +189,10 @@ class IpAddressResource extends Resource
                 GridColumn::make('mac_address')->label(__('MAC address'))->maxLength(17)->rules(['nullable', 'mac_address'])->searchable()->sortable()->toggleable()->extraCellAttributes(['class' => 'ifv-mono']),
                 GridColumn::make('note')->label(__('Note'))->maxLength(10000)->searchable()->toggleable(isToggledHiddenByDefault: true),
             ])->filters([
+                SelectFilter::make('subnet')->label(__('Subnet'))->multiple()->searchable()->preload()
+                    ->relationship('subnet', 'name', fn (Builder $query): Builder => $query->orderBy('name')->orderBy('cidr'))
+                    ->getOptionLabelFromRecordUsing(fn (Subnet $record): string => $record->name.' ('.$record->cidr.')')
+                    ->visible(fn (): bool => Gate::allows('viewAny', Subnet::class) && Gate::allows('view', new Subnet)),
                 SelectFilter::make('status')->label(__('Status'))->options(Locales::labels(IpAddress::STATUSES)),
                 SelectFilter::make('allocation_type')->label(__('Allocation type'))->options(Locales::labels(IpAddress::ALLOCATION_TYPES)),
             ])->recordActions([

@@ -39,8 +39,9 @@ class IpAddressPolicy
             && $user->can('Update:IpAddress');
     }
 
+    /** Deleting several addresses at once; each one is still checked individually. */
     public function deleteAny(User $user): bool
     {
-        return false;
+        return $user->can('Delete:IpAddress');
     }
 }

@@ -9,6 +9,9 @@ use App\Models\Role;
 use App\Models\Subnet;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Filament\Notifications\Livewire\Notifications;
+use Filament\Notifications\Notification;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -38,7 +41,7 @@ class IpSubnetTabsTest extends TestCase
             ->assertSeeHtmlInOrder(['All subnets', 'title="Standort (192.0.2.0/24)"', 'Standort', 'title="Standort (2001:db8::/64)"', 'Standort', 'Edit as spreadsheet'])
             ->assertDontSeeHtml('<span class="fi-tabs-item-label"> Standort (192.0.2.0/24)')
             ->assertDontSeeHtml('fi-ta-header-filter-cell');
-        $this->assertNull($page->instance()->getTable()->getFilter('subnet', withHidden: true));
+        $this->assertNotNull($page->instance()->getTable()->getFilter('subnet'));
         $page->set('activeTab', 'subnet-'.$ipv6->id)->assertCountTableRecords(0)
             ->assertSee('All subnets')->assertSee('Standort (192.0.2.0/24)')
             ->set('activeTab', 'all')->assertCountTableRecords(1);
@@ -170,6 +173,45 @@ class IpSubnetTabsTest extends TestCase
     public static function revokedSubnetPermissions(): array
     {
         return [['ViewAny:Subnet'], ['View:Subnet']];
+    }
+
+    public function test_several_addresses_can_be_deleted_at_once_except_those_assigned_to_a_device(): void
+    {
+        $this->loginReader(['ViewAny:Subnet', 'View:Subnet', 'Delete:IpAddress']);
+        $subnet = Subnet::factory()->create(['cidr' => '192.0.2.0/24']);
+        [$first, $second, $assigned] = collect(['192.0.2.1', '192.0.2.2', '192.0.2.3'])->map(fn (string $address): IpAddress => IpAddress::factory()->for($subnet)->create(['address' => $address]))->all();
+        Asset::factory()->create(['ip_address_id' => $assigned->id]);
+
+        Livewire::test(ListIpAddresses::class)->callTableBulkAction('delete', [$first, $second, $assigned]);
+
+        app(NotificationMailbox::class)->flush();
+        $notifications = new Notifications;
+        $notifications->mount();
+        $notifications->pullNotifications();
+        $this->assertSame([['Deleted 2 of 3', '<p>1 address is still assigned to a device and was not deleted.</p>']], $notifications->notifications->map(fn (Notification $notification): array => [$notification->getTitle(), $notification->getBody()])->values()->all());
+
+        $this->assertSame(['192.0.2.3'], IpAddress::query()->pluck('address')->all());
+    }
+
+    public function test_deleting_several_addresses_needs_the_delete_permission(): void
+    {
+        $this->loginReader(['ViewAny:Subnet', 'View:Subnet']);
+
+        Livewire::test(ListIpAddresses::class)->assertTableBulkActionHidden('delete');
+    }
+
+    public function test_addresses_can_be_filtered_by_several_subnets_when_subnets_are_readable(): void
+    {
+        $this->loginReader(['ViewAny:Subnet', 'View:Subnet']);
+        $office = IpAddress::factory()->for(Subnet::factory()->create(['cidr' => '192.0.2.0/24']))->create(['address' => '192.0.2.1']);
+        $servers = IpAddress::factory()->for(Subnet::factory()->create(['cidr' => '198.51.100.0/24']))->create(['address' => '198.51.100.1']);
+        $guests = IpAddress::factory()->for(Subnet::factory()->create(['cidr' => '203.0.113.0/24']))->create(['address' => '203.0.113.1']);
+
+        Livewire::test(ListIpAddresses::class)->filterTable('subnet', [$office->subnet_id, $servers->subnet_id])
+            ->assertCanSeeTableRecords([$office, $servers])->assertCanNotSeeTableRecords([$guests]);
+
+        $this->loginReader([]);
+        Livewire::test(ListIpAddresses::class)->assertTableFilterHidden('subnet');
     }
 
     private function loginReader(array $subnetPermissions): User

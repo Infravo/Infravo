@@ -4,6 +4,10 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Added
+- **Network → IP addresses:** select several addresses with the checkboxes and delete them together (Bulk actions → Delete selected). Addresses still assigned to a device are kept, and the message says how many. Needs the permission to delete IP addresses.
+- **Network → IP addresses:** a Subnet filter that takes one or more subnets, listed with name and CIDR. It is shown to users who can see subnets.
+
 ### Changed
 - **Tables** show 25 rows per page by default instead of 10. A different choice in the page-size selector (5, 10, 50 …) still applies until you sign out.
 

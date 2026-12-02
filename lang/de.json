@@ -2295,6 +2295,7 @@
     "up to :version": "bis :version",
     "wazuh.company.internal": "wazuh.firma.intern",
     "working days": "Arbeitstage",
+    "{1} :count address is still assigned to a device and was not deleted.|[2,*] :count addresses are still assigned to devices and were not deleted.": "{1} :count Adresse ist noch einem Gerät zugeordnet und wurde nicht gelöscht.|[2,*] :count Adressen sind noch Geräten zugeordnet und wurden nicht gelöscht.",
     "{1} :count item|[2,*] :count items": "{1} :count Position|[2,*] :count Positionen",
     "{1} in :count day|[2,*] in :count days": "{1} in :count Tag|[2,*] in :count Tagen",
     "{1} overdue by :count day|[2,*] overdue by :count days": "{1} seit :count Tag überschritten|[2,*] seit :count Tagen überschritten",
