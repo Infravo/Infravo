@@ -67,11 +67,11 @@ final class IpAllocation
     /** @param list<array{type: string, start: string, end: string}> $ranges */
     public static function contains(array $ranges, string $type, string $address): bool
     {
-        $type = self::rangeType($type);
+        $types = self::rangeTypes($type);
         $packed = inet_pton($address);
         foreach ($ranges as $range) {
             $start = inet_pton($range['start']);
-            if ($range['type'] === $type && strlen($start) === strlen($packed)
+            if (in_array($range['type'], $types, true) && strlen($start) === strlen($packed)
                 && strcmp($packed, $start) >= 0 && strcmp($packed, inet_pton($range['end'])) <= 0) {
                 return true;
             }
@@ -86,17 +86,31 @@ final class IpAllocation
      */
     public static function nextAvailable(array $ranges, string $type, iterable $occupiedAddresses): ?string
     {
-        $type = self::rangeType($type);
-        $ranges = array_values(array_filter($ranges, fn (array $range): bool => $range['type'] === $type));
-        if ($ranges === []) {
-            return null;
-        }
-        usort($ranges, fn (array $left, array $right): int => strcmp(inet_pton($left['start']), inet_pton($right['start'])));
         $occupied = [];
         foreach ($occupiedAddresses as $address) {
             $occupied[] = inet_pton($address);
         }
         sort($occupied, SORT_STRING);
+        foreach (self::rangeTypes($type) as $rangeType) {
+            $address = self::firstFree(array_values(array_filter($ranges, fn (array $range): bool => $range['type'] === $rangeType)), $occupied);
+            if ($address !== null) {
+                return $address;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  list<array{type: string, start: string, end: string}>  $ranges
+     * @param  list<string>  $occupied  packed addresses, sorted
+     */
+    private static function firstFree(array $ranges, array $occupied): ?string
+    {
+        if ($ranges === []) {
+            return null;
+        }
+        usort($ranges, fn (array $left, array $right): int => strcmp(inet_pton($left['start']), inet_pton($right['start'])));
         $index = 0;
         foreach ($ranges as $range) {
             $candidate = inet_pton($range['start']);
@@ -135,9 +149,15 @@ final class IpAllocation
         return null;
     }
 
-    public static function rangeType(string $type): string
+    /**
+     * The range types an address of this allocation type may lie in, in the order free addresses are suggested.
+     * A DHCP Fixed reservation fits in any range, static or DHCP; suggestions come from the DHCP pool first.
+     *
+     * @return list<string>
+     */
+    public static function rangeTypes(string $type): array
     {
-        return $type === 'dhcp_fixed' ? 'dhcp' : $type;
+        return $type === 'dhcp_fixed' ? ['dhcp', 'static'] : [$type];
     }
 
     public static function describe(mixed $ranges): string

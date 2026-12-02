@@ -47,16 +47,37 @@ class DhcpFixedTest extends TestCase
         Livewire::test(ListIpAddresses::class)->filterTable('allocation_type', 'dhcp_fixed')->assertCanSeeTableRecords([$ip]);
     }
 
-    public function test_dhcp_fixed_cannot_be_saved_in_a_static_range(): void
+    public function test_dhcp_fixed_can_be_saved_in_a_static_range_but_not_outside_every_range(): void
     {
         $this->loginAdministrator();
         $subnet = $this->configuredSubnet();
+        $create = fn (string $address) => Livewire::test(CreateIpAddress::class)->set('data.subnet_id', $subnet->id)->set('data.asset_id', Asset::factory()->create()->id)
+            ->set('data.allocation_type', 'dhcp_fixed')->set('data.address', $address)->call('create');
 
-        Livewire::test(CreateIpAddress::class)->set('data.subnet_id', $subnet->id)->set('data.asset_id', Asset::factory()->create()->id)->set('data.allocation_type', 'dhcp_fixed')
-            ->set('data.address', '192.0.2.1')->call('create')->assertHasFormErrors(['address'])
-            ->assertSee('The IP address is not in any DHCP Fixed allocation range');
+        $create('192.0.2.1')->assertHasNoFormErrors();
+        $create('192.0.2.200')->assertHasFormErrors(['address'])->assertSee('The IP address is not in any allocation range of the selected subnet.');
 
-        $this->assertDatabaseCount('ip_addresses', 0);
+        $this->assertSame(['192.0.2.1'], IpAddress::query()->pluck('address')->all());
+        $this->assertSame('dhcp_fixed', IpAddress::query()->sole()->allocation_type);
+    }
+
+    public function test_dhcp_fixed_suggestions_fall_back_to_static_ranges_when_there_is_no_dhcp_pool(): void
+    {
+        $subnet = Subnet::factory()->withAllocationRanges([['type' => 'static', 'start' => '.10', 'end' => '.20']])->create(['cidr' => '192.0.2.0/24']);
+        IpAddress::factory()->for($subnet)->create(['address' => '192.0.2.10', 'allocation_type' => 'static']);
+
+        $this->assertSame('192.0.2.11', $subnet->nextAvailableAddress('dhcp_fixed'));
+        $this->assertNull($subnet->nextAvailableAddress('dhcp'));
+    }
+
+    public function test_moving_a_static_range_keeps_fixed_reservations_that_still_lie_in_any_range(): void
+    {
+        $subnet = $this->configuredSubnet();
+        IpAddress::factory()->for($subnet)->create(['address' => '192.0.2.51', 'allocation_type' => 'dhcp_fixed']);
+
+        $subnet->update(['allocation_ranges' => [['type' => 'static', 'start' => '.1', 'end' => '.60'], ['type' => 'dhcp', 'start' => '.61', 'end' => '.100']]]);
+
+        $this->assertSame('192.0.2.60', $subnet->fresh()->allocation_ranges[0]['end']);
     }
 
     public function test_changing_the_dhcp_pool_cannot_strand_fixed_reservations(): void
@@ -98,7 +119,7 @@ class DhcpFixedTest extends TestCase
         $subnet = $this->configuredSubnet();
         $path = tempnam(sys_get_temp_dir(), 'dhcp-fixed-');
         try {
-            file_put_contents($path, "IP-Adresse,Vergabetyp\n192.0.2.51,DHCP Fixed\n192.0.2.52,dhcp_fixed\n192.0.2.1,DHCP Fixed\n");
+            file_put_contents($path, "IP-Adresse,Vergabetyp\n192.0.2.51,DHCP Fixed\n192.0.2.52,dhcp_fixed\n192.0.2.200,DHCP Fixed\n");
 
             $result = (new ImportRunner(ReaderFactory::make($path, 'ips.csv'), IpAddressImporter::class,
                 ['address' => 'IP-Adresse', 'allocation_type' => 'Vergabetyp'], ['subnet_id' => $subnet->id], syncRowLimit: 2000,
@@ -107,7 +128,7 @@ class DhcpFixedTest extends TestCase
             $this->assertSame(2, $result->created);
             $this->assertSame(1, $result->failed());
             $this->assertSame(2, IpAddress::query()->where('allocation_type', 'dhcp_fixed')->count());
-            $this->assertDatabaseMissing('ip_addresses', ['address' => '192.0.2.1']);
+            $this->assertDatabaseMissing('ip_addresses', ['address' => '192.0.2.200']);
         } finally {
             unlink($path);
         }

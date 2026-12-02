@@ -80,7 +80,9 @@ class IpAddress extends Model
             }
             if ($ipAddress->allocation_type !== null && ! empty($subnet->allocation_ranges)
                 && ! IpAllocation::contains($subnet->allocation_ranges, $ipAddress->allocation_type, $ipAddress->address)) {
-                throw ValidationException::withMessages(['address' => __('The IP address is not in any :type allocation range of the selected subnet.', ['type' => __(self::ALLOCATION_TYPES[$ipAddress->allocation_type])])]);
+                throw ValidationException::withMessages(['address' => $ipAddress->allocation_type === 'dhcp_fixed'
+                    ? __('The IP address is not in any allocation range of the selected subnet.')
+                    : __('The IP address is not in any :type allocation range of the selected subnet.', ['type' => __(self::ALLOCATION_TYPES[$ipAddress->allocation_type])])]);
             }
             Validator::make(['address' => $ipAddress->address], [
                 'address' => [Rule::unique('ip_addresses', 'address')->where('subnet_id', $subnet->getKey())->ignore($ipAddress->getKey())],

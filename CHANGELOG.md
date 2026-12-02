@@ -9,6 +9,7 @@ All notable changes to Infravo. Every release needs a section here before it is 
 - **Network → IP addresses:** a Subnet filter that takes one or more subnets, listed with name and CIDR. It is shown to users who can see subnets.
 
 ### Changed
+- **IP addresses:** a DHCP Fixed address can lie in any allocation range of its subnet, static or DHCP. Before, it had to be in a DHCP range. Addresses outside every range are still rejected. The suggested free address still comes from the DHCP ranges first and, if there is none or it is full, from the static ranges. This applies to the form, the spreadsheet editor, imports, the REST API and the MCP server.
 - **Tables** show 25 rows per page by default instead of 10. A different choice in the page-size selector (5, 10, 50 …) still applies until you sign out.
 
 ## [1.0.9] - 2026-12-01

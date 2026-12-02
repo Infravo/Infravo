@@ -281,7 +281,7 @@ class IpAddressResource extends Resource
         if (empty($subnet->allocation_ranges)) {
             return __('No allocation ranges configured. Please enter a usable IP address in the subnet manually.');
         }
-        if (! collect($subnet->allocation_ranges)->contains('type', IpAllocation::rangeType($type))) {
+        if (collect($subnet->allocation_ranges)->whereIn('type', IpAllocation::rangeTypes($type))->isEmpty()) {
             return __('No allocation range is configured for :type. Please create a matching range in the subnet first.', ['type' => __(IpAddress::ALLOCATION_TYPES[$type])]);
         }
         if ($subnet->nextAvailableAddress($type) === null) {

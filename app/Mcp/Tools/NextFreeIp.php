@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('next_free_ip')]
-#[Description('Suggests the next free IP address of a subnet for an allocation type (static, dhcp or dhcp_fixed), based on the configured allocation ranges. Returns null if no range is configured or the pool is exhausted. The address is only a suggestion and is not reserved.')]
+#[Description('Suggests the next free IP address of a subnet for an allocation type (static, dhcp or dhcp_fixed), based on the configured allocation ranges. dhcp_fixed reservations may lie in static or DHCP ranges; the suggestion comes from the DHCP ranges first. Returns null if no range is configured or the pool is exhausted. The address is only a suggestion and is not reserved.')]
 #[IsReadOnly]
 class NextFreeIp extends InfravoTool
 {

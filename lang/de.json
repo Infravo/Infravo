@@ -1880,6 +1880,7 @@
     "The IP address :address (:type) would be outside its allocation range. Adjust the IP assignment first.": "Die IP-Adresse :address (:type) würde außerhalb ihres Vergabebereichs liegen. Zuerst die IP-Zuordnung anpassen.",
     "The IP address and subnet must use the same IP version.": "IP-Adresse und Subnetz müssen dieselbe IP-Version verwenden.",
     "The IP address is not in any :type allocation range of the selected subnet.": "Die IP-Adresse liegt in keinem :type-Vergabebereich des gewählten Subnetzes.",
+    "The IP address is not in any allocation range of the selected subnet.": "Die IP-Adresse liegt in keinem Vergabebereich des gewählten Subnetzes.",
     "The IP address is outside the selected subnet.": "Die IP-Adresse liegt außerhalb des gewählten Subnetzes.",
     "The IPv4 broadcast address cannot be used as a host address in subnets up to /30.": "Die IPv4-Broadcast-Adresse ist in Subnetzen bis /30 nicht als Host-Adresse nutzbar.",
     "The IPv4 network address cannot be used as a host address in subnets up to /30.": "Die IPv4-Netzadresse ist in Subnetzen bis /30 nicht als Host-Adresse nutzbar.",
