@@ -4,6 +4,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.10] - 2026-12-02
+
 ### Added
 - **Network → Subnets:** the detail page lists the subnet's IP addresses in a table with search (address, hostname, function, MAC address, device, note) and the status and allocation type filters. A click on a row opens the address. Shown to users who can see IP addresses.
 - **Network → IP addresses:** select several addresses with the checkboxes and delete them together (Bulk actions → Delete selected). Addresses still assigned to a device are kept, and the message says how many. Needs the permission to delete IP addresses.
@@ -22,6 +24,10 @@ All notable changes to Infravo. Every release needs a section here before it is 
 ### Fixed
 - Collapsing the menu only hid the labels: the menu kept its full width and covered part of the page.
 - The "IP addresses" button on a subnet's detail page opened the list of all addresses. It now opens the list with that subnet's tab selected.
+
+### Upgrade notes
+- No database, `.env` or Compose changes; CLI 1.0.6 or newer is enough, as before.
+- Bulk deletion of IP addresses uses the existing permission to delete IP addresses; no new permission has to be granted.
 
 ## [1.0.9] - 2026-12-01
 
@@ -156,7 +162,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.9...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.10...HEAD
+[1.0.10]: https://github.com/Infravo/Infravo/compare/v1.0.9...v1.0.10
 [1.0.9]: https://github.com/Infravo/Infravo/compare/v1.0.8...v1.0.9
 [1.0.8]: https://github.com/Infravo/Infravo/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/Infravo/Infravo/compare/v1.0.6...v1.0.7
