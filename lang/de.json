@@ -1058,6 +1058,7 @@
     "No": "Nein",
     "No CVEs loaded yet. The first retrieval runs at the next scheduled run or with :command.": "Noch keine CVEs geladen. Der erste Abruf erfolgt beim nächsten planmäßigen Lauf oder mit :command.",
     "No CVEs yet": "Noch keine CVEs",
+    "No IP addresses are recorded in this subnet yet.": "In diesem Subnetz sind noch keine IP-Adressen erfasst.",
     "No IP addresses yet": "Noch keine IP-Adressen",
     "No Intune devices": "Keine Intune-Geräte",
     "No PowerShell scripts yet": "Noch keine PowerShell-Skripte",

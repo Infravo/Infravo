@@ -25,7 +25,7 @@ class ViewSubnet extends ViewRecord
         return [
             EditAction::make()->color('primary')->size('sm'),
             Action::make('addresses')->label(__('IP addresses'))->color('gray')->outlined()->size('sm')->visible(fn (): bool => IpAddressResource::canViewAny())
-                ->url(fn (): string => IpAddressResource::getUrl('index', ['tableFilters' => ['subnet' => ['value' => $this->getRecord()->getKey()]]])),
+                ->url(fn (): string => IpAddressResource::getUrl('index', ['tab' => 'subnet-'.$this->getRecord()->getKey()])),
             SpreadsheetImportAction::make('importIpAddresses')->label(__('Import IP addresses'))->color('gray')->outlined()->size('sm')
                 ->modalHeading(__('Import IP addresses into :cidr', ['cidr' => $this->getRecord()->cidr]))
                 ->modalDescription(__('XLSX, CSV or TSV, at most 2,000 data rows and 10 MB. Map the columns of your file below; only the IP address is required. Existing addresses in this subnet are updated. Empty status and allocation type values keep the previous value; empty text fields clear it.'))

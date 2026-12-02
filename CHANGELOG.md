@@ -5,12 +5,16 @@ All notable changes to Infravo. Every release needs a section here before it is 
 ## [Unreleased]
 
 ### Added
+- **Network → Subnets:** the detail page lists the subnet's IP addresses in a table with search (address, hostname, function, MAC address, device, note) and the status and allocation type filters. A click on a row opens the address. Shown to users who can see IP addresses.
 - **Network → IP addresses:** select several addresses with the checkboxes and delete them together (Bulk actions → Delete selected). Addresses still assigned to a device are kept, and the message says how many. Needs the permission to delete IP addresses.
 - **Network → IP addresses:** a Subnet filter that takes one or more subnets, listed with name and CIDR. It is shown to users who can see subnets.
 
 ### Changed
 - **IP addresses:** a DHCP Fixed address can lie in any allocation range of its subnet, static or DHCP. Before, it had to be in a DHCP range. Addresses outside every range are still rejected. The suggested free address still comes from the DHCP ranges first and, if there is none or it is full, from the static ranges. This applies to the form, the spreadsheet editor, imports, the REST API and the MCP server.
 - **Tables** show 25 rows per page by default instead of 10. A different choice in the page-size selector (5, 10, 50 …) still applies until you sign out.
+
+### Fixed
+- The "IP addresses" button on a subnet's detail page opened the list of all addresses. It now opens the list with that subnet's tab selected.
 
 ## [1.0.9] - 2026-12-01
 

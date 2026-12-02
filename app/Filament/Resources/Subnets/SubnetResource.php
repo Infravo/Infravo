@@ -9,6 +9,7 @@ use App\Filament\Resources\Subnets\Pages\CreateSubnet;
 use App\Filament\Resources\Subnets\Pages\EditSubnet;
 use App\Filament\Resources\Subnets\Pages\ListSubnets;
 use App\Filament\Resources\Subnets\Pages\ViewSubnet;
+use App\Filament\Resources\Subnets\RelationManagers\IpAddressesRelationManager;
 use App\IpAllocation;
 use App\IpNetwork;
 use App\Locales;
@@ -183,6 +184,11 @@ class SubnetResource extends Resource
     public static function canDelete(Model $record): bool
     {
         return parent::canDelete($record) && ! $record->ipAddresses()->exists();
+    }
+
+    public static function getRelations(): array
+    {
+        return [IpAddressesRelationManager::class];
     }
 
     public static function getPages(): array
