@@ -16,6 +16,9 @@ All notable changes to Infravo. Every release needs a section here before it is 
 - **IP addresses:** a DHCP Fixed address can lie in any allocation range of its subnet, static or DHCP. Before, it had to be in a DHCP range. Addresses outside every range are still rejected. The suggested free address still comes from the DHCP ranges first and, if there is none or it is full, from the static ranges. This applies to the form, the spreadsheet editor, imports, the REST API and the MCP server.
 - **Tables** show 25 rows per page by default instead of 10. A different choice in the page-size selector (5, 10, 50 …) still applies until you sign out.
 
+### Removed
+- The add-on that opened the collapsed menu on hover (`vitisstudio/filament-hover-sidebar`) together with the icon set it pulled in; the menu now uses Filament's own collapsible sidebar.
+
 ### Fixed
 - Collapsing the menu only hid the labels: the menu kept its full width and covered part of the page.
 - The "IP addresses" button on a subnet's detail page opened the list of all addresses. It now opens the list with that subnet's tab selected.
