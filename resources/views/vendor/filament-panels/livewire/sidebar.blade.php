@@ -112,10 +112,20 @@
                 </div>
 
                 {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::SIDEBAR_LOGO_AFTER) }}
+
+                @if ($hasDatabaseNotificationsInSidebar)
+                    {{-- The bell sits at the right end of the header, next to the brand that collapses the menu. --}}
+                    <div class="ifv-sidebar-notifications">
+                        @livewire(filament()->getDatabaseNotificationsLivewireComponent(), [
+                            'lazy' => filament()->hasLazyLoadedDatabaseNotifications(),
+                            'position' => \Filament\Enums\DatabaseNotificationsPosition::Topbar,
+                        ])
+                    </div>
+                @endif
             </header>
         </div>
 
-        @if ($hasTenantMenu || $hasGlobalSearchInSidebar || $hasDatabaseNotificationsInSidebar)
+        @if ($hasTenantMenu || $hasGlobalSearchInSidebar)
             <div
                 @if ((! $hasTenantMenu) && ($isSidebarCollapsibleOnDesktop || $isSidebarFullyCollapsibleOnDesktop))
                     x-show="$store.sidebar.isOpen"
@@ -126,22 +136,11 @@
                     <x-filament-panels::tenant-menu />
                 @endif
 
-                @if ($hasGlobalSearchInSidebar || $hasDatabaseNotificationsInSidebar)
+                @if ($hasGlobalSearchInSidebar)
                     <div class="ifv-sidebar-tools">
-                        @if ($hasGlobalSearchInSidebar)
-                            <div class="ifv-sidebar-search">
-                                @include('filament.components.command-palette-trigger')
-                            </div>
-                        @endif
-
-                        @if ($hasDatabaseNotificationsInSidebar)
-                            <div class="ifv-sidebar-notifications">
-                                @livewire(filament()->getDatabaseNotificationsLivewireComponent(), [
-                                    'lazy' => filament()->hasLazyLoadedDatabaseNotifications(),
-                                    'position' => \Filament\Enums\DatabaseNotificationsPosition::Topbar,
-                                ])
-                            </div>
-                        @endif
+                        <div class="ifv-sidebar-search">
+                            @include('filament.components.command-palette-trigger')
+                        </div>
                     </div>
                 @endif
             </div>

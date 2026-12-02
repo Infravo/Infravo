@@ -32,12 +32,12 @@ class SettingsNavigation
     private static function sections(): array
     {
         return [
+            ['component' => SystemUpdates::class, 'label' => __('System updates'), 'group' => __('System settings')],
             ...collect(Settings::SECTIONS)->map(fn (array $section, string $key): array => [
                 'component' => Settings::class, 'label' => __($section['label']),
                 'group' => in_array($key, ['sso', 'invoices', 'intune', 'knowledge', 'smtp', 'siem', 'api'], true) ? __('Integrations') : __('System settings'),
                 'section' => $key, 'icon' => $section['icon'],
             ])->values()->all(),
-            ['component' => SystemUpdates::class, 'label' => __('System updates'), 'group' => __('System settings')],
             ['component' => MailTemplateResource::class, 'label' => __('E-mail templates'), 'group' => __('System settings')],
             ['component' => UserResource::class, 'label' => __('Users'), 'group' => __('Users & permissions')],
             ['component' => DepartmentResource::class, 'label' => __('Departments'), 'group' => __('Users & permissions')],
@@ -75,9 +75,11 @@ class SettingsNavigation
         return self::accessibleSections() !== [];
     }
 
+    /** "Settings" opens the first settings page; System updates sits on top of the menu but is not where Settings starts. */
     public static function landingUrl(): string
     {
-        $section = self::accessibleSections()[0] ?? null;
+        $sections = self::accessibleSections();
+        $section = collect($sections)->first(fn (array $section): bool => $section['component'] !== SystemUpdates::class) ?? $sections[0] ?? null;
 
         return $section === null ? Settings::getUrl() : $section['component']::getUrl();
     }

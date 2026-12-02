@@ -26,7 +26,7 @@ class HoverSidebarTest extends TestCase
             ->assertSee('/css/vitisstudio/filament-hover-sidebar/filament-hover-sidebar.css', false)
             ->assertSee('/js/vitisstudio/filament-hover-sidebar/filament-hover-sidebar.js', false)
             ->assertSee('window.fhsConfig', false)
-            ->assertSee('Open menu and keep it open')->assertSee('Close menu')
+            ->assertSee('Expand menu and keep it open')->assertSee('Collapse menu')
             ->assertDontSee('drilldown-sidebar')->assertDontSee('fi-dd-');
         $sidebar = $this->sidebar($response->getContent());
         $this->assertSame([
@@ -53,7 +53,7 @@ class HoverSidebarTest extends TestCase
         $this->assertSame(['/app'], $this->linkPaths($this->sidebar($response->getContent())));
     }
 
-    public function test_panel_brand_renders_separate_accessible_menu_button_and_dashboard_link(): void
+    public function test_the_whole_panel_brand_is_one_accessible_menu_button(): void
     {
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('panel_user', 'web'));
@@ -73,12 +73,8 @@ class HoverSidebarTest extends TestCase
         $this->assertSame('fi-main-sidebar', $button->getAttribute('aria-controls'));
         $this->assertSame(0, $document->query('ancestor::a', $button)->length);
 
-        $links = $document->query('.//a', $brand->item(0));
-        $this->assertSame(1, $links->length);
-        $link = $links->item(0);
-        $this->assertSame('/app', parse_url($link->getAttribute('href'), PHP_URL_PATH));
-        $this->assertSame('Infravo – Dashboard', $link->getAttribute('aria-label'));
-        $this->assertSame(0, $document->query('ancestor::button', $link)->length);
+        $this->assertSame(0, $document->query('.//a', $brand->item(0))->length);
+        $this->assertSame(1, $document->query('.//*[contains(@class,"ifv-brand-label")]', $button)->length);
         $this->assertSame(0, $document->query('.//img[not(@alt="")]', $brand->item(0))->length);
     }
 

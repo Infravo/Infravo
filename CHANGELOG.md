@@ -7,9 +7,12 @@ All notable changes to Infravo. Every release needs a section here before it is 
 ### Added
 - **Network → Subnets:** the detail page lists the subnet's IP addresses in a table with search (address, hostname, function, MAC address, device, note) and the status and allocation type filters. A click on a row opens the address. Shown to users who can see IP addresses.
 - **Network → IP addresses:** select several addresses with the checkboxes and delete them together (Bulk actions → Delete selected). Addresses still assigned to a device are kept, and the message says how many. Needs the permission to delete IP addresses.
+- **Settings → Branding → Show app icon and app name in the menu:** with an own logo, the top of the menu can show the app icon with the app name instead of the logo. Without an own app icon, the default icon is used. The sign-in page, e-mails and documents keep the logo.
 - **Network → IP addresses:** a Subnet filter that takes one or more subnets, listed with name and CIDR. It is shown to users who can see subnets.
 
 ### Changed
+- **Menu:** a click on the logo (or the app icon and name) at the top of the menu collapses it to the icon bar and expands it again; on phones it opens the menu. It no longer leads to the dashboard, which stays in the menu. The notification bell moved to the right end of the menu header, where the collapse button used to be, and is hidden while the menu is collapsed.
+- **Settings:** System updates is the first item of the settings menu. "Settings" still opens Branding.
 - **IP addresses:** a DHCP Fixed address can lie in any allocation range of its subnet, static or DHCP. Before, it had to be in a DHCP range. Addresses outside every range are still rejected. The suggested free address still comes from the DHCP ranges first and, if there is none or it is full, from the static ranges. This applies to the form, the spreadsheet editor, imports, the REST API and the MCP server.
 - **Tables** show 25 rows per page by default instead of 10. A different choice in the page-size selector (5, 10, 50 …) still applies until you sign out.
 

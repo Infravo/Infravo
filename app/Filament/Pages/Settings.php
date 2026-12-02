@@ -53,7 +53,7 @@ class Settings extends Page
     /** @var array<string, array{label:string, icon:string, fields:list<string>}> */
     public const array SECTIONS = [
         'branding' => ['label' => 'Branding', 'icon' => 'heroicon-o-paint-brush', 'fields' => [
-            'app_name', 'organization_name', 'show_app_name', 'show_app_name_documents', 'logo_light', 'logo_dark', 'favicon',
+            'app_name', 'organization_name', 'show_app_name', 'show_app_name_documents', 'menu_icon_and_name', 'logo_light', 'logo_dark', 'favicon',
             'remove_logo_light', 'remove_logo_dark', 'remove_favicon', 'accent_color', 'remove_accent_color',
         ]],
         'general' => ['label' => 'General', 'icon' => 'heroicon-o-adjustments-horizontal', 'fields' => [
@@ -307,6 +307,7 @@ class Settings extends Page
                     TextInput::make('app_name')->label(__('App name'))->required()->maxLength(80),
                     TextInput::make('organization_name')->label(__('Company / organization'))->maxLength(120),
                     Toggle::make('show_app_name')->label(__('Show app name below own logo'))->helperText(__('In the menu and on the sign-in page. Switch off for a logo with a built-in wordmark.'))->columnSpanFull(),
+                    Toggle::make('menu_icon_and_name')->label(__('Show app icon and app name in the menu'))->helperText(__('Instead of your own logo at the top of the menu. The sign-in page, e-mails and documents keep the logo. Without an own app icon, the default icon is used.'))->columnSpanFull(),
                     Toggle::make('show_app_name_documents')->label(__('Show app name in document headers'))->helperText(__('Below the logo in e-mails and in documents such as the handover protocol (PDF).'))->columnSpanFull(),
                     View::make('filament.components.settings-brand-preview')->columnSpanFull(),
                 ])->columns(2),

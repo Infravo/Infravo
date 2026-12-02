@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\Settings;
+use App\Filament\Pages\SystemUpdates;
+use App\Filament\SettingsNavigation;
 use App\Models\Role;
 use App\Models\User;
 use DOMDocument;
@@ -43,6 +45,16 @@ class SettingsNavigationTest extends TestCase
         }
 
         return new DOMXPath($document);
+    }
+
+    public function test_system_updates_is_the_first_settings_menu_item_while_settings_still_opens_branding(): void
+    {
+        $this->administrator();
+
+        $xpath = $this->document($this->get(Settings::getUrl())->assertOk());
+
+        $this->assertSame(SystemUpdates::getUrl(), $xpath->query('//*[@aria-label="Settings navigation"]//a')->item(0)?->getAttribute('href'));
+        $this->assertSame(Settings::getUrl(), SettingsNavigation::landingUrl());
     }
 
     public function test_main_navigation_contains_one_settings_entry_instead_of_administration_children(): void

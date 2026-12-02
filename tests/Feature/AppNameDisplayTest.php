@@ -63,18 +63,45 @@ class AppNameDisplayTest extends TestCase
         return (new DOMXPath($context->ownerDocument))->query($xpath, $context)->length;
     }
 
-    public function test_an_own_logo_shows_the_app_name_below_it_and_the_icon_only_as_the_collapsed_menu_button(): void
+    public function test_an_own_logo_shows_the_app_name_below_it_and_the_whole_brand_collapses_the_menu(): void
     {
         $this->brand(['show_app_name' => true]);
 
         $brand = $this->sidebarBrand();
 
         $this->assertStringContainsString('ifv-logo-brand', $brand->getAttribute('class'));
+        $this->assertSame(1, $this->nodeCount($brand, './/button[@aria-controls="fi-main-sidebar"]'));
+        $this->assertSame(0, $this->nodeCount($brand, './/a'));
         $this->assertSame(2, $this->nodeCount($brand, './/button//*[contains(@class,"ifv-brand-tile")]/img'));
-        $this->assertSame(1, $this->nodeCount($brand, './/button//*[contains(@class,"ifv-brand-collapse")]'));
-        $this->assertSame(2, $this->nodeCount($brand, './/a//*[contains(@class,"ifv-custom-wordmark")]/img'));
-        $this->assertSame('Northwind IT', trim((new DOMXPath($brand->ownerDocument))->query('.//a//*[contains(@class,"ifv-brand-caption")]', $brand)->item(0)->textContent));
+        $this->assertSame(2, $this->nodeCount($brand, './/button//*[contains(@class,"ifv-custom-wordmark")]/img'));
+        $this->assertSame('Northwind IT', trim((new DOMXPath($brand->ownerDocument))->query('.//button//*[contains(@class,"ifv-brand-caption")]', $brand)->item(0)->textContent));
         $this->assertSame(0, $this->nodeCount($brand, './/*[contains(@class,"ifv-custom-brand-name")]'));
+    }
+
+    public function test_the_menu_can_show_the_app_icon_and_name_instead_of_an_own_logo(): void
+    {
+        $this->brand(['show_app_name' => false, 'menu_icon_and_name' => true]);
+        $settings = app(ApplicationSettings::class);
+
+        $brand = $this->sidebarBrand();
+
+        $this->assertStringNotContainsString('ifv-logo-brand', $brand->getAttribute('class'));
+        $this->assertSame([$settings->iconUrl()], array_map(fn (DOMElement $image): string => $image->getAttribute('src'), iterator_to_array((new DOMXPath($brand->ownerDocument))->query('.//*[contains(@class,"ifv-brand-tile")]/img', $brand))));
+        $this->assertSame('Northwind IT', trim((new DOMXPath($brand->ownerDocument))->query('.//button//*[contains(@class,"ifv-custom-brand-name")]', $brand)->item(0)->textContent));
+        $this->assertSame(0, $this->nodeCount($brand, './/*[contains(@class,"ifv-custom-wordmark")]'));
+        $this->assertTrue($settings->menuShowsIconAndName());
+        $this->assertFalse($settings->menuShowsLogo());
+        auth()->logout();
+        $this->get('/app/login')->assertOk()->assertSee($settings->logoUrl(), false);
+    }
+
+    public function test_the_notification_bell_sits_in_the_menu_header_next_to_the_brand(): void
+    {
+        $brand = $this->sidebarBrand();
+        $xpath = new DOMXPath($brand->ownerDocument);
+
+        $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//header[contains(@class,"fi-sidebar-header")]/*[contains(@class,"ifv-sidebar-notifications")]')->length);
+        $this->assertSame(0, $xpath->query('//*[contains(@class,"fi-sidebar-header-controls")]//*[contains(@class,"ifv-sidebar-notifications")]')->length);
     }
 
     public function test_without_the_app_name_the_menu_shows_only_the_logo(): void
@@ -83,9 +110,9 @@ class AppNameDisplayTest extends TestCase
 
         $brand = $this->sidebarBrand();
 
-        $this->assertSame(2, $this->nodeCount($brand, './/a//*[contains(@class,"ifv-custom-wordmark")]/img'));
+        $this->assertSame(2, $this->nodeCount($brand, './/button//*[contains(@class,"ifv-custom-wordmark")]/img'));
         $this->assertSame(0, $this->nodeCount($brand, './/*[contains(@class,"ifv-brand-caption")]'));
-        $this->assertSame(0, $this->nodeCount($brand, './/a//*[contains(@class,"ifv-brand-tile")]'));
+        $this->assertSame(0, $this->nodeCount($brand, './/*[contains(@class,"ifv-brand-label")]//*[contains(@class,"ifv-brand-tile")]'));
     }
 
     public function test_a_custom_name_without_an_own_logo_stays_next_to_the_app_icon(): void
@@ -95,7 +122,7 @@ class AppNameDisplayTest extends TestCase
         $brand = $this->sidebarBrand();
 
         $this->assertStringNotContainsString('ifv-logo-brand', $brand->getAttribute('class'));
-        $this->assertSame('Northwind IT', trim((new DOMXPath($brand->ownerDocument))->query('.//a//*[contains(@class,"ifv-custom-brand-name")]', $brand)->item(0)->textContent));
+        $this->assertSame('Northwind IT', trim((new DOMXPath($brand->ownerDocument))->query('.//button//*[contains(@class,"ifv-custom-brand-name")]', $brand)->item(0)->textContent));
         $this->assertFalse(app(ApplicationSettings::class)->showsNameBelowLogo());
     }
 

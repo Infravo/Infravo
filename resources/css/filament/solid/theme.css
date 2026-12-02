@@ -73,11 +73,12 @@
 }
 
 .fi-sidebar .ifv-brand {
+    min-width: 0;
+    flex-shrink: 1;
     margin: 0;
-    gap: 0.125rem;
 }
 
-.fi-sidebar:not(.fi-sidebar-open) .ifv-brand-home {
+.fi-sidebar:not(.fi-sidebar-open) .ifv-brand-label {
     display: none;
 }
 
