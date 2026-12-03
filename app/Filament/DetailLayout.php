@@ -30,6 +30,20 @@ class DetailLayout
         ]);
     }
 
+    /**
+     * Key-value cards side by side across the full width, with the main content below them.
+     *
+     * @param  array<int, Section>  $cards
+     * @param  array<int, Component>  $main
+     */
+    public static function cardsOnTop(Schema $schema, array $cards, array $main): Schema
+    {
+        return $schema->columns(1)->components([
+            Grid::make(['default' => 1, 'xl' => count($cards)])->schema($cards)->extraAttributes(['class' => 'infravo-detail-cards']),
+            Group::make($main),
+        ]);
+    }
+
     public static function stat(TextEntry $entry): Section
     {
         return Section::make()->schema([$entry->size(TextSize::Large)->weight(FontWeight::Bold)])->extraAttributes(['class' => 'infravo-stat-card']);

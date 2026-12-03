@@ -110,15 +110,7 @@ class SubnetResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
-        return DetailLayout::make($schema, main: [
-            RepeatableEntry::make('allocation_ranges')->label(__('IP allocation ranges'))->table([
-                TableColumn::make(__('Allocation type')), TableColumn::make(__('Start address')), TableColumn::make(__('End address')),
-            ])->schema([
-                TextEntry::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state): string => __(IpAllocation::TYPES[$state])),
-                TextEntry::make('start')->extraAttributes(['class' => 'ifv-mono']),
-                TextEntry::make('end')->extraAttributes(['class' => 'ifv-mono']),
-            ])->placeholder(__('No allocation ranges configured')),
-        ], aside: [
+        return DetailLayout::cardsOnTop($schema, cards: [
             DetailLayout::keyValues(__('Subnet'), 'heroicon-o-globe-alt', [
                 TextEntry::make('name')->label(__('Name')),
                 TextEntry::make('cidr')->label('CIDR')->copyable()->extraAttributes(['class' => 'ifv-mono']),
@@ -144,6 +136,14 @@ class SubnetResource extends Resource
                 TextEntry::make('vlan_id')->label(__('VLAN ID'))->placeholder('—'),
                 TextEntry::make('vlan_name')->label(__('VLAN name'))->placeholder('—'),
             ]),
+        ], main: [
+            RepeatableEntry::make('allocation_ranges')->label(__('IP allocation ranges'))->table([
+                TableColumn::make(__('Allocation type')), TableColumn::make(__('Start address')), TableColumn::make(__('End address')),
+            ])->schema([
+                TextEntry::make('type')->badge()->color('gray')->formatStateUsing(fn (string $state): string => __(IpAllocation::TYPES[$state])),
+                TextEntry::make('start')->extraAttributes(['class' => 'ifv-mono']),
+                TextEntry::make('end')->extraAttributes(['class' => 'ifv-mono']),
+            ])->placeholder(__('No allocation ranges configured')),
         ]);
     }
 

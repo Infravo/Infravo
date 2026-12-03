@@ -1633,6 +1633,27 @@ body .fi-right-click-submenu {
     padding-block: 0.5rem;
 }
 
+/* Key-value cards side by side (DetailLayout::cardsOnTop) end at the same height. */
+.infravo-detail-cards .fi-grid-col > .fi-sc-component,
+.infravo-detail-cards .fi-grid-col > .fi-sc-component > .fi-sc-section,
+.infravo-detail-cards .fi-grid-col > .fi-sc-component > .fi-sc-section > .fi-section {
+    height: 100%;
+}
+
+.infravo-detail-cards .fi-sc-section > .fi-section {
+    display: flex;
+    flex-direction: column;
+}
+
+.infravo-detail-cards .fi-sc-section > .fi-section > .fi-section-content-ctn {
+    flex: 1;
+}
+
+/* Labels may wrap between words but never shrink below their longest word into the value. */
+.infravo-key-values .fi-in-entry-has-inline-label .fi-in-entry-label-col {
+    grid-auto-columns: auto;
+}
+
 .infravo-key-values .fi-in-entry.fi-in-entry-has-inline-label {
     display: flex;
     align-items: baseline;
