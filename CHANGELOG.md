@@ -4,6 +4,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.11] - 2026-12-03
+
 ### Added
 - **Network → Subnets:** IP addresses can be created, edited and deleted directly in the table on a subnet's detail page, in a dialog with the same fields as the IP address form. "New IP address" preselects the subnet and suggests the next free static address; "Create & create another" keeps the subnet and allocation type and suggests the following free address. Several addresses can be selected and deleted together; addresses still assigned to a device are kept, as in the IP address list. The buttons appear only with the permission to create, edit or delete IP addresses.
 
@@ -17,6 +19,7 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ### Upgrade notes
 - The update adds a sort column to the IP addresses and fills it for all existing addresses; nothing needs to be done.
+- No `.env` or Compose changes; CLI 1.0.6 or newer is enough, as before.
 
 ## [1.0.10] - 2026-12-02
 
@@ -176,7 +179,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.10...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.11...HEAD
+[1.0.11]: https://github.com/Infravo/Infravo/compare/v1.0.10...v1.0.11
 [1.0.10]: https://github.com/Infravo/Infravo/compare/v1.0.9...v1.0.10
 [1.0.9]: https://github.com/Infravo/Infravo/compare/v1.0.8...v1.0.9
 [1.0.8]: https://github.com/Infravo/Infravo/compare/v1.0.7...v1.0.8
