@@ -8,6 +8,7 @@ All notable changes to Infravo. Every release needs a section here before it is 
 - **Network → Subnets:** IP addresses can be created, edited and deleted directly in the table on a subnet's detail page, in a dialog with the same fields as the IP address form. "New IP address" preselects the subnet and suggests the next free static address; "Create & create another" keeps the subnet and allocation type and suggests the following free address. Several addresses can be selected and deleted together; addresses still assigned to a device are kept, as in the IP address list. The buttons appear only with the permission to create, edit or delete IP addresses.
 
 ### Changed
+- **External Service Providers:** the list no longer has the Contact persons column. The number of contacts stays; the contact persons themselves are listed on the provider's page.
 - **Network → Subnets:** on a subnet's detail page the Subnet, Address range and Connection cards sit side by side at the top, all the same height, with the IP allocation ranges below them across the full width. Before, the cards formed a column on the right and left empty space next to the short ranges table. On narrower screens the cards are stacked.
 
 ### Fixed

@@ -117,14 +117,14 @@ class ExternalServiceProvidersTest extends TestCase
         $this->assertSame(['created', 'updated', 'deleted'], Activity::forSubject($contact)->orderBy('id')->pluck('event')->all());
     }
 
-    public function test_list_shows_contact_names_counts_and_supports_company_search_and_sort(): void
+    public function test_list_shows_contact_counts_without_names_and_supports_company_search_and_sort(): void
     {
         $zulu = ExternalServiceProvider::factory()->create(['name' => 'Zulu IT']);
         $alpha = ExternalServiceProvider::factory()->create(['name' => 'Alpha IT', 'email' => 'zentrale@example.test']);
         $contacts = ExternalServiceContact::factory()->for($alpha, 'provider')->count(2)->create();
         $this->user();
         Livewire::test(ListExternalServiceProviders::class)->assertCanSeeTableRecords([$alpha, $zulu], inOrder: true)
-            ->assertTableColumnStateSet('contacts_count', 2, $alpha)->assertSee($contacts[0]->name)->assertSee($contacts[1]->name)
+            ->assertTableColumnStateSet('contacts_count', 2, $alpha)->assertTableColumnDoesNotExist('contacts.name')->assertDontSee($contacts[0]->name)
             ->searchTable('zentrale@example.test')->assertCanSeeTableRecords([$alpha])->assertCanNotSeeTableRecords([$zulu]);
     }
 
@@ -133,7 +133,7 @@ class ExternalServiceProvidersTest extends TestCase
         $provider = ExternalServiceProvider::factory()->create();
         $contact = ExternalServiceContact::factory()->for($provider, 'provider')->create(['name' => 'Vertraulicher Ansprechpartner']);
         $this->user(['ViewAny', 'View'], []);
-        Livewire::test(ListExternalServiceProviders::class)->assertDontSee($contact->name)->assertTableColumnHidden('contacts_count')->assertTableColumnHidden('contacts.name');
+        Livewire::test(ListExternalServiceProviders::class)->assertDontSee($contact->name)->assertTableColumnHidden('contacts_count');
         $this->get('/app/external-service-providers/'.$provider->id)->assertOk()->assertDontSee($contact->name);
         $this->assertArrayNotHasKey('contacts_count', ExternalServiceProviderResource::getEloquentQuery()->firstOrFail()->getAttributes());
         $this->manager($provider)->assertForbidden();

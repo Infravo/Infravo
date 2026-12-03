@@ -28,7 +28,6 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use UnitEnum;
 
 class ExternalServiceProviderResource extends Resource
@@ -60,9 +59,7 @@ class ExternalServiceProviderResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->when(DomainAccess::canRead(ExternalServiceContact::class), fn (Builder $query): Builder => $query
-            ->withCount('contacts')->with(['contacts' => fn (HasMany $contacts): HasMany => $contacts
-            ->select(['id', 'external_service_provider_id', 'name'])->orderBy('name')]));
+        return parent::getEloquentQuery()->when(DomainAccess::canRead(ExternalServiceContact::class), fn (Builder $query): Builder => $query->withCount('contacts'));
     }
 
     public static function form(Schema $schema): Schema
@@ -113,8 +110,6 @@ class ExternalServiceProviderResource extends Resource
             TextColumn::make('email')->label(__('Central e-mail'))->searchable()->placeholder('—'),
             TextColumn::make('phone')->label(__('Phone'))->searchable()->placeholder('—'),
             TextColumn::make('contacts_count')->label(__('Contacts'))->sortable()->badge()->visible(fn (): bool => DomainAccess::canRead(ExternalServiceContact::class)),
-            TextColumn::make('contacts.name')->label(__('Contact persons'))->listWithLineBreaks()->limitList(2)->expandableLimitedList()->placeholder(__('No contact persons'))
-                ->visible(fn (): bool => DomainAccess::canRead(ExternalServiceContact::class)),
         ])->recordActions([
             ActionGroup::make([ViewAction::make(), EditAction::make(), static::deleteAction()])->label(__('Actions'))->button()->color('gray'),
         ])->emptyStateHeading(__('No external service providers yet'))
