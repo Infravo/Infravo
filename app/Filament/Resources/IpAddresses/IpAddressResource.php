@@ -38,6 +38,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use UnitEnum;
@@ -154,10 +156,7 @@ class IpAddressResource extends Resource
                     ->view('spreadsheet-grid::toolbar', fn (ListIpAddresses $livewire): array => [
                         'config' => $livewire->spreadsheetGridClientConfig(),
                     ]),
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->missingBulkProcessingFailureNotificationMessage(fn (int $failureCount): string => trans_choice('{1} :count address is still assigned to a device and was not deleted.|[2,*] :count addresses are still assigned to devices and were not deleted.', $failureCount, ['count' => $failureCount])),
-                ]),
+                BulkActionGroup::make([static::deleteBulkAction()]),
             ])
             ->recordUrl(function (IpAddress $record, ListIpAddresses $livewire): ?string {
                 if ($livewire->isSpreadsheetGridActive()) {
@@ -200,6 +199,58 @@ class IpAddressResource extends Resource
                     ->label(__('Actions'))->button()->color('gray'),
             ])
             ->emptyStateHeading(__('No IP addresses yet'))->emptyStateDescription(__('Record individual addresses or import a list (XLSX, CSV or TSV); each address is assigned to its subnet automatically.'));
+    }
+
+    /** Deletes the selected addresses; those still assigned to a device are kept and counted in the message. */
+    public static function deleteBulkAction(): DeleteBulkAction
+    {
+        return DeleteBulkAction::make()
+            ->missingBulkProcessingFailureNotificationMessage(fn (int $failureCount): string => trans_choice('{1} :count address is still assigned to a device and was not deleted.|[2,*] :count addresses are still assigned to devices and were not deleted.', $failureCount, ['count' => $failureCount]));
+    }
+
+    /**
+     * Creates an address from the form data and links the selected device (create page and subnet page).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function createRecord(array $data): IpAddress
+    {
+        Gate::authorize('viewAny', Subnet::class);
+        Gate::authorize('view', Subnet::query()->findOrFail($data['subnet_id']));
+        $assetId = Arr::pull($data, 'asset_id');
+
+        return DB::transaction(function () use ($data, $assetId): IpAddress {
+            $record = new IpAddress($data);
+            $record->save();
+            if (filled($assetId)) {
+                $record->linkAsset($assetId);
+            }
+
+            return $record;
+        });
+    }
+
+    /**
+     * Saves the form data of an address and links the selected device (edit page and subnet page).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function updateRecord(IpAddress $record, array $data): IpAddress
+    {
+        if (isset($data['subnet_id']) && (string) $record->subnet_id !== (string) $data['subnet_id']) {
+            Gate::authorize('viewAny', Subnet::class);
+            Gate::authorize('view', Subnet::query()->findOrFail($data['subnet_id']));
+        }
+        $assetId = Arr::pull($data, 'asset_id');
+
+        return DB::transaction(function () use ($record, $data, $assetId): IpAddress {
+            $record->update($data);
+            if (filled($assetId)) {
+                $record->linkAsset($assetId);
+            }
+
+            return $record;
+        });
     }
 
     public static function getPages(): array

@@ -153,8 +153,9 @@ class Subnet extends Model
             ->logOnly(['name', 'cidr', 'location', 'description', 'allocation_ranges', 'device_type_codes', 'assignment', 'port', 'interface', 'vlan_id', 'vlan_name'])->logOnlyDirty()->dontLogEmptyChanges();
     }
 
-    public function nextAvailableAddress(string $type): ?string
+    /** @param  list<string>  $alsoTaken  Addresses to skip although they are not recorded yet, e.g. one that is being saved. */
+    public function nextAvailableAddress(string $type, array $alsoTaken = []): ?string
     {
-        return IpAllocation::nextAvailable($this->allocation_ranges ?? [], $type, $this->ipAddresses()->select('address')->cursor()->map(fn (IpAddress $ip): string => $ip->address));
+        return IpAllocation::nextAvailable($this->allocation_ranges ?? [], $type, $this->ipAddresses()->select('address')->cursor()->map(fn (IpAddress $ip): string => $ip->address)->concat($alsoTaken));
     }
 }
