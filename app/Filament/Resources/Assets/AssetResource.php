@@ -284,7 +284,7 @@ class AssetResource extends Resource
             return $query->whereRaw('1 = 0');
         }
 
-        return $query->with('subnet')->whereHas('subnet', fn (Builder $subnets): Builder => $subnets->forDeviceType($category))
+        return $query->with('subnet')->orderBy('ip_addresses.address_sort')->whereHas('subnet', fn (Builder $subnets): Builder => $subnets->forDeviceType($category))
             ->whereNotIn('ip_addresses.id', Asset::query()->select('ip_address_id')->whereNotNull('ip_address_id')
                 ->when($record !== null, fn (Builder $assets): Builder => $assets->whereKeyNot($record->getKey())));
     }

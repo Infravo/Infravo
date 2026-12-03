@@ -178,7 +178,7 @@ class IpAddressResource extends Resource
                     } catch (InvalidArgumentException) {
                         return $query->where('address', 'like', '%'.$search.'%');
                     }
-                })->sortable(),
+                })->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy($query->getModel()->qualifyColumn('address_sort'), $direction)),
                 TextColumn::make('subnet.name')->label(__('Subnet'))->searchable()->sortable(),
                 GridColumn::make('status')->label(__('Status'))->select(Locales::labels(IpAddress::STATUSES))->required(),
                 GridColumn::make('allocation_type')->label(__('Allocation type'))->select(['' => __('Not set'), ...Locales::labels(IpAddress::ALLOCATION_TYPES)]),

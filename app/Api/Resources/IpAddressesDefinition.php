@@ -54,6 +54,11 @@ class IpAddressesDefinition extends ApiResourceDefinition
         return ['address', 'hostname', 'function', 'mac_address', 'note'];
     }
 
+    public function sortColumns(): array
+    {
+        return ['address' => 'address_sort'];
+    }
+
     public function canDelete(): bool
     {
         return true;

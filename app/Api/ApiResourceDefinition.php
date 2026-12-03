@@ -54,6 +54,12 @@ abstract class ApiResourceDefinition
         return 'id';
     }
 
+    /** @return array<string, string> Fields that sort by another column, e.g. IP addresses by their numeric sort key. */
+    public function sortColumns(): array
+    {
+        return [];
+    }
+
     /** @return list<string> Writable attributes when creating (true) or updating (false). */
     public function writableFor(bool $creating): array
     {

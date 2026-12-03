@@ -20,6 +20,16 @@ final class IpNetwork
         return inet_ntop($packed);
     }
 
+    /**
+     * Key that sorts addresses numerically as text: the IP version followed by the address as 32 hex digits, so IPv4 comes before IPv6.
+     */
+    public static function sortKey(string $address): string
+    {
+        $packed = (string) inet_pton(self::address($address));
+
+        return (strlen($packed) === 4 ? '4' : '6').str_pad(bin2hex($packed), 32, '0', STR_PAD_LEFT);
+    }
+
     /** @return array{cidr: string, family: int, prefix: int, network: string} */
     public static function subnet(string $cidr): array
     {

@@ -8,7 +8,11 @@ All notable changes to Infravo. Every release needs a section here before it is 
 - **Network → Subnets:** on a subnet's detail page the Subnet, Address range and Connection cards sit side by side at the top, all the same height, with the IP allocation ranges below them across the full width. Before, the cards formed a column on the right and left empty space next to the short ranges table. On narrower screens the cards are stacked.
 
 ### Fixed
+- **IP addresses** are sorted numerically instead of as text: 192.168.15.2 now comes before 192.168.15.10, IPv4 addresses before IPv6. This applies to the IP address list, the subnet page, the IP address selection in the device form, and `sort=address` in the REST API and the MCP server.
 - Labels in the cards of detail pages (e.g. "Description") could run into their value when the card was narrow. They now wrap between words instead.
+
+### Upgrade notes
+- The update adds a sort column to the IP addresses and fills it for all existing addresses; nothing needs to be done.
 
 ## [1.0.10] - 2026-12-02
 

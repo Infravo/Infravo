@@ -180,7 +180,7 @@ final class RecordService
             if (! in_array($field, $sortable, true)) {
                 throw ValidationException::withMessages(['sort' => 'This field cannot be used for sorting: '.$field]);
             }
-            $query->orderBy($query->getModel()->qualifyColumn($field), $descending ? 'desc' : 'asc');
+            $query->orderBy($query->getModel()->qualifyColumn($definition->sortColumns()[$field] ?? $field), $descending ? 'desc' : 'asc');
         }
         $query->orderBy($query->getModel()->qualifyColumn($query->getModel()->getKeyName()));
     }

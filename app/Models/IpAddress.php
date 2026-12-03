@@ -6,6 +6,7 @@ use App\IpAllocation;
 use App\IpNetwork;
 use Database\Factories\IpAddressFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,7 @@ use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 #[Fillable(['subnet_id', 'address', 'allocation_type', 'status', 'hostname', 'function', 'mac_address', 'note'])]
+#[Hidden(['address_sort'])]
 class IpAddress extends Model
 {
     /** @use HasFactory<IpAddressFactory> */
@@ -74,6 +76,7 @@ class IpAddress extends Model
             }
             try {
                 $ipAddress->address = IpNetwork::address($ipAddress->address);
+                $ipAddress->address_sort = IpNetwork::sortKey($ipAddress->address);
                 IpNetwork::validateHost($ipAddress->address, $subnet->cidr);
             } catch (InvalidArgumentException $exception) {
                 throw ValidationException::withMessages(['address' => $exception->getMessage()]);
