@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\Auth\Login;
 use App\Models\Role;
 use App\Models\SsoIdentity;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -12,6 +15,7 @@ use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as OAuthUser;
+use Livewire\Livewire;
 use Mockery;
 use Tests\TestCase;
 
@@ -43,9 +47,39 @@ class SsoAuthenticationTest extends TestCase
 
     public function test_unconfigured_sso_is_hidden_and_unavailable(): void
     {
-        $this->get('/app/login')->assertOk()->assertDontSee('Microsoft Entra ID');
+        $this->get('/app/login')->assertOk()->assertDontSee('Sign in with Microsoft');
         $this->get('/app/oauth/microsoft')->assertNotFound();
         $this->get('/app/oauth/callback/microsoft')->assertNotFound();
+    }
+
+    public function test_with_entra_enabled_the_login_page_offers_microsoft_first_and_the_password_form_behind_a_link(): void
+    {
+        $this->get('/app/login')->assertOk()->assertSee('id="form.email"', false)->assertDontSee('Login with Username');
+
+        $this->configureProvider();
+        $this->get('/app/login')->assertOk()->assertSee('Sign in with Microsoft')->assertSee('fill="#f25022"', false)
+            ->assertSee('Login with Username &amp; Password', false)->assertDontSee('id="form.email"', false);
+        $this->get('/support/login')->assertOk()->assertSee('Sign in with Microsoft')->assertDontSee('id="form.email"', false);
+
+        $user = User::factory()->create(['password' => 'correct-horse-battery']);
+        $user->assignRole(Role::findOrCreate('panel_user', 'web'));
+        Filament::setCurrentPanel(Filament::getPanel('infravo'));
+        Livewire::test(Login::class)
+            ->assertActionVisible($usePassword = TestAction::make('usePassword')->schemaComponent(schema: 'content'))
+            ->callAction($usePassword)
+            ->assertSet('showPasswordForm', true)->assertDontSee('Login with Username')
+            ->assertSee('id="form.email"', false)
+            ->fillForm(['email' => $user->email, 'password' => 'correct-horse-battery'])
+            ->call('authenticate')->assertHasNoFormErrors();
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_the_microsoft_button_text_can_be_changed_in_the_settings(): void
+    {
+        $this->configureProvider();
+        config(['services.microsoft.button_label' => 'Mit Firmenkonto anmelden']);
+
+        $this->get('/app/login')->assertOk()->assertSee('Mit Firmenkonto anmelden')->assertDontSee('Sign in with Microsoft');
     }
 
     public function test_email_equality_does_not_link_or_register_an_account(): void

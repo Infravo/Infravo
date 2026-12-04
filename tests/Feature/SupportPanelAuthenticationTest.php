@@ -27,7 +27,7 @@ class SupportPanelAuthenticationTest extends TestCase
 
     public function test_support_has_own_login_and_no_public_registration_or_admin_navigation(): void
     {
-        $this->get('/support/login')->assertOk()->assertSee('Infravo Support')->assertDontSee('Microsoft Entra ID');
+        $this->get('/support/login')->assertOk()->assertSee('Infravo Support')->assertDontSee('Sign in with Microsoft');
         $this->get('/support/tickets')->assertRedirect('/support/login');
         $this->get('/support/register')->assertNotFound();
         $this->get('/support/oauth/microsoft')->assertNotFound();

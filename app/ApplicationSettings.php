@@ -69,7 +69,7 @@ class ApplicationSettings
             'entra_tenant_id' => config('services.microsoft.tenant'),
             'entra_client_id' => config('services.microsoft.client_id'),
             'entra_redirect_uri' => config('services.microsoft.redirect') ?: rtrim(config('app.url'), '/').'/app/oauth/callback/microsoft',
-            'entra_create_users' => (bool) config('services.microsoft.create_users', false), 'entra_new_user_role' => config('services.microsoft.new_user_role'),
+            'entra_create_users' => (bool) config('services.microsoft.create_users', false), 'entra_new_user_role' => config('services.microsoft.new_user_role'), 'entra_button_label' => config('services.microsoft.button_label'),
             'directory_enabled' => false, 'directory_host' => null, 'directory_port' => 636,
             'directory_security' => 'ldaps', 'directory_base_dn' => null, 'directory_bind_dn' => null,
             'directory_sync_enabled' => false, 'directory_user_filter' => '(&(objectCategory=person)(objectClass=user))', 'directory_sync_interval_minutes' => 60, 'directory_auto_tasks_enabled' => true,
@@ -185,14 +185,14 @@ class ApplicationSettings
             ...array_fill_keys(array_map(fn (string $key): string => 'remove_'.$key, self::LOGOS), false)];
     }
 
-    /** @return array{enabled:bool,client_id:?string,client_secret:?string,tenant:?string,redirect:string,create_users:bool,new_user_role:?string} */
+    /** @return array{enabled:bool,client_id:?string,client_secret:?string,tenant:?string,redirect:string,create_users:bool,new_user_role:?string,button_label:?string} */
     public function entra(): array
     {
         $values = $this->values();
 
         return ['enabled' => (bool) $values['entra_enabled'], 'client_id' => $values['entra_client_id'],
             'client_secret' => $this->secret('entra_client_secret'), 'tenant' => $values['entra_tenant_id'],
-            'redirect' => $values['entra_redirect_uri'], 'create_users' => (bool) $values['entra_create_users'], 'new_user_role' => $values['entra_new_user_role']];
+            'redirect' => $values['entra_redirect_uri'], 'create_users' => (bool) $values['entra_create_users'], 'new_user_role' => $values['entra_new_user_role'], 'button_label' => $values['entra_button_label']];
     }
 
     /** @return array{enabled:bool,host:?string,port:int,security:string,base_dn:?string,bind_dn:?string,password:?string} */
@@ -267,6 +267,7 @@ class ApplicationSettings
                     'entra_enabled' => ['required', 'boolean'],
                     'entra_tenant_id' => [Rule::requiredIf((bool) $values['entra_enabled']), 'nullable', 'uuid'],
                     'entra_client_id' => [Rule::requiredIf((bool) $values['entra_enabled']), 'nullable', 'uuid'],
+                    'entra_button_label' => ['nullable', 'string', 'max:60', 'not_regex:/[\x00-\x1F\x7F]/'],
                     'entra_create_users' => ['required', 'boolean'],
                     'entra_new_user_role' => ['nullable', 'string', Rule::in(ResolveSsoUser::assignableRoles()->all())],
                     'directory_enabled' => ['required', 'boolean'],

@@ -61,7 +61,7 @@ class Settings extends Page
             'default_locale', 'support_email', 'offer_validity_days', 'document_reminder_days', 'procurement_reminder_days', 'deadline_reminders_enabled', 'calendar_feed_enabled', 'handover_extra_text',
         ]],
         'sso' => ['label' => 'SSO', 'icon' => 'heroicon-o-key', 'fields' => [
-            'entra_enabled', 'entra_tenant_id', 'entra_client_id', 'entra_client_secret', 'clear_entra_secret', 'entra_redirect_uri', 'entra_create_users', 'entra_new_user_role',
+            'entra_enabled', 'entra_tenant_id', 'entra_client_id', 'entra_client_secret', 'clear_entra_secret', 'entra_redirect_uri', 'entra_button_label', 'entra_create_users', 'entra_new_user_role',
             'directory_enabled', 'directory_host', 'directory_port', 'directory_security', 'directory_base_dn',
             'directory_bind_dn', 'directory_password', 'clear_directory_password',
             'directory_sync_enabled', 'directory_user_filter', 'directory_sync_interval_minutes', 'directory_auto_tasks_enabled',
@@ -362,6 +362,8 @@ class Settings extends Page
                                 Toggle::make('clear_entra_secret')->label(__('Remove stored client secret'))->helperText(__('Entra sign-in must be disabled to remove it.'))
                                     ->visible(fn (): bool => filled(app(ApplicationSettings::class)->secret('entra_client_secret'))),
                                 TextInput::make('entra_redirect_uri')->label(__('Redirect URI for the app registration'))->readOnly()->dehydrated(false)->columnSpanFull(),
+                                TextInput::make('entra_button_label')->label(__('Sign-in button text'))->placeholder(fn (): string => __('Sign in with Microsoft'))->maxLength(60)
+                                    ->helperText(__('Shown with the Microsoft logo on both login pages. Leave empty for the default.'))->columnSpanFull(),
                                 Toggle::make('entra_create_users')->label(__('Create users at their first sign-in'))->live()->columnSpanFull()
                                     ->helperText(__('Someone from the tenant without an Infravo user gets one at their first sign-in. If a user with the same e-mail address exists, the account is linked to it instead; super admins are never linked this way, link them with infravo:link-sso.')),
                                 Select::make('entra_new_user_role')->label(__('Role for new users'))->placeholder(__('No role: an administrator grants access'))

@@ -4,10 +4,12 @@ namespace App\Providers\Filament;
 
 use App\Api\ApiAccess;
 use App\ApplicationSettings;
+use App\Auth\EntraSignInProvider;
 use App\Auth\ResolveSsoUser;
 use App\Filament\InitialsAvatarProvider;
 use App\Filament\Pages\ApiTokens;
 use App\Filament\Pages\Auth\EditProfile;
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Plugins\DynamicFieldsPlugin;
 use App\Filament\Plugins\LogsExplorerPlugin;
@@ -24,7 +26,6 @@ use Ardavan\FilamentFileExplorer\FilamentFileExplorerPlugin;
 use Asmit\ResizedColumn\ResizedColumnPlugin;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use DutchCodingCompany\FilamentSocialite\FilamentSocialitePlugin;
-use DutchCodingCompany\FilamentSocialite\Provider;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
 use Filament\FontProviders\LocalFontProvider;
@@ -76,7 +77,7 @@ class InfravoPanelProvider extends PanelProvider
             ->collapsedSidebarWidth('4.5rem')
             ->sidebarCollapsibleOnDesktop()
             ->topbar(false)
-            ->login()
+            ->login(Login::class)
             ->profile(EditProfile::class)
             ->multiFactorAuthentication([AppAuthentication::make()->recoverable()])
             ->strictAuthorization()->databaseNotifications()
@@ -128,11 +129,7 @@ class InfravoPanelProvider extends PanelProvider
                 FilamentActivityTimelinePlugin::make(),
                 FilamentSocialitePlugin::make()
                     ->providers([
-                        Provider::make('microsoft')
-                            ->label('Microsoft Entra ID')
-                            ->stateless(false)
-                            ->scopes(['openid', 'profile', 'email', 'User.Read'])
-                            ->visible(fn (): bool => ResolveSsoUser::isConfigured('microsoft')),
+                        EntraSignInProvider::button(),
                     ])
                     ->socialiteUserModelClass(SsoIdentity::class)
                     ->registration(false)

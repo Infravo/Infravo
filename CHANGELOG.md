@@ -6,6 +6,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ### Added
 - **Settings → SSO → Entra ID:** new option "Create users at their first sign-in" (off by default). When it is on, someone from the configured tenant who has no Infravo user yet gets one at their first Microsoft sign-in, with the name and e-mail address from Entra (the mailbox address, otherwise the user principal name) and the role chosen under "Role for new users". Without a role, the user is created and linked but cannot sign in until an administrator grants a role. Super admin cannot be chosen as the role for new users.
+- **Login pages:** with Entra ID sign-in enabled, both login pages (IT app and support portal) show only the Microsoft button at first, now with the Microsoft logo; the e-mail and password form opens with the link "Login with Username & Password" below the button. Without Entra, the login pages are unchanged.
+- **Settings → SSO → Entra ID:** new field "Sign-in button text" to change the text of the Microsoft button. Empty uses the new default "Sign in with Microsoft" (German "Mit Microsoft anmelden"); before, the button said "Microsoft Entra ID".
 - With the option on, an Entra account whose e-mail address matches an existing Infravo user is linked to that user at the first sign-in, and the user keeps their roles. Super admins and users already linked to another Entra account are never linked this way; they are still linked with `infravo artisan infravo:link-sso`. Created users and links are recorded in the change log.
 
 ### Fixed

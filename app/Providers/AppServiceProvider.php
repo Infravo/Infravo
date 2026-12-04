@@ -109,6 +109,7 @@ use App\Spatie5ActivitySource;
 use App\SupportAccess;
 use App\UserAdministration;
 use Ardavan\FilamentFileExplorer\Http\Controllers\MediaController;
+use BladeUI\Icons\Factory as IconFactory;
 use DutchCodingCompany\FilamentSocialite\Events\Login as SocialiteSignIn;
 use DutchCodingCompany\FilamentSocialite\Events\UserNotAllowed as SocialiteSignInRefused;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
@@ -159,6 +160,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         Livewire::componentHook(ResizableTables::class);
+        // Own SVG icons as "infravo-<file>", e.g. the Microsoft logo on the Entra sign-in button.
+        $this->callAfterResolving(IconFactory::class, fn (IconFactory $icons) => $icons->add('infravo', ['path' => resource_path('svg'), 'prefix' => 'infravo']));
         $this->app->scoped(ApplicationSettings::class);
         $this->app->scoped(LicenseBalances::class);
         $this->app->bind(DirectorySource::class, fn (): DirectorySource => new LdapDirectorySource(app(ApplicationSettings::class)->directory(), (string) app(ApplicationSettings::class)->values()['directory_user_filter']));

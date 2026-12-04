@@ -3,9 +3,11 @@
 namespace App\Providers\Filament;
 
 use App\ApplicationSettings;
+use App\Auth\EntraSignInProvider;
 use App\Auth\ResolveSsoUser;
 use App\Filament\InitialsAvatarProvider;
 use App\Filament\Pages\Auth\EditProfile;
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Support\Resources\SupportApprovals\SupportApprovalResource;
 use App\Filament\Support\Resources\SupportTickets\SupportTicketResource;
 use App\Filament\Support\SolidColors;
@@ -17,7 +19,6 @@ use App\Models\SsoIdentity;
 use App\SupportAccess;
 use Asmit\ResizedColumn\ResizedColumnPlugin;
 use DutchCodingCompany\FilamentSocialite\FilamentSocialitePlugin;
-use DutchCodingCompany\FilamentSocialite\Provider;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
 use Filament\FontProviders\LocalFontProvider;
@@ -51,7 +52,7 @@ class SupportPanelProvider extends PanelProvider
             ->font(null, url: fn (): string => asset('fonts/infravo-fonts.css'), provider: LocalFontProvider::class)
             ->monoFont('JetBrains Mono', provider: LocalFontProvider::class)
             ->sidebarWidth('16.5rem')->collapsedSidebarWidth('4.5rem')->sidebarCollapsibleOnDesktop()->topbar(false)
-            ->login()->profile(EditProfile::class)->strictAuthorization()->globalSearch(false)
+            ->login(Login::class)->profile(EditProfile::class)->strictAuthorization()->globalSearch(false)
             ->multiFactorAuthentication([AppAuthentication::make()->recoverable()])
             ->homeUrl(fn (): string => auth()->user() !== null && ! SupportAccess::isEmployee(auth()->user()) && SupportAccess::isApprover(auth()->user())
                 ? SupportApprovalResource::getUrl('index', panel: 'support')
@@ -65,9 +66,7 @@ class SupportPanelProvider extends PanelProvider
                 ResizedColumnPlugin::make()->preserveOnDB(),
                 FilamentRightClickPlugin::make(),
                 FilamentSocialitePlugin::make()
-                    ->providers([Provider::make('microsoft')->label('Microsoft Entra ID')->stateless(false)
-                        ->scopes(['openid', 'profile', 'email', 'User.Read'])
-                        ->visible(fn (): bool => ResolveSsoUser::isConfigured('microsoft'))])
+                    ->providers([EntraSignInProvider::button()])
                     ->socialiteUserModelClass(SsoIdentity::class)->registration(false)->showDivider(false)
                     ->resolveUserUsing(fn (): ?Authenticatable => null)
                     ->authorizeUserUsing(fn (SocialiteUser $oauthUser): bool => app(ResolveSsoUser::class)

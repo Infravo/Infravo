@@ -117,7 +117,7 @@ class ApplicationSettingsTest extends TestCase
 
         Livewire::withQueryParams(['section' => 'sso'])->test(Settings::class)
             ->assertFormFieldHidden('entra_new_user_role')
-            ->fillForm([...$this->entraData(), 'entra_create_users' => true, 'entra_new_user_role' => 'panel_user'])
+            ->fillForm([...$this->entraData(), 'entra_create_users' => true, 'entra_new_user_role' => 'panel_user', 'entra_button_label' => 'Mit Firmenkonto anmelden'])
             ->assertFormFieldVisible('entra_new_user_role')
             ->call('save')->assertHasNoFormErrors()->assertRedirect(Settings::getUrl(['section' => 'sso', 'tab' => 'entra']));
 
@@ -125,6 +125,7 @@ class ApplicationSettingsTest extends TestCase
         $this->assertTrue($record->values['entra_enabled']);
         $this->assertTrue($record->values['entra_create_users']);
         $this->assertSame('panel_user', $record->values['entra_new_user_role']);
+        $this->assertSame('Mit Firmenkonto anmelden', $record->values['entra_button_label']);
         $this->assertSame(['create_users' => true, 'new_user_role' => 'panel_user'], array_intersect_key(app(ApplicationSettings::class)->entra(), ['create_users' => 0, 'new_user_role' => 0]));
         $this->assertSame('11111111-1111-4111-8111-111111111111', $record->values['entra_tenant_id']);
         $this->assertSame('22222222-2222-4222-8222-222222222222', $record->values['entra_client_id']);
@@ -205,13 +206,13 @@ class ApplicationSettingsTest extends TestCase
         $settings->save($admin, $this->entraData(), 0);
         auth()->logout();
 
-        $this->get('/app/login')->assertOk()->assertSee('Microsoft Entra ID');
-        $this->get('/support/login')->assertOk()->assertSee('Microsoft Entra ID');
+        $this->get('/app/login')->assertOk()->assertSee('Sign in with Microsoft');
+        $this->get('/support/login')->assertOk()->assertSee('Sign in with Microsoft');
         $this->assertSame('11111111-1111-4111-8111-111111111111', config('services.microsoft.tenant'));
         $this->assertDatabaseCount('socialite_users', 0);
         $this->assertDatabaseCount('users', 1);
         $settings->save($admin, ['entra_enabled' => false], 1);
-        $this->get('/app/login')->assertOk()->assertDontSee('Microsoft Entra ID');
+        $this->get('/app/login')->assertOk()->assertDontSee('Sign in with Microsoft');
         $this->get('/app/oauth/microsoft')->assertNotFound();
     }
 
