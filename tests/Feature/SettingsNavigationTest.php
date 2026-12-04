@@ -157,7 +157,13 @@ class SettingsNavigationTest extends TestCase
         ];
     }
 
-    #[DataProvider('administrationPages')]
+    /** @return list<array{string}> */
+    public static function administrationPaths(): array
+    {
+        return array_map(fn (array $page): array => [$page[0]], self::administrationPages());
+    }
+
+    #[DataProvider('administrationPaths')]
     public function test_every_settings_page_has_breadcrumbs_starting_with_settings(string $path): void
     {
         $this->administrator();
