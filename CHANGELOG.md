@@ -4,6 +4,9 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Fixed
+- **Microsoft Entra ID sign-in:** when a Microsoft account is not linked to an Infravo user with access, the sign-in page now says so ("This Microsoft account is not linked to a user with access here …", in German as well) instead of the misleading "Your email is not part of a domain that is allowed." The refused attempt is written to the application log with the account's Entra object ID and e-mail address, so an administrator can link it with `infravo artisan infravo:link-sso --user=USER_ID --subject=OBJECT_ID`.
+
 ## [1.0.11] - 2026-12-03
 
 ### Added

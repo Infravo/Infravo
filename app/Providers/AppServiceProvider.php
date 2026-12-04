@@ -110,6 +110,7 @@ use App\SupportAccess;
 use App\UserAdministration;
 use Ardavan\FilamentFileExplorer\Http\Controllers\MediaController;
 use DutchCodingCompany\FilamentSocialite\Events\Login as SocialiteSignIn;
+use DutchCodingCompany\FilamentSocialite\Events\UserNotAllowed as SocialiteSignInRefused;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
@@ -130,6 +131,7 @@ use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -199,6 +201,10 @@ class AppServiceProvider extends ServiceProvider
                 // A missing profile photo must never break the sign-in.
             }
         });
+        // The refused Microsoft account's object ID is what an administrator needs for infravo:link-sso.
+        Event::listen(SocialiteSignInRefused::class, fn (SocialiteSignInRefused $event) => Log::warning('SSO sign-in refused: the account is not linked to a user with access to this panel.', [
+            'provider' => request()->route('provider'), 'subject' => $event->oauthUser->getId(), 'email' => $event->oauthUser->getEmail(), 'path' => request()->path(),
+        ]));
         Table::configureUsing(fn (Table $table) => $table->defaultPaginationPageOption(25)->defaultDateDisplayFormat(fn (): string => Locales::dateFormat())->defaultDateTimeDisplayFormat(fn (): string => Locales::dateTimeFormat()));
         Schema::configureUsing(fn (Schema $schema) => $schema->defaultDateDisplayFormat(fn (): string => Locales::dateFormat())->defaultDateTimeDisplayFormat(fn (): string => Locales::dateTimeFormat()));
         DatePicker::configureUsing(fn (DatePicker $picker) => $picker->displayFormat(fn (): string => Locales::dateFormat())->locale(fn (): string => Locales::current()));

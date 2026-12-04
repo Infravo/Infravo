@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\SsoIdentity;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
@@ -49,12 +50,17 @@ class SsoAuthenticationTest extends TestCase
         $this->configureProvider();
         $user = User::factory()->create();
         $user->assignRole(Role::findOrCreate('super_admin', 'web'));
-        $this->mockProviderUser(Str::uuid()->toString(), $user->email);
+        $subject = Str::uuid()->toString();
+        $this->mockProviderUser($subject, $user->email);
+        Log::spy();
 
-        $this->get('/app/oauth/callback/microsoft')->assertRedirect('/app/login');
+        $this->get('/app/oauth/callback/microsoft')->assertRedirect('/app/login')
+            ->assertSessionHas('filament-socialite-login-error', 'This Microsoft account is not linked to a user with access here. An administrator has to link the account first.');
         $this->assertGuest();
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('socialite_users', 0);
+        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context): bool => str_starts_with($message, 'SSO sign-in refused')
+            && $context['subject'] === $subject && $context['email'] === $user->email)->once();
     }
 
     public function test_a_linked_identity_without_a_panel_role_is_denied(): void
