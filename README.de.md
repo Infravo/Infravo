@@ -25,6 +25,7 @@ IT-Operations-Anwendung für die IT-Abteilung mit Laravel 13 und Filament 5, Obe
 | Verwaltung | Rollen und Rechte (Shield), Änderungsprotokoll, Entra-SSO, Authenticator-App mit Wiederherstellungscodes, Einstellungen im Panel |
 | API und MCP | REST-API (`/api/v1`) und MCP-Server (`/mcp`) mit persönlichen Tokens, siehe Abschnitt „API und MCP-Server“ |
 | E-Mail | Alle Benachrichtigungen im Branding (Logo, Akzentfarbe), Outlook-tauglich (Tabellenlayout, VML-Schaltflächen, eingebettetes Logo); Texte, Signatur (HTML) und Fußzeile unter Einstellungen → E-Mail und E-Mail-Vorlagen mit Vorschau und Test-E-Mail |
+| Web-App | IT-App und Support-Portal lassen sich als Apps installieren (Chrome, Edge, Safari: „App installieren“ bzw. „Zum Home-Bildschirm“); Name, Kurzname, Beschreibung, Farben und Icon unter Einstellungen → Web-App |
 
 ### Rollen
 

@@ -85,6 +85,7 @@ class InfravoPanelProvider extends PanelProvider
             ->assets([Js::make('infravo-pdf-preview', Vite::asset('resources/js/app.js'))->module()])
             ->renderHook(PanelsRenderHook::SIDEBAR_LOGO_BEFORE, fn (): View => view('filament.components.infravo-menu-brand'))
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): View => view('filament.components.solid-mobile-header'))
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.components.webapp-head', ['panel' => 'app']))
             ->renderHook(PanelsRenderHook::BODY_END, fn (): string => filament()->auth()->check() && filament()->isGlobalSearchEnabled() ? view('filament.components.command-palette')->render() : '')
             ->navigationGroups(collect(['Management', 'IP Address Management', 'Software', 'Finance', 'Automation', 'Administration'])
                 ->mapWithKeys(fn (string $group): array => [$group => NavigationGroup::make()->label(fn (): string => __($group))])->all())

@@ -84,7 +84,7 @@ class SettingsNavigationTest extends TestCase
         $xpath = $this->document($response);
         $navigation = '//*[@aria-label="Settings navigation"]';
         $this->assertSame(1, $xpath->query($navigation)->length);
-        $this->assertSame(25, $xpath->query($navigation.'//a')->length);
+        $this->assertSame(26, $xpath->query($navigation.'//a')->length);
         $this->assertSame(1, $xpath->query($navigation.'//li[contains(concat(" ", normalize-space(@class), " "), " fi-active ")]//a[@href="'.url('/app/'.$activePath).'"]')->length);
         $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//li[contains(concat(" ", normalize-space(@class), " "), " fi-active ")]//a[@href="'.Settings::getUrl().'"]')->length);
     }

@@ -60,6 +60,7 @@ class SupportPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/solid/theme.css')->colors(SolidColors::all())
             ->renderHook(PanelsRenderHook::SIDEBAR_LOGO_BEFORE, fn (): View => view('filament.components.infravo-menu-brand'))
             ->renderHook(PanelsRenderHook::LAYOUT_START, fn (): View => view('filament.components.solid-mobile-header'))
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.components.webapp-head', ['panel' => 'support']))
             ->discoverResources(in: app_path('Filament/Support/Resources'), for: 'App\\Filament\\Support\\Resources')
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->plugins([

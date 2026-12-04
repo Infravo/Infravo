@@ -57,6 +57,9 @@ class Settings extends Page
             'app_name', 'organization_name', 'show_app_name', 'show_app_name_documents', 'menu_icon_and_name', 'logo_light', 'logo_dark', 'favicon',
             'remove_logo_light', 'remove_logo_dark', 'remove_favicon', 'accent_color', 'remove_accent_color',
         ]],
+        'webapp' => ['label' => 'Web app', 'icon' => 'heroicon-o-device-phone-mobile', 'fields' => [
+            'webapp_name', 'webapp_short_name', 'webapp_description', 'webapp_theme_color', 'webapp_background_color', 'webapp_icon', 'remove_webapp_icon',
+        ]],
         'general' => ['label' => 'General', 'icon' => 'heroicon-o-adjustments-horizontal', 'fields' => [
             'default_locale', 'support_email', 'offer_validity_days', 'document_reminder_days', 'procurement_reminder_days', 'deadline_reminders_enabled', 'calendar_feed_enabled', 'handover_extra_text',
         ]],
@@ -325,6 +328,24 @@ class Settings extends Page
                     Toggle::make('remove_logo_dark')->label(__('Reset dark logo'))->visible(fn (): bool => filled(app(ApplicationSettings::class)->values()['logo_dark'])),
                     Toggle::make('remove_favicon')->label(__('Reset app icon'))->visible(fn (): bool => filled(app(ApplicationSettings::class)->values()['favicon'])),
                 ])->columns(['default' => 1, 'lg' => 3]),
+            ],
+            'webapp' => [
+                FormLayout::section(__('Install as an app'))->description(__('Browsers such as Chrome, Edge and Safari can install the IT app and the support portal as apps with their own window and icon. These details appear in the installed app; changes apply to new installations, browsers update existing ones over time.'))->schema([
+                    TextInput::make('webapp_name')->label(__('App name'))->maxLength(45)->placeholder(fn (): string => app(ApplicationSettings::class)->name())
+                        ->helperText(__('Shown when installing and in the app list. The support portal adds "Support". Empty uses the app name from Branding.')),
+                    TextInput::make('webapp_short_name')->label(__('Short name'))->maxLength(12)
+                        ->helperText(__('Below the icon on the home screen, at most 12 characters. Empty uses the beginning of the app name.')),
+                    Textarea::make('webapp_description')->label(__('Description'))->maxLength(200)->rows(2)->columnSpanFull(),
+                    ColorPicker::make('webapp_theme_color')->label(__('Title bar colour'))->hex()->placeholder(ApplicationSettings::DEFAULT_WEBAPP_THEME)
+                        ->helperText(__('Colour of the window title bar or status bar of the installed app.')),
+                    ColorPicker::make('webapp_background_color')->label(__('Start screen colour'))->hex()->placeholder('#ffffff')
+                        ->helperText(__('Background while the app starts.')),
+                ])->columns(2),
+                FormLayout::section(__('App icon'))->description(__('Square PNG, JPEG or WebP, at least 512 × 512 pixels, up to 4 MB. The sizes for Android, Windows, macOS and iOS are created from it. Without an own icon, the Infravo icon is used.'))->schema([
+                    FileUpload::make('webapp_icon')->label(__('App icon'))->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])->maxSize(4096)->storeFiles(false),
+                    Toggle::make('remove_webapp_icon')->label(__('Reset to the Infravo icon'))->visible(fn (): bool => app(ApplicationSettings::class)->hasOwnWebAppIcon()),
+                    View::make('filament.components.webapp-icon-preview'),
+                ])->columns(['default' => 1, 'lg' => 2]),
             ],
             'general' => [
                 FormLayout::section(__('Language'))->description(__('Default language for users who have not chosen one in their profile, and for e-mails to them.'))->schema([

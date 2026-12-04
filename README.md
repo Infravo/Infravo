@@ -25,6 +25,7 @@ IT operations application for IT departments, built with Laravel 13 and Filament
 | Administration | Roles and permissions (Shield), change log, Entra SSO, authenticator app with recovery codes, settings in the panel, English and German interface |
 | API and MCP | REST API (`/api/v1`) and MCP server (`/mcp`) with personal tokens, see "API and MCP server" |
 | E-mail | All notifications use your branding (logo, accent color) and work in Outlook (table layout, VML buttons, embedded logo); texts, signature (HTML) and footer under Settings → E-mail and E-mail templates, with preview and test e-mail |
+| Web app | The IT app and the support portal can be installed as apps (Chrome, Edge, Safari: "Install app" or "Add to Home Screen"); name, short name, description, colours and icon under Settings → Web app |
 
 ### Roles
 

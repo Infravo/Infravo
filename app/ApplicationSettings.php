@@ -24,6 +24,12 @@ class ApplicationSettings
 
     public const array LOGOS = ['logo_light', 'logo_dark', 'favicon'];
 
+    /** Sizes made from the uploaded web app icon: 512 and 192 for the manifest, 180 for iOS ("apple-touch-icon"). */
+    public const array WEBAPP_ICON_SIZES = [512, 192, 180];
+
+    /** Theme colour of the installed app (title bar) while none is set: the dark tone of the Infravo icon. */
+    public const string DEFAULT_WEBAPP_THEME = '#10192b';
+
     /** Default accent colour for documents while the branding has none of its own. */
     public const string DEFAULT_ACCENT = '#2563eb';
 
@@ -62,6 +68,8 @@ class ApplicationSettings
             'app_name' => config('app.name', 'Infravo'), 'organization_name' => null, 'default_locale' => Locales::isSupported(config('app.locale')) ? config('app.locale') : Locales::FALLBACK,
             'support_email' => null, 'show_app_name' => true, 'show_app_name_documents' => false, 'menu_icon_and_name' => false,
             'logo_light' => null, 'logo_dark' => null, 'favicon' => null, 'accent_color' => null,
+            'webapp_name' => null, 'webapp_short_name' => null, 'webapp_description' => null,
+            'webapp_theme_color' => null, 'webapp_background_color' => null, ...array_fill_keys(self::webAppIconKeys(), null),
             'offer_validity_days' => config('documents.offer_validity_days', 14),
             'document_reminder_days' => config('documents.first_reminder_business_days', 2),
             'procurement_reminder_days' => config('procurement.approval_reminder_days', 2),
@@ -125,6 +133,43 @@ class ApplicationSettings
         return $this->customBrand() && $this->hasOwnLogo() && $this->values()['menu_icon_and_name'];
     }
 
+    /** @return list<string> The settings keys holding the generated web app icons, e.g. "webapp_icon_512". */
+    public static function webAppIconKeys(): array
+    {
+        return array_map(fn (int $size): string => 'webapp_icon_'.$size, self::WEBAPP_ICON_SIZES);
+    }
+
+    /** @return list<string> Settings keys whose value names a public file on the "branding" disk. */
+    public static function brandingFileKeys(): array
+    {
+        return [...self::LOGOS, ...self::webAppIconKeys()];
+    }
+
+    /** URL of the web app icon in this size, or the Infravo default ("maskable": with room around the mark for round or squircle masks). */
+    public function webAppIconUrl(int $size, bool $maskable = false): string
+    {
+        $filename = $this->values()['webapp_icon_'.$size] ?? null;
+        if ($filename !== null) {
+            return route('branding.image', ['filename' => $filename]);
+        }
+
+        return asset(match (true) {
+            $size === 180 => 'icons/infravo-apple-touch.png',
+            $maskable => 'icons/infravo-maskable-'.$size.'.png',
+            default => 'icons/infravo-'.$size.'.png',
+        });
+    }
+
+    public function hasOwnWebAppIcon(): bool
+    {
+        return filled($this->values()['webapp_icon_512']);
+    }
+
+    public function webAppThemeColor(): string
+    {
+        return $this->values()['webapp_theme_color'] ?: self::DEFAULT_WEBAPP_THEME;
+    }
+
     public function logoUrl(bool $dark = false): string
     {
         $values = $this->values();
@@ -176,7 +221,8 @@ class ApplicationSettings
     /** @return array<string, mixed> */
     public function formData(): array
     {
-        return [...Arr::except($this->values(), self::LOGOS),
+        return [...Arr::except($this->values(), self::brandingFileKeys()),
+            'webapp_icon' => null, 'remove_webapp_icon' => false,
             'entra_client_secret' => null, 'directory_password' => null, 'invoice_mail_client_secret' => null,
             'intune_client_secret' => null, 'clear_intune_secret' => false, 'outline_api_token' => null, 'clear_outline_token' => false, 'mail_password' => null, 'clear_mail_password' => false, 'nvd_api_key' => null, 'clear_nvd_api_key' => false,
             'clear_entra_secret' => false, 'clear_directory_password' => false, 'clear_invoice_mail_secret' => false,
@@ -254,13 +300,18 @@ class ApplicationSettings
                 $this->record = $record;
                 $this->loaded = true;
                 $values = $this->values();
-                $editable = Arr::except($values, [...self::LOGOS, 'entra_redirect_uri']);
+                $editable = Arr::except($values, [...self::brandingFileKeys(), 'entra_redirect_uri']);
                 $values = [...$values, ...Arr::only($data, array_keys($editable))];
                 $values = Validator::make($values, [
                     'app_name' => ['required', 'string', 'max:80', 'not_regex:/[\x00-\x1F\x7F]/'],
                     'organization_name' => ['nullable', 'string', 'max:120'], 'support_email' => ['nullable', 'email:rfc', 'max:255'],
                     'show_app_name' => ['required', 'boolean'], 'show_app_name_documents' => ['required', 'boolean'], 'menu_icon_and_name' => ['required', 'boolean'],
                     'accent_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+                    'webapp_name' => ['nullable', 'string', 'max:45', 'not_regex:/[\x00-\x1F\x7F]/'],
+                    'webapp_short_name' => ['nullable', 'string', 'max:12', 'not_regex:/[\x00-\x1F\x7F]/'],
+                    'webapp_description' => ['nullable', 'string', 'max:200', 'not_regex:/[\x00-\x1F\x7F]/'],
+                    'webapp_theme_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+                    'webapp_background_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
                     'offer_validity_days' => ['required', 'integer', 'between:1,90'],
                     'document_reminder_days' => ['required', 'integer', 'between:1,10'],
                     'procurement_reminder_days' => ['required', 'integer', 'between:1,30'],
@@ -344,7 +395,7 @@ class ApplicationSettings
                     'intune_sync_interval_minutes' => ['required', 'integer', Rule::in(array_keys(self::INTUNE_INTERVALS))],
                     'intune_tenant_id' => [Rule::requiredIf((bool) $values['intune_enabled']), 'nullable', 'uuid'],
                     'intune_client_id' => [Rule::requiredIf((bool) $values['intune_enabled']), 'nullable', 'uuid'],
-                ])->validate() + Arr::only($values, [...self::LOGOS, 'entra_redirect_uri']);
+                ])->validate() + Arr::only($values, [...self::brandingFileKeys(), 'entra_redirect_uri']);
                 foreach (['show_app_name', 'show_app_name_documents', 'menu_icon_and_name', 'entra_enabled', 'entra_create_users', 'directory_enabled', 'invoice_mail_enabled', 'intune_enabled', 'intune_scripts_enabled', 'software_sync_enabled', 'advisory_check_enabled', 'cve_import_enabled', 'deadline_reminders_enabled', 'calendar_feed_enabled', 'advisory_tasks_enabled', 'outline_enabled', 'api_enabled', 'mail_enabled', 'mail_verify_peer', 'directory_sync_enabled', 'directory_auto_tasks_enabled', 'siem_enabled', 'siem_verify_peer'] as $key) {
                     $values[$key] = (bool) $values[$key];
                 }
@@ -369,6 +420,24 @@ class ApplicationSettings
                 $values['mail_signature_html'] = blank($values['mail_signature_html']) ? null : MailTemplates::sanitizeHtml((string) $values['mail_signature_html']);
                 $values['mail_footer_text'] = blank($values['mail_footer_text']) ? null : trim((string) $values['mail_footer_text']);
                 $values['accent_color'] = ($data['remove_accent_color'] ?? false) || blank($values['accent_color']) ? null : strtolower((string) $values['accent_color']);
+                foreach (['webapp_name', 'webapp_short_name', 'webapp_description'] as $key) {
+                    $values[$key] = blank($values[$key]) ? null : trim((string) $values[$key]);
+                }
+                foreach (['webapp_theme_color', 'webapp_background_color'] as $key) {
+                    $values[$key] = blank($values[$key]) ? null : strtolower((string) $values[$key]);
+                }
+                Validator::make($data, ['webapp_icon' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:4096', 'dimensions:min_width=512,min_height=512,ratio=1'], 'remove_webapp_icon' => ['sometimes', 'boolean']],
+                    ['webapp_icon.dimensions' => __('The app icon must be square and at least 512 × 512 pixels.')])->validate();
+                if (($data['webapp_icon'] ?? null) instanceof UploadedFile) {
+                    foreach (WebAppIcon::resize($data['webapp_icon'], self::WEBAPP_ICON_SIZES) as $size => $png) {
+                        $filename = Str::uuid().'.png';
+                        Storage::disk('branding')->put($filename, $png);
+                        $storedFiles[] = $filename;
+                        $values['webapp_icon_'.$size] = $filename;
+                    }
+                } elseif ($data['remove_webapp_icon'] ?? false) {
+                    $values = [...$values, ...array_fill_keys(self::webAppIconKeys(), null)];
+                }
                 foreach (self::LOGOS as $key) {
                     Validator::make($data, [$key => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'], 'remove_'.$key => ['sometimes', 'boolean']])->validate();
                     if (($data[$key] ?? null) instanceof UploadedFile) {

@@ -8,6 +8,7 @@ use App\Http\Controllers\DocumentApprovalController;
 use App\Http\Controllers\DomainAttachmentController;
 use App\Http\Controllers\InvoiceInboxController;
 use App\Http\Controllers\SystemUpdatesStatusController;
+use App\Http\Controllers\WebAppManifestController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/app');
@@ -29,6 +30,9 @@ Route::get('/app/handovers/{handover}/pdf', [DeviceHandoverController::class, 'p
 
 Route::get('/calendar/{token}.ics', CalendarFeedController::class)
     ->where('token', '[A-Za-z0-9]+')->middleware('throttle:60,1')->name('calendar.feed');
+
+Route::get('/{panel}/manifest.webmanifest', WebAppManifestController::class)
+    ->whereIn('panel', ['app', 'support'])->name('webapp.manifest');
 
 Route::get('/branding/{filename}', BrandingController::class)
     ->where('filename', '[0-9a-f-]{36}\.(png|jpe?g|webp)')->name('branding.image');

@@ -10,7 +10,7 @@ class BrandingController extends Controller
 {
     public function __invoke(string $filename): BinaryFileResponse
     {
-        abort_unless(in_array($filename, array_intersect_key(app(ApplicationSettings::class)->values(), array_flip(ApplicationSettings::LOGOS)), true), 404);
+        abort_unless(in_array($filename, array_intersect_key(app(ApplicationSettings::class)->values(), array_flip(ApplicationSettings::brandingFileKeys())), true), 404);
         $disk = Storage::disk('branding');
         abort_unless($disk->exists($filename), 404);
 
