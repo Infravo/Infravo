@@ -37,7 +37,7 @@ final class SupportAccess
 
     public static function isApprover(User $user): bool
     {
-        return $user->hasRole('support_approver') && $user->hasPermissionTo('Approve:SupportTicket', 'web');
+        return $user->canAccessPanel(Filament::getPanel('support')) && $user->checkPermissionTo('Approve:SupportTicket', 'web');
     }
 
     public static function canManageApprovers(User $user): bool

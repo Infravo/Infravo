@@ -17,4 +17,7 @@ return [
     'create_external_service_contact' => 'Ansprechpartner: erstellen',
     'update_external_service_contact' => 'Ansprechpartner: bearbeiten',
     'delete_external_service_contact' => 'Ansprechpartner: löschen',
+    'export_audit_log' => 'Audit-Log: exportieren',
+    'verify_audit_log' => 'Audit-Log: Hash-Kette prüfen',
+    'update_system_updates' => 'Systemaktualisierungen: Updates installieren',
 ];

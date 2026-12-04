@@ -17,4 +17,7 @@ return [
     'create_external_service_contact' => 'Contact persons: create',
     'update_external_service_contact' => 'Contact persons: edit',
     'delete_external_service_contact' => 'Contact persons: delete',
+    'export_audit_log' => 'Audit log: export',
+    'verify_audit_log' => 'Audit log: verify the hash chain',
+    'update_system_updates' => 'System updates: install updates',
 ];

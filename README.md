@@ -31,6 +31,8 @@ IT operations application for IT departments, built with Laravel 13 and Filament
 
 `super_admin` and `panel_user` are the base roles. The role `it` (created with `php artisan db:seed --class=SoftwarePermissionsSeeder`) may manage software and read devices and contracts, and receives the notifications about vulnerabilities and deadlines. Further roles exist for support, procurement and document approvals.
 
+Own roles from **Settings → Roles** work exactly as configured: any permission of the IT app opens the IT app, a support portal permission (own tickets, own procurement requests, approving hardware requests) opens the support portal. The role editor only offers permissions that take effect. Users, job titles, settings, workflows, secrets, Intune scripts, custom fields, files and the application logs are for super admins only, and so are creating and changing roles (roles can be granted read access). Approvers for hardware requests and procurement come from the permissions "Approve hardware requests" and "Managing director approval", not from a role name.
+
 ### Scheduled tasks
 
 | Command | When | Purpose |

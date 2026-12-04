@@ -31,6 +31,8 @@ IT-Operations-Anwendung für die IT-Abteilung mit Laravel 13 und Filament 5, Obe
 
 `super_admin` und `panel_user` sind die Basisrollen. Die Rolle `it` (angelegt mit `php artisan db:seed --class=SoftwarePermissionsSeeder`) darf Software verwalten sowie Geräte und Verträge lesen und erhält die Benachrichtigungen zu Schwachstellen und Fristen. Weitere Rollen gibt es für Support, Beschaffung und Dokumentenfreigaben.
 
+Eigene Rollen aus **Einstellungen → Rollen** wirken genau wie konfiguriert: Jede Berechtigung der IT-App öffnet die IT-App, eine Berechtigung des Support-Portals (eigene Tickets, eigene Bestellanforderungen, Hardware-Anfragen genehmigen) öffnet das Support-Portal. Der Rolleneditor bietet nur Berechtigungen an, die auch wirken. Benutzer, Jobtitel, Einstellungen, Workflows, Secrets, Intune-Skripte, benutzerdefinierte Felder, Dateien und Anwendungsprotokolle sind Super-Admins vorbehalten, ebenso das Anlegen und Ändern von Rollen (Lesezugriff auf Rollen kann vergeben werden). Wer Hardware-Anfragen und Bestellungen genehmigt, ergibt sich aus den Berechtigungen „Hardware-Anfragen genehmigen“ und „Freigabe durch die Geschäftsführung“, nicht aus einem Rollennamen.
+
 ### Geplante Aufgaben
 
 | Befehl | Zeitpunkt | Zweck |

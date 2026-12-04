@@ -1,22 +1,47 @@
 <?php
 
 declare(strict_types=1);
+use App\Filament\Pages\ApiTokens;
+use App\Filament\Pages\Calendar;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\FileManager;
+use App\Filament\Pages\Settings;
+use App\Filament\Pages\WorkflowRuns;
 use App\Filament\Resources\Assets\AssetResource;
+use App\Filament\Resources\AuditLogs\AuditLogResource;
 use App\Filament\Resources\BudgetExpenses\BudgetExpenseResource;
 use App\Filament\Resources\BudgetLines\BudgetLineResource;
 use App\Filament\Resources\Budgets\BudgetResource;
+use App\Filament\Resources\CalendarEvents\CalendarEventResource;
 use App\Filament\Resources\Contracts\ContractResource;
+use App\Filament\Resources\CustomFields\CustomFieldResource;
+use App\Filament\Resources\Departments\DepartmentResource;
+use App\Filament\Resources\DeviceHandovers\DeviceHandoverResource;
+use App\Filament\Resources\DeviceTypes\DeviceTypeResource;
+use App\Filament\Resources\DirectoryUsers\DirectoryUserResource;
+use App\Filament\Resources\DocumentApprovals\DocumentApprovalResource;
 use App\Filament\Resources\ExternalServiceProviders\ExternalServiceProviderResource;
+use App\Filament\Resources\IntuneScripts\IntuneScriptResource;
+use App\Filament\Resources\InvoiceInboxItems\InvoiceInboxItemResource;
+use App\Filament\Resources\InvoiceRoutingRules\InvoiceRoutingRuleResource;
 use App\Filament\Resources\IpAddresses\IpAddressResource;
 use App\Filament\Resources\JobTitles\JobTitleResource;
+use App\Filament\Resources\MailTemplates\MailTemplateResource;
+use App\Filament\Resources\ProcurementRequests\ProcurementRequestResource;
 use App\Filament\Resources\Roles\RoleResource;
+use App\Filament\Resources\Secrets\SecretResource;
+use App\Filament\Resources\SoftwareAdvisoryMatches\SoftwareAdvisoryMatchResource;
+use App\Filament\Resources\SoftwareProducts\SoftwareProductResource;
 use App\Filament\Resources\Subnets\SubnetResource;
+use App\Filament\Resources\Suppliers\SupplierResource;
 use App\Filament\Resources\SupportTickets\SupportTicketResource;
 use App\Filament\Resources\Tasks\TaskResource;
+use App\Filament\Resources\TaskTemplates\TaskTemplateResource;
 use App\Filament\Resources\Users\UserResource;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
+use App\Filament\Resources\Vulnerabilities\VulnerabilityResource;
+use App\Filament\Resources\Workflows\WorkflowResource;
+use LaBoiteACode\FilamentLogsExplorer\Pages\LogsExplorer;
+use Spiggle\DynamicFields\Licensing\Filament\Pages\ManageSpiggleLicenses;
 
 return [
 
@@ -37,7 +62,8 @@ return [
         'cluster' => null,
         'tabs' => [
             'pages' => true,
-            'widgets' => true,
+            // Dashboard widgets follow the read permission of their area (e.g. devices), not a permission of their own.
+            'widgets' => false,
             'resources' => true,
             'custom_permissions' => true,
         ],
@@ -152,12 +178,10 @@ return [
 
     'policies' => [
         'path' => app_path('Policies'),
-        'merge' => true,
-        'generate' => true,
-        'methods' => [
-            'viewAny', 'view', 'create', 'update', 'delete', 'deleteAny', 'restore',
-            'forceDelete', 'forceDeleteAny', 'restoreAny', 'replicate', 'reorder',
-        ],
+        // The role editor offers exactly the permissions listed under resources.manage; the policies are written by hand.
+        'merge' => false,
+        'generate' => false,
+        'methods' => ['viewAny', 'view', 'create', 'update', 'delete'],
         'single_parameter_methods' => [
             'viewAny',
             'create',
@@ -197,29 +221,41 @@ return [
 
     'resources' => [
         'subject' => 'model',
+        // Only the actions each area really has; every listed permission takes effect.
         'manage' => [
-            UserResource::class => ['viewAny', 'view', 'create', 'update'],
-            JobTitleResource::class => ['viewAny', 'view', 'create', 'update'],
-            SupportTicketResource::class => ['viewAny', 'view', 'create', 'update', 'comment'],
-            ExternalServiceProviderResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
-            TaskResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'reorder'],
             AssetResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'import', 'uploadAttachment', 'deleteAttachment'],
-            ContractResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'import', 'uploadAttachment', 'deleteAttachment'],
+            AuditLogResource::class => ['viewAny', 'view'],
             BudgetResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
             BudgetLineResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'import'],
             BudgetExpenseResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'uploadAttachment', 'deleteAttachment'],
-            SubnetResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'import'],
+            CalendarEventResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
+            ContractResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'import', 'uploadAttachment', 'deleteAttachment'],
+            DepartmentResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
+            DeviceHandoverResource::class => ['viewAny', 'view', 'create', 'update', 'uploadAttachment'],
+            DeviceTypeResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
+            DirectoryUserResource::class => ['viewAny', 'view'],
+            ExternalServiceProviderResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
+            InvoiceRoutingRuleResource::class => ['viewAny', 'view', 'update', 'delete'],
             IpAddressResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'import'],
-            RoleResource::class => [
-                'viewAny',
-                'view',
-                'create',
-                'update',
-                'delete',
-            ],
+            MailTemplateResource::class => ['viewAny', 'view', 'update'],
+            ProcurementRequestResource::class => ['create'],
+            // Reading only: creating and changing roles stays with super admins.
+            RoleResource::class => ['viewAny', 'view'],
+            SoftwareProductResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
+            SubnetResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'import'],
+            SupplierResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
+            SupportTicketResource::class => ['viewAny', 'view', 'create', 'update', 'comment'],
+            TaskResource::class => ['viewAny', 'view', 'create', 'update', 'delete', 'reorder'],
+            TaskTemplateResource::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         ],
+        // Only for super admins (users, job titles with approval limits, automation that runs code, configuration),
+        // or governed by other permissions: documents and the invoice inbox by the document permissions below,
+        // vulnerabilities and advisories by the software permissions.
         'exclude' => [
-            //
+            UserResource::class, JobTitleResource::class,
+            WorkflowResource::class, SecretResource::class, IntuneScriptResource::class, CustomFieldResource::class,
+            DocumentApprovalResource::class, InvoiceInboxItemResource::class,
+            VulnerabilityResource::class, SoftwareAdvisoryMatchResource::class,
         ],
     ],
 
@@ -237,8 +273,10 @@ return [
     'pages' => [
         'subject' => 'class',
         'prefix' => 'view',
+        // Settings, files, logs, workflow runs and licences are for super admins; API tokens and the calendar follow other permissions.
         'exclude' => [
-            Dashboard::class,
+            Dashboard::class, Settings::class, FileManager::class, LogsExplorer::class, ManageSpiggleLicenses::class, WorkflowRuns::class,
+            ApiTokens::class, Calendar::class,
         ],
     ],
 
@@ -292,6 +330,9 @@ return [
         'Create:ExternalServiceContact' => 'Contact persons: create',
         'Update:ExternalServiceContact' => 'Contact persons: edit',
         'Delete:ExternalServiceContact' => 'Contact persons: delete',
+        'Export:AuditLog' => 'Audit log: export',
+        'Verify:AuditLog' => 'Audit log: verify the hash chain',
+        'Update:SystemUpdates' => 'System updates: install updates',
     ],
 
     /*

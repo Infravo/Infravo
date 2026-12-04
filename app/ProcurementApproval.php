@@ -13,8 +13,7 @@ final class ProcurementApproval
     public static function hasRole(User $user): bool
     {
         return SupportAccess::isApprover($user)
-            || ($user->hasRole('procurement_management') && $user->hasPermissionTo('Approve:ProcurementRequest', 'web')
-                && $user->canAccessPanel(Filament::getPanel('infravo')));
+            || ($user->checkPermissionTo('Approve:ProcurementRequest', 'web') && $user->canAccessPanel(Filament::getPanel('infravo')));
     }
 
     public static function canCover(User $user, int $totalCents, array $excludedIds = []): bool

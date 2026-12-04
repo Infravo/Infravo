@@ -12,12 +12,17 @@ All notable changes to Infravo. Every release needs a section here before it is 
 - **Settings:** "Settings" in the menu now opens the first entry of the settings menu (System updates for administrators) instead of Branding.
 
 ### Fixed
+- **Roles and permissions:** roles created in the role editor had no effect: the IT app and the support portal only opened for the built-in role names, and almost every permission check also required that access. A user with an own role, however many permissions it had, could not sign in ("These credentials do not match our records"). Now any permission of the IT app opens the IT app, and a support portal permission (own tickets, own procurement requests, approving hardware requests) opens the support portal. The built-in roles work as before.
+- **Role editor:** it now only offers permissions that take effect. Removed: Restore, Force delete, Replicate, Reorder and similar actions that no area has; the dashboard widgets (they follow the read permission of their area); and the areas reserved for super admins (users, job titles, settings, workflows, secrets, Intune scripts, custom fields, files, application logs, workflow runs). Added: "Audit log: export", "Audit log: verify the hash chain" and "System updates: install updates", which were checked but could not be granted.
+- **Departments, device types, task templates, e-mail templates and invoice routing rules** now follow the role's permissions; before, only super admins could open them.
+- **Roles** can be read with the role permissions, but only super admins create and change roles, because whoever edits roles could grant their own role any permission.
+- **Approvers:** hardware request and procurement approvers now come from the permissions "Approve:SupportTicket" and "Approve:ProcurementRequest" alone; before, they also needed the role names `support_approver` or `procurement_management`. Super admins do not become approvers.
 - **Sign-in with e-mail and password:** an account with the correct password but no role for the area now gets a clear message instead of "These credentials do not match our records": "This account has no access yet. An administrator has to assign it a role." An account that only has access to the other area (IT app or support portal) is told where to sign in instead. A wrong password still gets the general message.
 - **Users:** the Roles field explains that a user without a role cannot sign in, and which roles open the support portal and the IT app.
 
 ### Upgrade notes
 - No `.env`, Compose or database changes. Browsers only offer installation over HTTPS (or on `localhost`).
-
+- **Check your own roles:** roles created in the role editor take effect with this update. Users with such a role can now sign in and see what the role allows. Review the permissions of own roles, especially "Approve:SupportTicket" and "Approve:ProcurementRequest", which now make a user an approver without a special role name.
 
 ## [1.0.12] - 2026-12-04
 

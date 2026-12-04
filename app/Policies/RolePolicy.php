@@ -5,70 +5,51 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\Role;
-use Illuminate\Auth\Access\HandlesAuthorization;
+use App\Models\User;
+use App\Policies\Concerns\ChecksPanelPermission;
+use App\UserAdministration;
 use Illuminate\Foundation\Auth\User as AuthUser;
 
+/**
+ * Roles can be read with the role permissions, but only super admins create and change them, like users:
+ * whoever may edit roles could otherwise grant their own role any permission. Super admins pass the gate before this policy.
+ */
 class RolePolicy
 {
-    use HandlesAuthorization;
+    use ChecksPanelPermission;
+
+    private function manages(AuthUser $user): bool
+    {
+        return $user instanceof User && UserAdministration::canManage($user);
+    }
 
     public function viewAny(AuthUser $authUser): bool
     {
-        return $authUser->can('ViewAny:Role');
+        return $authUser instanceof User && $this->permits($authUser, 'ViewAny', 'Role');
     }
 
     public function view(AuthUser $authUser, Role $role): bool
     {
-        return $authUser->can('View:Role');
+        return $this->viewAny($authUser) && $this->permits($authUser, 'View', 'Role');
     }
 
     public function create(AuthUser $authUser): bool
     {
-        return $authUser->can('Create:Role');
+        return $this->manages($authUser);
     }
 
     public function update(AuthUser $authUser, Role $role): bool
     {
-        return $authUser->can('Update:Role');
+        return $this->manages($authUser);
     }
 
     public function delete(AuthUser $authUser, Role $role): bool
     {
-        return $authUser->can('Delete:Role');
+        return $this->manages($authUser);
     }
 
     public function deleteAny(AuthUser $authUser): bool
     {
-        return $authUser->can('DeleteAny:Role');
-    }
-
-    public function restore(AuthUser $authUser, Role $role): bool
-    {
-        return $authUser->can('Restore:Role');
-    }
-
-    public function forceDelete(AuthUser $authUser, Role $role): bool
-    {
-        return $authUser->can('ForceDelete:Role');
-    }
-
-    public function forceDeleteAny(AuthUser $authUser): bool
-    {
-        return $authUser->can('ForceDeleteAny:Role');
-    }
-
-    public function restoreAny(AuthUser $authUser): bool
-    {
-        return $authUser->can('RestoreAny:Role');
-    }
-
-    public function replicate(AuthUser $authUser, Role $role): bool
-    {
-        return $authUser->can('Replicate:Role');
-    }
-
-    public function reorder(AuthUser $authUser): bool
-    {
-        return $authUser->can('Reorder:Role');
+        return false;
     }
 }

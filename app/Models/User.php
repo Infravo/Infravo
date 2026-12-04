@@ -39,13 +39,33 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     private bool $writingAdministration = false;
 
+    /** Built-in roles that open a panel even without permissions of their own, e.g. the dashboard-only "panel_user". */
+    public const array PANEL_ROLES = [
+        'infravo' => ['super_admin', 'panel_user', 'support_agent', 'it', 'procurement_it', 'procurement_management', 'document_reviewer', 'document_approver', 'document_accounting'],
+        'support' => ['super_admin', 'support_user', 'support_approver', 'procurement_requester'],
+    ];
+
+    /** Permissions that only concern the employee support portal; every other permission belongs to the IT app. */
+    public const array SUPPORT_PORTAL_PERMISSIONS = ['ViewOwn:SupportTicket', 'CreateOwn:SupportTicket', 'CommentOwn:SupportTicket', 'Approve:SupportTicket', 'CreateOwn:ProcurementRequest'];
+
+    /**
+     * A panel opens for its built-in roles and for every role that grants a permission of that panel, so roles created in the
+     * role editor work as configured: any IT app permission opens the IT app, a support portal permission the support portal.
+     */
     public function canAccessPanel(Panel $panel): bool
     {
-        return match ($panel->getId()) {
-            'infravo' => $this->hasAnyRole(['super_admin', 'panel_user', 'support_agent', 'it', 'procurement_it', 'procurement_management', 'document_reviewer', 'document_approver', 'document_accounting']),
-            'support' => $this->hasAnyRole(['super_admin', 'support_user', 'support_approver', 'procurement_requester']),
-            default => false,
-        };
+        $roles = self::PANEL_ROLES[$panel->getId()] ?? null;
+        if ($roles === null) {
+            return false;
+        }
+        if ($this->hasAnyRole($roles)) {
+            return true;
+        }
+        $permissions = $this->getAllPermissions()->pluck('name');
+
+        return $panel->getId() === 'support'
+            ? $permissions->intersect(self::SUPPORT_PORTAL_PERMISSIONS)->isNotEmpty()
+            : $permissions->diff(self::SUPPORT_PORTAL_PERMISSIONS)->isNotEmpty();
     }
 
     protected static function booted(): void
