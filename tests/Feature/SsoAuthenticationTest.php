@@ -19,7 +19,7 @@ class SsoAuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function configureProvider(): void
+    private function configureProvider(bool $createUsers = false, ?string $newUserRole = null): void
     {
         config(['services.microsoft' => [
             'enabled' => true,
@@ -27,12 +27,15 @@ class SsoAuthenticationTest extends TestCase
             'client_id' => Str::uuid()->toString(),
             'client_secret' => Str::random(32),
             'redirect' => url('/app/oauth/callback/microsoft'),
+            'create_users' => $createUsers,
+            'new_user_role' => $newUserRole,
         ]]);
     }
 
-    private function mockProviderUser(string $subject, string $email): void
+    /** @param  array<string, mixed>  $graph  The Microsoft Graph profile behind the account, e.g. its mailbox address. */
+    private function mockProviderUser(string $subject, string $email, array $graph = []): void
     {
-        $oauthUser = (new OAuthUser)->map(['id' => $subject, 'name' => 'SSO User', 'email' => $email]);
+        $oauthUser = (new OAuthUser)->setRaw($graph)->map(['id' => $subject, 'name' => 'SSO User', 'email' => $email]);
         $provider = Mockery::mock(Provider::class);
         $provider->shouldReceive('user')->once()->andReturn($oauthUser);
         Socialite::shouldReceive('driver')->with('microsoft')->once()->andReturn($provider);
@@ -55,12 +58,76 @@ class SsoAuthenticationTest extends TestCase
         Log::spy();
 
         $this->get('/app/oauth/callback/microsoft')->assertRedirect('/app/login')
-            ->assertSessionHas('filament-socialite-login-error', 'This Microsoft account is not linked to a user with access here. An administrator has to link the account first.');
+            ->assertSessionHas('filament-socialite-login-error', 'This Microsoft account has no access here. An administrator has to link it or grant it a role.');
         $this->assertGuest();
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('socialite_users', 0);
         Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context): bool => str_starts_with($message, 'SSO sign-in refused')
             && $context['subject'] === $subject && $context['email'] === $user->email)->once();
+    }
+
+    public function test_a_new_account_becomes_a_user_with_the_configured_role_at_its_first_sign_in(): void
+    {
+        $this->configureProvider(createUsers: true, newUserRole: 'panel_user');
+        Role::findOrCreate('panel_user', 'web');
+        $subject = Str::uuid()->toString();
+        $this->mockProviderUser($subject, 'new.person@tenant.example', ['mail' => 'New.Person@example.test']);
+
+        $this->get('/app/oauth/callback/microsoft')->assertRedirect('/app');
+
+        $user = User::sole();
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(['SSO User', 'new.person@example.test'], [$user->name, $user->email]);
+        $this->assertSame(['panel_user'], $user->getRoleNames()->all());
+        $this->assertDatabaseHas('socialite_users', ['user_id' => $user->id, 'provider' => 'microsoft', 'provider_id' => $subject,
+            'issuer' => 'https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0']);
+    }
+
+    public function test_a_new_user_without_a_configured_role_is_created_but_not_signed_in(): void
+    {
+        $this->configureProvider(createUsers: true);
+        $this->mockProviderUser(Str::uuid()->toString(), 'new.person@example.test');
+
+        $this->get('/app/oauth/callback/microsoft')->assertRedirect('/app/login')
+            ->assertSessionHas('filament-socialite-login-error', 'This Microsoft account has no access here. An administrator has to link it or grant it a role.');
+
+        $this->assertGuest();
+        $this->assertSame([], User::sole()->getRoleNames()->all());
+        $this->assertDatabaseCount('socialite_users', 1);
+    }
+
+    public function test_the_first_sign_in_links_an_existing_user_by_e_mail_and_keeps_the_roles(): void
+    {
+        $this->configureProvider(createUsers: true, newUserRole: 'support_user');
+        $user = User::factory()->create(['email' => 'existing@example.test']);
+        $user->assignRole(Role::findOrCreate('panel_user', 'web'));
+        Role::findOrCreate('support_user', 'web');
+        $this->mockProviderUser(Str::uuid()->toString(), 'Existing@Example.test');
+
+        $this->get('/app/oauth/callback/microsoft')->assertRedirect('/app');
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertDatabaseCount('users', 1);
+        $this->assertSame(['panel_user'], $user->fresh()->getRoleNames()->all());
+        $this->assertSame(1, $user->ssoIdentities()->count());
+    }
+
+    public function test_a_super_admin_or_an_already_linked_user_is_never_linked_by_e_mail(): void
+    {
+        $this->configureProvider(createUsers: true, newUserRole: 'panel_user');
+        $admin = User::factory()->create(['email' => 'admin@example.test']);
+        $admin->assignRole(Role::findOrCreate('super_admin', 'web'));
+        $linked = SsoIdentity::factory()->create();
+        $linked->user->assignRole(Role::findOrCreate('panel_user', 'web'));
+
+        foreach ([$admin->email, $linked->user->email] as $email) {
+            $this->mockProviderUser(Str::uuid()->toString(), $email);
+            $this->get('/app/oauth/callback/microsoft')->assertRedirect('/app/login');
+            $this->assertGuest();
+        }
+
+        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('socialite_users', 1);
     }
 
     public function test_a_linked_identity_without_a_panel_role_is_denied(): void

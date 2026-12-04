@@ -113,12 +113,19 @@ class ApplicationSettingsTest extends TestCase
     public function test_entra_settings_can_be_saved_from_the_sso_page(): void
     {
         $this->administrator();
+        Role::findOrCreate('panel_user', 'web');
 
-        Livewire::withQueryParams(['section' => 'sso'])->test(Settings::class)->fillForm($this->entraData())
+        Livewire::withQueryParams(['section' => 'sso'])->test(Settings::class)
+            ->assertFormFieldHidden('entra_new_user_role')
+            ->fillForm([...$this->entraData(), 'entra_create_users' => true, 'entra_new_user_role' => 'panel_user'])
+            ->assertFormFieldVisible('entra_new_user_role')
             ->call('save')->assertHasNoFormErrors()->assertRedirect(Settings::getUrl(['section' => 'sso', 'tab' => 'entra']));
 
         $record = ApplicationSetting::sole();
         $this->assertTrue($record->values['entra_enabled']);
+        $this->assertTrue($record->values['entra_create_users']);
+        $this->assertSame('panel_user', $record->values['entra_new_user_role']);
+        $this->assertSame(['create_users' => true, 'new_user_role' => 'panel_user'], array_intersect_key(app(ApplicationSettings::class)->entra(), ['create_users' => 0, 'new_user_role' => 0]));
         $this->assertSame('11111111-1111-4111-8111-111111111111', $record->values['entra_tenant_id']);
         $this->assertSame('22222222-2222-4222-8222-222222222222', $record->values['entra_client_id']);
         $this->assertSame('synthetic-client-secret', $record->secrets['entra_client_secret']);
@@ -250,6 +257,7 @@ class ApplicationSettingsTest extends TestCase
             'name control characters' => [['app_name' => "Portal\r\nHeader"], 'app_name'],
             'offer range' => [['offer_validity_days' => 0], 'offer_validity_days'],
             'entra tenant' => [['entra_enabled' => true, 'entra_tenant_id' => 'common'], 'entra_tenant_id'],
+            'super admin for new SSO users' => [['entra_create_users' => true, 'entra_new_user_role' => 'super_admin'], 'entra_new_user_role'],
             'ad host URI' => [['directory_host' => 'ldap://dc.example.test/'], 'directory_host'],
             'unencrypted LDAP' => [['directory_security' => 'none'], 'directory_security'],
             'port range' => [['directory_port' => 70000], 'directory_port'],

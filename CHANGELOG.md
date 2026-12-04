@@ -4,8 +4,15 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Added
+- **Settings → SSO → Entra ID:** new option "Create users at their first sign-in" (off by default). When it is on, someone from the configured tenant who has no Infravo user yet gets one at their first Microsoft sign-in, with the name and e-mail address from Entra (the mailbox address, otherwise the user principal name) and the role chosen under "Role for new users". Without a role, the user is created and linked but cannot sign in until an administrator grants a role. Super admin cannot be chosen as the role for new users.
+- With the option on, an Entra account whose e-mail address matches an existing Infravo user is linked to that user at the first sign-in, and the user keeps their roles. Super admins and users already linked to another Entra account are never linked this way; they are still linked with `infravo artisan infravo:link-sso`. Created users and links are recorded in the change log.
+
 ### Fixed
-- **Microsoft Entra ID sign-in:** when a Microsoft account is not linked to an Infravo user with access, the sign-in page now says so ("This Microsoft account is not linked to a user with access here …", in German as well) instead of the misleading "Your email is not part of a domain that is allowed." The refused attempt is written to the application log with the account's Entra object ID and e-mail address, so an administrator can link it with `infravo artisan infravo:link-sso --user=USER_ID --subject=OBJECT_ID`.
+- **Microsoft Entra ID sign-in:** a refused sign-in now says "This Microsoft account has no access here. An administrator has to link it or grant it a role." (in German as well) instead of the misleading "Your email is not part of a domain that is allowed." Infravo has no domain check. The refused attempt is written to the application log with the account's Entra object ID and e-mail address, so an administrator can link it with `infravo artisan infravo:link-sso --user=USER_ID --subject=OBJECT_ID`.
+
+### Upgrade notes
+- Nothing changes until the new option is switched on. No `.env` or Compose changes; CLI 1.0.6 is still sufficient.
 
 ## [1.0.11] - 2026-12-03
 

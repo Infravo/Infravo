@@ -1,5 +1,5 @@
 <?php
 
 return [
-    'user-not-allowed' => 'This Microsoft account is not linked to a user with access here. An administrator has to link the account first.',
+    'user-not-allowed' => 'This Microsoft account has no access here. An administrator has to link it or grant it a role.',
 ];
