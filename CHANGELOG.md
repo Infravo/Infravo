@@ -4,19 +4,22 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.12] - 2026-12-04
+
 ### Added
 - **Settings → SSO → Entra ID:** new option "Create users at their first sign-in" (off by default). When it is on, someone from the configured tenant who has no Infravo user yet gets one at their first Microsoft sign-in, with the name and e-mail address from Entra (the mailbox address, otherwise the user principal name) and the role chosen under "Role for new users". Without a role, the user is created and linked but cannot sign in until an administrator grants a role. Super admin cannot be chosen as the role for new users.
+- With the option on, an Entra account whose e-mail address matches an existing Infravo user is linked to that user at the first sign-in, and the user keeps their roles. Super admins and users already linked to another Entra account are never linked this way; they are still linked with `infravo artisan infravo:link-sso`. Created users and links are recorded in the change log.
 - **Login pages:** with Entra ID sign-in enabled, both login pages (IT app and support portal) show only the Microsoft button at first, now with the Microsoft logo; the e-mail and password form opens with the link "Login with Username & Password" below the button. Without Entra, the login pages are unchanged.
 - **Settings → SSO → Entra ID:** new field "Sign-in button text" to change the text of the Microsoft button. Empty uses the new default "Sign in with Microsoft" (German "Mit Microsoft anmelden"); before, the button said "Microsoft Entra ID".
-- With the option on, an Entra account whose e-mail address matches an existing Infravo user is linked to that user at the first sign-in, and the user keeps their roles. Super admins and users already linked to another Entra account are never linked this way; they are still linked with `infravo artisan infravo:link-sso`. Created users and links are recorded in the change log.
-
 - **API tokens:** "Valid for" has the new choice "Never expires". Such a token stays valid until it is revoked; the dialog reminds you to revoke it when it is no longer needed, and the token list shows "Never" as its expiry. The audit log records the token without an expiry.
 
 ### Fixed
 - **Microsoft Entra ID sign-in:** a refused sign-in now says "This Microsoft account has no access here. An administrator has to link it or grant it a role." (in German as well) instead of the misleading "Your email is not part of a domain that is allowed." Infravo has no domain check. The refused attempt is written to the application log with the account's Entra object ID and e-mail address, so an administrator can link it with `infravo artisan infravo:link-sso --user=USER_ID --subject=OBJECT_ID`.
 
 ### Upgrade notes
-- Nothing changes until the new option is switched on. No `.env` or Compose changes; CLI 1.0.6 is still sufficient.
+- **If Entra ID sign-in is enabled,** the login pages change right after the update: only the Microsoft button (now "Sign in with Microsoft") is shown at first, and the password form opens with "Login with Username & Password". Tell users who sign in with a password. The old button text can be restored under Settings → SSO → Entra ID → "Sign-in button text".
+- Automatic user creation stays off until it is switched on. Existing API tokens keep their expiry dates.
+- No `.env` or Compose changes and no database migrations; CLI 1.0.6 is still sufficient.
 
 ## [1.0.11] - 2026-12-03
 
@@ -193,7 +196,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.11...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.12...HEAD
+[1.0.12]: https://github.com/Infravo/Infravo/compare/v1.0.11...v1.0.12
 [1.0.11]: https://github.com/Infravo/Infravo/compare/v1.0.10...v1.0.11
 [1.0.10]: https://github.com/Infravo/Infravo/compare/v1.0.9...v1.0.10
 [1.0.9]: https://github.com/Infravo/Infravo/compare/v1.0.8...v1.0.9
