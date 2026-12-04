@@ -34,7 +34,7 @@ class SidebarNavigationTest extends TestCase
             '/app/subnets', '/app/ip-addresses', '/app/software-products', '/app/software-advisory-matches', '/app/vulnerabilities',
             '/app/invoice-inbox-items', '/app/budgets', '/app/budget-lines', '/app/budget-expenses',
             '/app/workflow-runs', '/app/workflows', '/app/workflow-secrets', '/app/intune-scripts',
-            '/app/settings',
+            '/app/system-updates',
         ], $this->linkPaths($sidebar));
         $administration = $sidebar->query('//*[@id="fi-main-sidebar"]//li[@data-group-label="Administration"]')->item(0);
         $this->assertNotNull($administration);

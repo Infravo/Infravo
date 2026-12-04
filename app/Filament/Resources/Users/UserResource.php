@@ -110,7 +110,8 @@ class UserResource extends Resource
             FormLayout::section(__('Access and approvals'))->description(__('Roles control access. The job title limit applies net to each whole order; EUR 0 grants no approval authority.'))
                 ->schema([
                     Select::make('role_ids')->label(__('Roles'))->multiple()->options(fn (): array => Role::where('guard_name', 'web')->orderBy('name')->pluck('name', 'id')->all())
-                        ->searchable()->preload()->disabled(fn (?User $record): bool => $record?->id === auth()->id()),
+                        ->searchable()->preload()->disabled(fn (?User $record): bool => $record?->id === auth()->id())
+                        ->helperText(__('Without a role, the user cannot sign in. The support portal needs e.g. support_user, the IT app e.g. panel_user.')),
                     Select::make('job_title_id')->label(__('Job title'))->options(fn (): array => JobTitle::orderBy('name')->get()->mapWithKeys(fn (JobTitle $title): array => [$title->id => __(':title · :limit net', ['title' => $title->name, 'limit' => Eur::format($title->approval_limit_cents)])])->all())
                         ->searchable()->preload()->placeholder(__('Not assigned'))->disabled(fn (?User $record): bool => $record?->id === auth()->id()),
                     OperationsForms::users('support_approver_id', __('Approving manager'))->options(function (?User $record): array {

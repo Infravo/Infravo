@@ -8,6 +8,13 @@ All notable changes to Infravo. Every release needs a section here before it is 
 - **Install as an app:** the IT app (`/app`) and the support portal (`/support`) now have a web app manifest, so Chrome, Edge and Safari offer to install them as apps with their own window, name and icon ("Install app", or "Add to Home Screen" on iPhone and iPad). Each panel installs as its own app; the support portal's name ends in "Support".
 - **Settings → Web app:** new section for the installed app's name, short name (below the home screen icon, up to 12 characters), description, title bar colour and start screen colour, and for an own app icon. The icon must be square and at least 512 × 512 pixels (PNG, JPEG or WebP, up to 4 MB); the sizes for Android, Windows, macOS and iOS are created from it. Without own values, the app name from Branding and the Infravo icon are used.
 
+### Changed
+- **Settings:** "Settings" in the menu now opens the first entry of the settings menu (System updates for administrators) instead of Branding.
+
+### Fixed
+- **Sign-in with e-mail and password:** an account with the correct password but no role for the area now gets a clear message instead of "These credentials do not match our records": "This account has no access yet. An administrator has to assign it a role." An account that only has access to the other area (IT app or support portal) is told where to sign in instead. A wrong password still gets the general message.
+- **Users:** the Roles field explains that a user without a role cannot sign in, and which roles open the support portal and the IT app.
+
 ### Upgrade notes
 - No `.env`, Compose or database changes. Browsers only offer installation over HTTPS (or on `localhost`).
 

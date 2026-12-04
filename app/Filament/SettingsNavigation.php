@@ -75,11 +75,10 @@ class SettingsNavigation
         return self::accessibleSections() !== [];
     }
 
-    /** "Settings" opens the first settings page; System updates sits on top of the menu but is not where Settings starts. */
+    /** "Settings" opens the first page of the settings menu the user may see (System updates for administrators). */
     public static function landingUrl(): string
     {
-        $sections = self::accessibleSections();
-        $section = collect($sections)->first(fn (array $section): bool => $section['component'] !== SystemUpdates::class) ?? $sections[0] ?? null;
+        $section = self::accessibleSections()[0] ?? null;
 
         return $section === null ? Settings::getUrl() : $section['component']::getUrl();
     }

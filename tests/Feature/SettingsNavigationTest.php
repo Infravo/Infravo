@@ -47,14 +47,15 @@ class SettingsNavigationTest extends TestCase
         return new DOMXPath($document);
     }
 
-    public function test_system_updates_is_the_first_settings_menu_item_while_settings_still_opens_branding(): void
+    public function test_settings_open_the_first_menu_item_system_updates(): void
     {
         $this->administrator();
 
         $xpath = $this->document($this->get(Settings::getUrl())->assertOk());
 
         $this->assertSame(SystemUpdates::getUrl(), $xpath->query('//*[@aria-label="Settings navigation"]//a')->item(0)?->getAttribute('href'));
-        $this->assertSame(Settings::getUrl(), SettingsNavigation::landingUrl());
+        $this->assertSame(SystemUpdates::getUrl(), SettingsNavigation::landingUrl());
+        $this->get(Settings::getNavigationUrl())->assertOk()->assertSee(__('System updates'));
     }
 
     public function test_main_navigation_contains_one_settings_entry_instead_of_administration_children(): void
@@ -64,7 +65,7 @@ class SettingsNavigationTest extends TestCase
         $response = $this->get('/app')->assertOk();
 
         $xpath = $this->document($response);
-        $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//a[@href="'.Settings::getUrl().'"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//a[@href="'.Settings::getNavigationUrl().'"]')->length);
         foreach (['users', 'departments', 'invoice-routing-rules', 'job-titles', 'device-types', 'shield/roles', 'custom-fields', 'file-manager', 'activitylogs', 'application-logs'] as $path) {
             $this->assertSame(0, $xpath->query('//*[@id="fi-main-sidebar"]//a[@href="'.url('/app/'.$path).'"]')->length, $path);
         }
@@ -86,7 +87,7 @@ class SettingsNavigationTest extends TestCase
         $this->assertSame(1, $xpath->query($navigation)->length);
         $this->assertSame(26, $xpath->query($navigation.'//a')->length);
         $this->assertSame(1, $xpath->query($navigation.'//li[contains(concat(" ", normalize-space(@class), " "), " fi-active ")]//a[@href="'.url('/app/'.$activePath).'"]')->length);
-        $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//li[contains(concat(" ", normalize-space(@class), " "), " fi-active ")]//a[@href="'.Settings::getUrl().'"]')->length);
+        $this->assertSame(1, $xpath->query('//*[@id="fi-main-sidebar"]//li[contains(concat(" ", normalize-space(@class), " "), " fi-active ")]//a[@href="'.Settings::getNavigationUrl().'"]')->length);
     }
 
     public static function administrationPages(): array
