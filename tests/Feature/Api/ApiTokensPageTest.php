@@ -32,6 +32,19 @@ class ApiTokensPageTest extends ApiTestCase
         $this->assertTrue(AuditLog::query()->where('event', 'api_token.created')->exists());
     }
 
+    public function test_a_token_can_be_created_without_an_expiry_and_keeps_working(): void
+    {
+        $this->enableApi();
+
+        $page = Livewire::test(ApiTokens::class)
+            ->callAction('createToken', ['name' => 'Monitoring', 'expires_in_days' => 0, 'abilities' => ['read']])->assertHasNoActionErrors();
+
+        $this->assertNull(PersonalAccessToken::query()->sole()->expires_at);
+        $this->assertNull(json_decode(AuditLog::query()->where('event', 'api_token.created')->sole()->properties, true)['expires_in_days']);
+        $this->travel(5)->years();
+        $this->withToken($page->get('plainToken'))->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.token.name', 'Monitoring');
+    }
+
     public function test_the_issued_token_works_against_the_api_until_it_is_revoked(): void
     {
         $this->enableApi();

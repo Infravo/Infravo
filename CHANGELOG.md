@@ -10,6 +10,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 - **Settings → SSO → Entra ID:** new field "Sign-in button text" to change the text of the Microsoft button. Empty uses the new default "Sign in with Microsoft" (German "Mit Microsoft anmelden"); before, the button said "Microsoft Entra ID".
 - With the option on, an Entra account whose e-mail address matches an existing Infravo user is linked to that user at the first sign-in, and the user keeps their roles. Super admins and users already linked to another Entra account are never linked this way; they are still linked with `infravo artisan infravo:link-sso`. Created users and links are recorded in the change log.
 
+- **API tokens:** "Valid for" has the new choice "Never expires". Such a token stays valid until it is revoked; the dialog reminds you to revoke it when it is no longer needed, and the token list shows "Never" as its expiry. The audit log records the token without an expiry.
+
 ### Fixed
 - **Microsoft Entra ID sign-in:** a refused sign-in now says "This Microsoft account has no access here. An administrator has to link it or grant it a role." (in German as well) instead of the misleading "Your email is not part of a domain that is allowed." Infravo has no domain check. The refused attempt is written to the application log with the account's Entra object ID and e-mail address, so an administrator can link it with `infravo artisan infravo:link-sso --user=USER_ID --subject=OBJECT_ID`.
 

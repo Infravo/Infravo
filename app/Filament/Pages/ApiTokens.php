@@ -13,6 +13,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -28,7 +29,8 @@ class ApiTokens extends Page implements HasTable
 {
     use InteractsWithTable;
 
-    public const array EXPIRY_DAYS = [30 => '30 days', 90 => '90 days', 180 => '180 days', 365 => '1 year'];
+    /** Validity choices in days; 0 creates a token that never expires and stays valid until it is revoked. */
+    public const array EXPIRY_DAYS = [30 => '30 days', 90 => '90 days', 180 => '180 days', 365 => '1 year', 0 => 'Never expires'];
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -72,7 +74,8 @@ class ApiTokens extends Page implements HasTable
                 ->visible(fn (): bool => ApiAccess::enabled())
                 ->schema([
                     TextInput::make('name')->label(__('Name'))->placeholder(__('e.g. Claude Code on my laptop'))->required()->maxLength(80),
-                    Select::make('expires_in_days')->label(__('Valid for'))->options(Locales::labels(self::EXPIRY_DAYS))->default(90)->required()->native(false)->selectablePlaceholder(false),
+                    Select::make('expires_in_days')->label(__('Valid for'))->options(Locales::labels(self::EXPIRY_DAYS))->default(90)->required()->native(false)->selectablePlaceholder(false)->live()
+                        ->helperText(fn (Get $get): ?string => (int) $get('expires_in_days') === 0 ? __('The token stays valid until you revoke it. Revoke it as soon as it is no longer needed.') : null),
                     CheckboxList::make('abilities')->label(__('Permissions'))->options(Locales::labels(ApiAccess::ABILITIES))->default(['read'])->required()
                         ->helperText(__('Your user\'s permissions always apply as well. "Read" is always included.')),
                 ])
@@ -92,10 +95,10 @@ class ApiTokens extends Page implements HasTable
         }
         $abilities = array_values(array_unique(['read', ...array_intersect($data['abilities'], array_keys(ApiAccess::ABILITIES))]));
         $days = array_key_exists((int) $data['expires_in_days'], self::EXPIRY_DAYS) ? (int) $data['expires_in_days'] : 90;
-        $token = $user->createToken(trim($data['name']), $abilities, now()->addDays($days));
+        $token = $user->createToken(trim($data['name']), $abilities, $days === 0 ? null : now()->addDays($days));
         $this->plainToken = $token->plainTextToken;
         AuditTrail::record('api_token.created', 'API token "'.trim($data['name']).'" created', [
-            'category' => 'authentication', 'actor' => $user, 'subject' => $user, 'properties' => ['token' => trim($data['name']), 'abilities' => $abilities, 'expires_in_days' => $days],
+            'category' => 'authentication', 'actor' => $user, 'subject' => $user, 'properties' => ['token' => trim($data['name']), 'abilities' => $abilities, 'expires_in_days' => $days === 0 ? null : $days],
         ]);
         $this->resetTable();
     }
