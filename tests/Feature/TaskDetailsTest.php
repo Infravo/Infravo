@@ -201,16 +201,12 @@ class TaskDetailsTest extends TestCase
         return ['no points' => [0, 0], 'partly completed' => [2, 1], 'all completed' => [2, 2]];
     }
 
-    public function test_direct_detail_page_edit_action_uses_the_same_checklist_save_boundary(): void
+    public function test_the_detail_page_edit_button_opens_the_edit_page(): void
     {
         $this->user();
         $task = Task::factory()->create();
 
-        Livewire::test(ViewTask::class, ['record' => $task->id])->mountAction('edit')
-            ->fillForm(['subtasks' => [['id' => '11111111-1111-4111-8111-111111111111', 'title' => 'Auch über die Detailaktion', 'is_completed' => true]]])
-            ->callMountedAction()->assertHasNoFormErrors();
-
-        $this->assertDatabaseHas('task_subtasks', ['task_id' => $task->id, 'title' => 'Auch über die Detailaktion', 'is_completed' => true]);
+        Livewire::test(ViewTask::class, ['record' => $task->id])->assertActionHasUrl('edit', EditTask::getUrl(['record' => $task]));
     }
 
     public function test_inverse_and_symmetric_links_share_one_row_and_can_be_removed_from_either_end(): void

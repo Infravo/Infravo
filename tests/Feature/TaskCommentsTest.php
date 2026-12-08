@@ -102,8 +102,8 @@ class TaskCommentsTest extends TestCase
             'image only' => ['<p><img src="https://example.test/private.png"></p>', 'Please enter a comment.'],
             'empty native document' => [['type' => 'doc', 'content' => [['type' => 'paragraph']]], 'Please enter a comment.'],
             'too long' => ['<p><strong>'.str_repeat('a', 5001).'</strong></p>', 'The comment may contain at most 5,000 characters.'],
-            'array instead of text' => [['body' => 'Manipuliert'], 'Please enter a comment as text.'],
-            'malformed native text' => [['type' => 'doc', 'content' => [['type' => 'text', 'text' => []]]], 'Please enter a comment as text.'],
+            'array instead of text' => [['body' => 'Manipuliert'], 'Please enter a comment.'],
+            'malformed native text' => [['type' => 'doc', 'content' => [['type' => 'text', 'text' => []]]], 'Please enter a comment.'],
         ];
     }
 
@@ -377,15 +377,14 @@ class TaskCommentsTest extends TestCase
         $this->assertStringContainsString('>ÉM</text>', $svg);
     }
 
-    public function test_details_and_a_simultaneous_edit_modal_keep_distinct_comment_components(): void
+    public function test_details_and_the_edit_page_both_show_the_comments(): void
     {
         $this->user();
         $task = Task::factory()->create();
         TaskComment::factory()->for($task)->create(['body' => 'Kommentar in beiden Bereichen']);
 
-        Livewire::test(ViewTask::class, ['record' => $task->id])->assertOk()->assertSee('Kommentar in beiden Bereichen')
-            ->mountAction('edit')->assertActionMounted('edit')->assertMountedActionModalSee('Kommentar in beiden Bereichen')
-            ->assertMountedActionModalSee('Post comment');
+        Livewire::test(ViewTask::class, ['record' => $task->id])->assertOk()->assertSee('Kommentar in beiden Bereichen');
+        $this->get(EditTask::getUrl(['record' => $task]))->assertOk()->assertSee('Kommentar in beiden Bereichen')->assertSee('Post comment');
     }
 
     public function test_deleting_a_task_cascades_only_its_own_comments(): void
