@@ -28,8 +28,10 @@ ENV INFRAVO_VERSION=${INFRAVO_VERSION} \
     VIEW_COMPILED_PATH=/var/www/html/bootstrap/cache/views
 
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
+# The base image is not rebuilt for every Debian security fix; pick up patched packages at build time.
 RUN install-php-extensions bcmath exif gd intl ldap opcache pcntl pdo_mysql redis sodium zip \
-    && apt-get update && apt-get install -y --no-install-recommends libfcgi-bin \
+    && apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends libfcgi-bin \
     && rm -rf /var/lib/apt/lists/* \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
