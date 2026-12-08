@@ -1,5 +1,9 @@
 FROM python:3.15-slim-trixie
-RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng \
+# The base image is not rebuilt for every Debian security fix; pick up patched packages at build time. The version argument
+# makes every release run the upgrade again instead of reusing a cached layer.
+ARG INFRAVO_VERSION=dev
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY resources/ocr/server.py /app/server.py

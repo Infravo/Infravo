@@ -1,9 +1,11 @@
 name: Release
 
 # Trigger: a tag of the form v1.2.3 (pre-releases: v1.2.3-rc.1). Publishes images, CLI, Compose file and checksums.
+# workflow_dispatch on a tag ref is for the security scan: tags it pushes itself do not start workflows.
 on:
     push:
         tags: ['v*.*.*']
+    workflow_dispatch:
 
 permissions:
     contents: write

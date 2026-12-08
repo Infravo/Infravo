@@ -1,0 +1,197 @@
+name: Security scan
+
+# Daily scan of the images of the current stable release (same Trivy check as the release, plus high findings) and of the
+# Composer and npm dependencies on main. Keeps one issue labelled "security-scan" up to date and closes it when everything
+# is clean. When the only critical findings are system packages with a fix, it publishes a patch release with rebuilt
+# images, but only while main has no other changes since that release.
+on:
+    schedule:
+        - cron: '0 4 * * *'
+    workflow_dispatch:
+        inputs:
+            auto_release:
+                description: Publish a patch release when only system packages have critical fixes
+                type: boolean
+                default: true
+
+permissions:
+    contents: write
+    issues: write
+    actions: write
+    packages: read
+
+concurrency:
+    group: security-scan
+    cancel-in-progress: false
+
+env:
+    REGISTRY: ghcr.io
+
+jobs:
+    version:
+        runs-on: ubuntu-24.04
+        outputs:
+            version: ${{ steps.stable.outputs.version }}
+        steps:
+            - name: Find the current stable release
+              id: stable
+              run: |
+                  version="$(curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/channels/stable" | tr -d '[:space:]')"
+                  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "No stable version found: '${version}'"; exit 1; }
+                  echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+    images:
+        needs: version
+        runs-on: ubuntu-24.04
+        strategy:
+            fail-fast: false
+            matrix:
+                image: [infravo, infravo-web, infravo-updater, infravo-ocr]
+                platform: [linux/amd64, linux/arm64]
+        steps:
+            - name: Prepare names
+              id: names
+              env:
+                  PLATFORM: ${{ matrix.platform }}
+                  VERSION: ${{ needs.version.outputs.version }}
+              run: |
+                  owner="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+                  echo "image=${REGISTRY}/${owner}/${{ matrix.image }}:${VERSION}" >> "$GITHUB_OUTPUT"
+                  echo "arch=${PLATFORM#linux/}" >> "$GITHUB_OUTPUT"
+            - uses: docker/login-action@v4
+              with:
+                  registry: ${{ env.REGISTRY }}
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+            - name: Vulnerability scan
+              uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+              env:
+                  TRIVY_PLATFORM: ${{ matrix.platform }}
+              with:
+                  image-ref: ${{ steps.names.outputs.image }}
+                  scanners: vuln
+                  severity: CRITICAL,HIGH
+                  ignore-unfixed: true
+                  format: json
+                  output: trivy.json
+                  exit-code: '0'
+            - name: Name the result
+              run: mkdir -p result && mv trivy.json "result/${{ matrix.image }}-${{ steps.names.outputs.arch }}.json"
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: trivy-${{ matrix.image }}-${{ steps.names.outputs.arch }}
+                  path: result/*.json
+                  if-no-files-found: error
+                  retention-days: 7
+
+    dependencies:
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v7
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.5'
+                  coverage: none
+                  tools: composer
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 26
+            - name: Audit Composer and npm dependencies
+              run: |
+                  mkdir -p result
+                  # Both exit non-zero when they find something; the report reads the JSON.
+                  composer audit --locked --no-interaction --format=json > result/composer-audit.json || true
+                  npm audit --package-lock-only --omit=dev --json > result/npm-audit.json || true
+                  jq -e . result/composer-audit.json > /dev/null
+                  jq -e . result/npm-audit.json > /dev/null
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: dependency-audit
+                  path: result/*.json
+                  if-no-files-found: error
+                  retention-days: 7
+
+    report:
+        needs: [version, images, dependencies]
+        if: ${{ always() && needs.version.result == 'success' }}
+        runs-on: ubuntu-24.04
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+            - uses: actions/download-artifact@v8
+              with:
+                  path: results/trivy
+                  pattern: trivy-*
+                  merge-multiple: true
+            - uses: actions/download-artifact@v8
+              continue-on-error: true
+              with:
+                  name: dependency-audit
+                  path: results
+            - name: Build the report
+              id: report
+              env:
+                  VERSION: ${{ needs.version.outputs.version }}
+              run: |
+                  .github/scripts/security-report.sh results "$VERSION" report.md os-fixes.md >> "$GITHUB_OUTPUT"
+                  printf '\n[Scan run](%s/%s/actions/runs/%s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> report.md
+                  cat report.md >> "$GITHUB_STEP_SUMMARY"
+            - name: Update the issue
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  TOTAL: ${{ steps.report.outputs.total }}
+                  FINGERPRINT: ${{ steps.report.outputs.fingerprint }}
+                  COMPLETE: ${{ needs.images.result == 'success' && needs.dependencies.result == 'success' }}
+              run: |
+                  label=security-scan
+                  gh label create "$label" --color B60205 --description 'Findings of the daily security scan' 2> /dev/null || true
+                  issue="$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')"
+                  printf '<!-- fingerprint: %s -->\n' "$FINGERPRINT" >> report.md
+                  if [ "$TOTAL" -gt 0 ]; then
+                      if [ -z "$issue" ]; then
+                          gh issue create --title 'Security scan: vulnerabilities found' --label "$label" --body-file report.md
+                      else
+                          previous="$(gh issue view "$issue" --json body --jq .body | sed -n 's/^<!-- fingerprint: \(.*\) -->$/\1/p')"
+                          gh issue edit "$issue" --body-file report.md
+                          [ "$previous" = "$FINGERPRINT" ] || gh issue comment "$issue" --body 'The findings changed; the description shows the current state.'
+                      fi
+                  elif [ -n "$issue" ] && [ "$COMPLETE" = true ]; then
+                      gh issue close "$issue" --comment 'The daily security scan found nothing anymore.'
+                  fi
+            - name: Automatic security release
+              if: ${{ steps.report.outputs.critical_os_only == 'true' && (github.event_name == 'schedule' || inputs.auto_release) }}
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  VERSION: ${{ needs.version.outputs.version }}
+              run: |
+                  issue="$(gh issue list --label security-scan --state open --json number --jq '.[0].number // empty')"
+                  say() { echo "$1"; [ -z "$issue" ] || gh issue comment "$issue" --body "$1"; }
+                  latest="$(git tag --list 'v*' --sort=-v:refname | grep -v -- '-' | head -n1)"
+                  if [ "$latest" != "v${VERSION}" ]; then
+                      say "No automatic release: the newest tag ${latest} is not the published release ${VERSION}, so a release seems to be pending or to have failed. Please check it."
+                      exit 0
+                  fi
+                  # Workflow and documentation changes do not end up in the images; anything else needs a release by hand.
+                  if ! git diff --quiet "v${VERSION}" HEAD -- . ':!.github' ':!*.md'; then
+                      say "No automatic release: \`main\` has changes since ${VERSION}. Release them by hand; the release build installs the fixed system packages."
+                      exit 0
+                  fi
+                  next="$(echo "$VERSION" | awk -F. '{printf "%d.%d.%d", $1, $2, $3 + 1}')"
+                  .github/scripts/security-release.sh "$VERSION" "$next" os-fixes.md
+                  .github/scripts/check-release.sh "$next" "v${VERSION}"
+                  .github/scripts/release-notes.sh "$next" > /dev/null
+                  git config user.name 'github-actions[bot]'
+                  git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+                  git commit -q -am "Release ${next}" -m 'Rebuilt images with fixed system packages (automatic security release).'
+                  git push origin HEAD:main
+                  git tag -a "v${next}" -m "Release ${next}"
+                  git push origin "v${next}"
+                  # Tags pushed with the workflow token start no workflows, so the release is started explicitly.
+                  gh workflow run release.yml --ref "v${next}"
+                  say "Automatic security release ${next} started: the images are rebuilt with the fixed system packages. Progress: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/release.yml"
+            - name: Fail when a scan did not run
+              if: ${{ needs.images.result != 'success' || needs.dependencies.result != 'success' }}
+              run: |
+                  echo 'At least one scan failed; the report is incomplete. See the failed jobs above.'
+                  exit 1

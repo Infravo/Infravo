@@ -4,6 +4,12 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Added
+- **Security monitoring (for maintainers):** a daily GitHub Actions scan checks the images of the current stable release and the Composer and npm dependencies, keeps one issue labelled `security-scan` up to date and closes it when everything is clean. When the only critical findings are system packages that already have a fix, it publishes a patch release with rebuilt images by itself (only while `main` has no other changes since that release). Dependabot opens weekly grouped update pull requests. See RELEASING.md, section 8.
+
+### Changed
+- **Images:** the web and OCR images now also install the current security updates of their system packages at every release, like the app and updater images; the OCR image did not update them before.
+
 ## [1.0.16] - 2026-12-08
 
 1.0.14 and 1.0.15 were tagged but never published: the vulnerability scan of the release stopped them because of the Debian package below. All their changes are part of this release.

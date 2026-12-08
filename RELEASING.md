@@ -70,3 +70,9 @@ The pointers are the files `stable` and `beta` in the release `channels` (`…/r
 ## 7. Offline bundles
 
 For customers without internet access, `infravo bundle create --version 1.4.0` (on a machine with Docker and internet) creates a file with the CLI, release files and all images; import with `infravo install --bundle …` or `infravo update --bundle …`. Please transfer the `.sha256` file separately.
+
+## 8. Security monitoring
+
+- **Daily scan** (`.github/workflows/security.yml`, 04:00 UTC, or by hand under Actions → Security scan): scans the images of the current stable release on both platforms with Trivy (critical and high, only with a fix) and runs `composer audit` and `npm audit` on `main`. Findings go into one open issue labelled `security-scan`; GitHub notifies the repository's watchers. When everything is clean again, the issue is closed. A scan that fails makes the run fail, which GitHub reports by e-mail.
+- **Automatic security release:** when the only critical findings are system packages (Debian, Alpine) that already have a fix, the scan publishes the next patch release itself: it adds the CHANGELOG section, pushes it to `main`, tags it and starts the release workflow, which rebuilds all images with the fixed packages. It only does that when `main` has no changes since the published release apart from `.github/` and Markdown files, and when no newer tag is waiting for its release; otherwise it explains in the issue why it did not. Run the scan by hand with "auto_release" off to only report. If `main` is protected against direct pushes, allow the GitHub Actions bot or turn the automatic release off.
+- **Dependabot** (`.github/dependabot.yml`): weekly grouped pull requests for Composer, npm, the Docker base images and GitHub Actions. Turn on "Dependabot security updates" under Settings → Code security to get security fixes as soon as an advisory is published. Nothing is merged automatically.

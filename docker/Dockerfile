@@ -70,7 +70,9 @@ RUN sed -i "s/__CLI_VERSION__/${INFRAVO_VERSION}/" /usr/local/bin/infravo && chm
 ENTRYPOINT ["infravo", "__updater"]
 
 FROM nginxinc/nginx-unprivileged:1.31-alpine AS web
-# The base image is not rebuilt for every Alpine fix; pick up patched packages at build time.
+# The base image is not rebuilt for every Alpine fix; pick up patched packages at build time. The version argument makes
+# every release run the upgrade again instead of reusing a cached layer.
+ARG INFRAVO_VERSION=dev
 USER root
 RUN apk upgrade --no-cache
 USER 101
