@@ -4,6 +4,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.14] - 2026-12-08
+
 ### Added
 - **Settings → Software & vulnerabilities:** new status of the software import from Intune, updated every 15 seconds: how many Intune devices are up to date and how many are waiting, the last run (devices read, failed, changes) and the last error. A refused request (HTTP 401 or 403) is explained: the app registration needs the application permission `DeviceManagementManagedDevices.Read.All` (type "Application", not "Delegated") with admin consent. Before, a failed request was only counted and the reason was not shown anywhere.
 - **"Sync software now"** button in the same place: reads the installed apps of all Intune devices again in the background, without waiting for the 6-hour interval.
@@ -20,7 +22,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ### Upgrade notes
 - **Existing Intune asset tags are replaced:** the update gives every asset tag still in the old long form (`INT-` and 26 characters) the new form. Tags you changed by hand are left alone. The old tag stays visible in the device's change log. If long tags are already printed on labels, reprint them or search for the old tag in the change log.
-- One database migration (new column `users.is_service_account`); it runs automatically during the update. Existing users are people until they are marked as service accounts.
+- Three database migrations: the new columns `users.is_service_account` and `device_types.icon`, and the replacement of the long Intune asset tags. They run automatically during the update. Existing users are people until they are marked as service accounts.
+- No `.env`, Compose or CLI changes.
 
 ## [1.0.13] - 2026-12-04
 
@@ -236,7 +239,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.13...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.14...HEAD
+[1.0.14]: https://github.com/Infravo/Infravo/compare/v1.0.13...v1.0.14
 [1.0.13]: https://github.com/Infravo/Infravo/compare/v1.0.12...v1.0.13
 [1.0.12]: https://github.com/Infravo/Infravo/compare/v1.0.11...v1.0.12
 [1.0.11]: https://github.com/Infravo/Infravo/compare/v1.0.10...v1.0.11
