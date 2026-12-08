@@ -20,7 +20,7 @@ RUN npm ci
 COPY --from=vendor /app /app
 RUN npm run build
 
-FROM php:8.5-fpm-trixie AS app
+FROM php:8.6-fpm-trixie AS app
 ARG INFRAVO_VERSION=dev
 ENV INFRAVO_VERSION=${INFRAVO_VERSION} \
     APP_ENV=production \
