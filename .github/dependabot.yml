@@ -36,6 +36,11 @@ updates:
           day: monday
           time: '06:00'
           timezone: Europe/Berlin
+      # A new PHP version (8.5 → 8.6) needs its extensions, CI and a full test run on it, so it is moved to by hand;
+      # Dependabot only proposes patch releases of the current one.
+      ignore:
+          - dependency-name: php
+            update-types: ['version-update:semver-major', 'version-update:semver-minor']
       groups:
           docker:
               patterns: ['*']

@@ -4,6 +4,10 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Changed
+- **Dependencies updated** (minor and patch versions only): Laravel 13.44.1 → 13.46.0, Livewire 4.4.10 → 4.4.12, Guzzle 8.6.0 → 8.6.4, the Symfony components 8.1 → 8.2, Carbon, league/csv, league/uri, league/commonmark, Spatie Media Library, firebase/php-jwt and the Filament plugins Socialite, Right Click and Flow; for the build, Vite 8.4.0 → 8.4.1. Filament and PHP stay unchanged.
+- **For maintainers:** Dependabot no longer proposes new PHP minor or major versions for the images, only patch releases of the current one; PHP 8.6 is adopted by hand once all extensions support it.
+
 ## [1.0.17] - 2026-12-08
 
 ### Added
