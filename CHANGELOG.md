@@ -4,7 +4,14 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
-## [1.0.14] - 2026-12-08
+## [1.0.15] - 2026-12-08
+
+1.0.14 was tagged but never published: the vulnerability scan of the release stopped it because of the Filament advisories below. All changes of 1.0.14 are part of this release.
+
+### Security
+- **Filament updated from 5.12.0 to 5.12.5.** This fixes the Filament security advisories of 28 November 2026, among them: mounted action authorization could be bypassed, RichEditor input could allow JavaScript execution and its attachment checks could expose private files, malformed login input could disclose registered e-mail addresses, formula injection protection in exports could be bypassed, hidden pivot attributes could be exposed, and notification payloads could cause resource exhaustion. Only the Filament packages were updated.
+- A consequence of the stricter action checks: an action that is a link can no longer be opened as a dialog by a crafted request. On the task detail page, "Edit" opens the task's edit page, as it did before in the browser; its unused dialog setup was removed.
+- Comments with malformed editor content are still rejected without being saved; the message is now "Please enter a comment." because Filament clears such content before Infravo checks it.
 
 ### Added
 - **Settings → Software & vulnerabilities:** new status of the software import from Intune, updated every 15 seconds: how many Intune devices are up to date and how many are waiting, the last run (devices read, failed, changes) and the last error. A refused request (HTTP 401 or 403) is explained: the app registration needs the application permission `DeviceManagementManagedDevices.Read.All` (type "Application", not "Delegated") with admin consent. Before, a failed request was only counted and the reason was not shown anywhere.
@@ -239,8 +246,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.14...HEAD
-[1.0.14]: https://github.com/Infravo/Infravo/compare/v1.0.13...v1.0.14
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.15...HEAD
+[1.0.15]: https://github.com/Infravo/Infravo/compare/v1.0.13...v1.0.15
 [1.0.13]: https://github.com/Infravo/Infravo/compare/v1.0.12...v1.0.13
 [1.0.12]: https://github.com/Infravo/Infravo/compare/v1.0.11...v1.0.12
 [1.0.11]: https://github.com/Infravo/Infravo/compare/v1.0.10...v1.0.11
