@@ -81,7 +81,7 @@ class DeviceHandoverResource extends Resource
                 Select::make('kind')->label(__('Type'))->options(Locales::labels(DeviceHandover::KINDS))->required()->default('issue'),
                 OperationsForms::date('handed_over_on')->label(__('Handover date'))->required()->default(LocalDate::today()->toDateString()),
                 Select::make('user_id')->label(__('User account'))->searchable()->live()
-                    ->getSearchResultsUsing(fn (string $search): array => User::query()->where('name', 'like', '%'.$search.'%')->orderBy('name')->limit(50)->pluck('name', 'id')->all())
+                    ->getSearchResultsUsing(fn (string $search): array => User::query()->people()->where('name', 'like', '%'.$search.'%')->orderBy('name')->limit(50)->pluck('name', 'id')->all())
                     ->getOptionLabelUsing(fn (mixed $value): ?string => User::find($value)?->name)
                     ->afterStateUpdated(fn (mixed $state, Set $set) => filled($state) ? $set('recipient_name', User::find($state)?->name) : null),
                 TextInput::make('recipient_name')->label(__('Name of the person'))->required()->maxLength(255),

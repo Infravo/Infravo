@@ -151,7 +151,7 @@ class DocumentApprovalResource extends Resource
                             $net = 1;
                         }
 
-                        return OperationsForms::userOptions(DocumentAccess::approvers($net, [$record?->created_by_id ?? auth()->id(), $record?->reviewer_id]));
+                        return OperationsForms::userOptions(DocumentAccess::approvers($net, [$record?->created_by_id ?? auth()->id(), $record?->reviewer_id]), $record?->approver_id);
                     })->hintAction(OperationsForms::help(__('Only other authorized people with a sufficient job title net limit.'))),
                 Select::make('procurement_request_id')->label(__('Procurement request'))->searchable()->preload()
                     ->options(fn (): array => ProcurementAccess::canReadAll(auth()->user()) ? ProcurementRequest::orderByDesc('id')->limit(200)->pluck('title', 'id')->all() : [])

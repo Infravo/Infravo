@@ -361,7 +361,7 @@ class AppServiceProvider extends ServiceProvider
     {
         ActivityTimeline::forModel(User::class)->resource(UserResource::class)
             ->label(__('User'))->pluralLabel(__('Users'))
-            ->attributeLabels(['name' => __('Name'), 'email' => __('E-mail address'), 'job_title_id' => __('Job title (ID)'), 'support_approver_id' => __('Manager (ID)')]);
+            ->attributeLabels(['name' => __('Name'), 'email' => __('E-mail address'), 'is_service_account' => __('Service account'), 'job_title_id' => __('Job title (ID)'), 'support_approver_id' => __('Manager (ID)')]);
         ActivityTimeline::forModel(JobTitle::class)->resource(JobTitleResource::class)
             ->label(__('Job title'))->pluralLabel(__('Job titles'))->attributeLabels(['name' => __('Job title'), 'approval_revision' => __('Limit version')])
             ->attributes(['approval_limit_cents' => AttributePresentation::make(__('Net approval limit per order'))->formatUsing(fn ($value): string => Eur::format((int) $value))]);

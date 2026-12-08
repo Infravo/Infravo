@@ -98,7 +98,7 @@ class ListTasks extends BoardResourcePage
                 ->schema([
                     Select::make('template_id')->label(__('Template'))->options(fn (): array => TaskTemplate::query()->orderBy('name')->pluck('name', 'id')->all())->required(),
                     Select::make('user_id')->label(__('Person'))->searchable()->live()
-                        ->getSearchResultsUsing(fn (string $search): array => User::query()->where('name', 'like', '%'.$search.'%')->orderBy('name')->limit(50)->pluck('name', 'id')->all())
+                        ->getSearchResultsUsing(fn (string $search): array => User::query()->people()->where('name', 'like', '%'.$search.'%')->orderBy('name')->limit(50)->pluck('name', 'id')->all())
                         ->getOptionLabelUsing(fn (mixed $value): ?string => User::find($value)?->name)
                         ->helperText(__('For offboarding with device assignment, select a known person.')),
                     TextInput::make('person_name')->label(__('Or enter a name'))->maxLength(120)->requiredWithout('user_id'),

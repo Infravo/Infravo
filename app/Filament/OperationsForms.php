@@ -12,6 +12,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Utilities\Set;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Js;
 
@@ -40,15 +41,20 @@ class OperationsForms
     }
 
     /**
+     * Person picker options. Service accounts are left out, except the one already stored in the field ($current), so an
+     * existing assignment keeps its label and still passes validation.
+     *
      * @param  array<int|string,string>  $labels
      * @return array<int|string,string> HTML with avatar; names are escaped
      */
-    public static function userOptions(array $labels): array
+    public static function userOptions(array $labels, int|string|null $current = null): array
     {
         if ($labels === []) {
             return [];
         }
-        $users = User::query()->with('avatar')->whereKey(array_keys($labels))->get()->keyBy('id');
+        $users = User::query()->with('avatar')->whereKey(array_keys($labels))
+            ->where(fn (Builder $query): Builder => $query->people()->when(filled($current), fn (Builder $query): Builder => $query->orWhereKey($current)))
+            ->get()->keyBy('id');
         $options = [];
         foreach ($labels as $id => $label) {
             if ($users->has($id)) {

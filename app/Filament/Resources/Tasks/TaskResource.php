@@ -73,7 +73,7 @@ class TaskResource extends Resource
                 Select::make('status')->label(__('Status'))->options(Locales::labels(Task::STATUSES))->required()->default('todo'),
                 Select::make('priority')->label(__('Priority'))->options(Locales::labels(Task::PRIORITIES))->required()->default('normal'),
                 OperationsForms::users('assignee_id', __('Responsible person'))
-                    ->options(OperationsForms::userOptions(User::query()->orderBy('name')->pluck('name', 'id')->all()))
+                    ->options(fn (?Task $record): array => OperationsForms::userOptions(User::query()->orderBy('name')->pluck('name', 'id')->all(), $record?->assignee_id))
                     ->preload(false)
                     ->exists(User::class, 'id')->nullable(),
                 OperationsForms::date('due_on')->label(__('Due on')),

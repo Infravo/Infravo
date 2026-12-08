@@ -17,6 +17,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -24,6 +25,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -99,6 +101,8 @@ class UserResource extends Resource
             FormLayout::section(__('User account'))->schema([
                 TextInput::make('name')->label(__('Name'))->required()->maxLength(255),
                 TextInput::make('email')->label(__('E-mail address'))->email()->required()->maxLength(255)->unique(ignoreRecord: true),
+                Toggle::make('is_service_account')->label(__('Service account'))->default(false)->columnSpanFull()
+                    ->helperText(__('For integrations such as the API or a scanner, not a person. Service accounts do not appear in people lists such as assigned employee, responsible person or approver. Sign-in and roles are unaffected.')),
             ]),
             FormLayout::section(__('Password'))->schema([
                 TextInput::make('password')->label(__('Password'))->password()->revealable()->autocomplete('new-password')
@@ -121,7 +125,7 @@ class UserResource extends Resource
                             $options[$current->id] = $current->name;
                         }
 
-                        return OperationsForms::userOptions($options);
+                        return OperationsForms::userOptions($options, $record?->support_approver_id);
                     })
                         ->searchable()->preload()->placeholder(__('Not assigned'))->disabled(fn (?User $record): bool => $record?->id === auth()->id()),
                 ])->columns(1)->columnSpanFull(),
@@ -133,6 +137,8 @@ class UserResource extends Resource
         return $schema->components([
             Section::make(__('User'))->schema([
                 TextEntry::make('name')->label(__('Name')), TextEntry::make('email')->label(__('E-mail address')),
+                TextEntry::make('is_service_account')->label(__('Account type'))->badge()->color(fn (bool $state): string => $state ? 'gray' : 'primary')
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('Service account') : __('Person')),
                 TextEntry::make('roles.name')->label(__('Roles'))->badge()->placeholder(__('No roles')),
                 TextEntry::make('jobTitle.name')->label(__('Job title'))->placeholder(__('Not assigned')),
                 TextEntry::make('jobTitle.approval_limit_cents')->label(__('Net approval limit per order'))->formatStateUsing(fn (int $state): string => Eur::format($state))->placeholder(__('No approval authority')),
@@ -151,10 +157,15 @@ class UserResource extends Resource
     {
         return $table->defaultSort('name')->columns([
             TextColumn::make('name')->label(__('Name / e-mail'))->description(fn (User $record): string => $record->email)->searchable(['name', 'email'])->sortable(),
+            TextColumn::make('is_service_account')->label(__('Account type'))->badge()->color('gray')
+                ->formatStateUsing(fn (bool $state): ?string => $state ? __('Service account') : null),
             TextColumn::make('roles.name')->label(__('Roles'))->badge()->listWithLineBreaks(),
             TextColumn::make('jobTitle.name')->label(__('Job title'))->placeholder(__('Not assigned')),
             TextColumn::make('jobTitle.approval_limit_cents')->label(__('Net limit / order'))->formatStateUsing(fn (int $state): string => Eur::format($state))->placeholder('—'),
             TextColumn::make('supportApprover.name')->label(__('Manager'))->placeholder(__('Not assigned')),
+        ])->filters([
+            TernaryFilter::make('is_service_account')->label(__('Account type'))->placeholder(__('All'))
+                ->trueLabel(__('Service accounts'))->falseLabel(__('People')),
         ])->recordActions([ActionGroup::make([ViewAction::make(), EditAction::make()])->label(__('Actions'))->button()->color('gray')]);
     }
 

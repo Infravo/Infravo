@@ -46,8 +46,8 @@ class DepartmentResource extends Resource
             TextInput::make('name')->label(__('Name'))->required()->maxLength(255)->unique(ignoreRecord: true),
             TextInput::make('cost_center')->label(__('Cost center'))->required()->maxLength(120),
             OperationsForms::users('approver_id', __('Responsible approver'))
-                ->options(fn (): array => OperationsForms::userOptions(User::with('jobTitle')->orderBy('name')->get()
-                    ->filter(fn (User $user): bool => DocumentAccess::canApprove($user))->pluck('name', 'id')->all()))
+                ->options(fn (?Department $record): array => OperationsForms::userOptions(User::with('jobTitle')->orderBy('name')->get()
+                    ->filter(fn (User $user): bool => DocumentAccess::canApprove($user))->pluck('name', 'id')->all(), $record?->approver_id))
                 ->hintAction(OperationsForms::help(__('The person still needs an approval permission and a sufficient job title limit. Assigning them to the department grants no additional rights.'))),
             Toggle::make('active')->label(__('Active'))->default(true),
         ])]);

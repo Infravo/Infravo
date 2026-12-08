@@ -42,4 +42,14 @@ class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
+    /**
+     * An account for an integration rather than a person.
+     */
+    public function serviceAccount(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_service_account' => true,
+        ]);
+    }
 }

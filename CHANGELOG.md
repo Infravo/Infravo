@@ -4,6 +4,12 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Added
+- **Service accounts:** users have a new switch "Service account" (Users → edit). It is meant for accounts of integrations such as the API, MCP or a scanner rather than a person. Service accounts no longer appear in the people dropdowns: assigned employee on devices, user account on handover protocols, responsible person on tasks, person when starting a process from a template, responsible agent on tickets, department approvers, approvers of documents, procurement requests and hardware requests, accounting and approving manager. Where a service account is already selected, it stays shown and can be saved until it is changed. Sign-in, roles and API tokens are unaffected. The user list shows the account type and can be filtered by it; changes to the switch are recorded in the change log.
+
+### Upgrade notes
+- One database migration (new column `users.is_service_account`); it runs automatically during the update. Existing users are people until they are marked as service accounts.
+
 ## [1.0.13] - 2026-12-04
 
 ### Added

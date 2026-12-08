@@ -98,7 +98,7 @@ class SupportTicketResource extends Resource
                     ->getOptionLabelUsing(fn (?string $value): ?string => isset(SupportTicket::STATUSES[$value]) ? __(SupportTicket::STATUSES[$value]) : null)->required()
                     ->helperText(fn (SupportTicket $record): ?string => $record->category === 'hardware' && $record->approval_status !== 'approved' ? __('Processing and resolving are only possible after approval. Rejected requests can be closed.') : null),
                 Select::make('priority')->label(__('Priority'))->options(Locales::labels(SupportTicket::PRIORITIES))->required(),
-                OperationsForms::users('assignee_id', __('Responsible agent'))->options(fn (): array => OperationsForms::userOptions(SupportAccess::assigneeOptions()))->placeholder(__('Not yet assigned')),
+                OperationsForms::users('assignee_id', __('Responsible agent'))->options(fn (?SupportTicket $record): array => OperationsForms::userOptions(SupportAccess::assigneeOptions(), $record?->assignee_id))->placeholder(__('Not yet assigned')),
             ])->columns(1)->columnSpanFull(),
         ]);
     }

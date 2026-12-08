@@ -189,7 +189,7 @@ class ProcurementRequestResource extends Resource
                             $total += intdiv((Eur::parse($item['quantity'] ?? '0') ?? 0) * (OperationsForms::moneyCents($item['unit_price_eur'] ?? '0') ?? 0) + 50, 100);
                         }
 
-                        return OperationsForms::userOptions(ProcurementApproval::options($record?->requester_id ?? auth()->id(), $items === null ? ($record?->total_cents ?? 1) : max(1, $total)));
+                        return OperationsForms::userOptions(ProcurementApproval::options($record?->requester_id ?? auth()->id(), $items === null ? ($record?->total_cents ?? 1) : max(1, $total)), $record?->approver_id);
                     } catch (ValidationException) {
                         return [];
                     }

@@ -17,6 +17,8 @@ use Filament\Panel;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -38,6 +40,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     use HasApiTokens, HasFactory, HasRoles, InteractsWithAppAuthentication, InteractsWithAppAuthenticationRecovery, LogsActivity, Notifiable;
 
     private bool $writingAdministration = false;
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['is_service_account' => false];
 
     /** Built-in roles that open a panel even without permissions of their own, e.g. the dashboard-only "panel_user". */
     public const array PANEL_ROLES = [
@@ -126,6 +131,13 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return Locales::for($this);
     }
 
+    /** People only: service accounts (API, scanners, integrations) are left out of every person picker. */
+    #[Scope]
+    protected function people(Builder $query): void
+    {
+        $query->where('is_service_account', false);
+    }
+
     public function avatar(): HasOne
     {
         return $this->hasOne(UserAvatar::class);
@@ -177,7 +189,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     {
         return LogOptions::defaults()
             ->useLogName('users')
-            ->logOnly(['name', 'email', 'support_approver_id', 'job_title_id'])
+            ->logOnly(['name', 'email', 'is_service_account', 'support_approver_id', 'job_title_id'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
@@ -192,6 +204,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return [
             'support_approver_id' => 'integer',
             'job_title_id' => 'integer',
+            'is_service_account' => 'boolean',
             'approval_authority_revision' => 'integer',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',

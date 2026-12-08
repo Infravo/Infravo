@@ -146,7 +146,7 @@ class AssetResource extends Resource
             FormLayout::section(__('Assignment'))->schema([
                 Select::make('status')->label(__('Status'))->options(Locales::labels(Asset::STATUSES))->required()->default('in_use'),
                 TextInput::make('location')->label(__('Location'))->maxLength(255),
-                OperationsForms::users('assigned_user_id', __('Assigned employee'))->options(fn (): array => OperationsForms::userOptions(User::orderBy('name')->pluck('name', 'id')->all()))
+                OperationsForms::users('assigned_user_id', __('Assigned employee'))->options(fn (?Asset $record): array => OperationsForms::userOptions(User::orderBy('name')->pluck('name', 'id')->all(), $record?->assigned_user_id))
                     ->live()->afterStateUpdated(fn (Set $set) => $set('assigned_to', null)),
                 TextInput::make('assigned_to')->label(__('Responsible (free text)'))->maxLength(255)->disabled(fn (Get $get): bool => filled($get('assigned_user_id')))
                     ->hintAction(OperationsForms::help(__('Keeps existing free-text and Intune details when no user is assigned.'))),

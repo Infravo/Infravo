@@ -28,10 +28,11 @@ final class UserAdministration
             $actor = $actor->fresh();
             abort_unless($actor instanceof User && self::canManage($actor), 403);
             $current = $user === null ? new User : User::lockForUpdate()->findOrFail($user->id);
-            $values = Validator::make(Arr::only($data, ['name', 'email', 'password', 'role_ids', 'job_title_id', 'support_approver_id']), [
+            $values = Validator::make(Arr::only($data, ['name', 'email', 'password', 'is_service_account', 'role_ids', 'job_title_id', 'support_approver_id']), [
                 'name' => ['required', 'string', 'max:255'],
                 'email' => ['required', 'email:rfc', 'max:255', Rule::unique('users')->ignore($current->id)],
                 'password' => [$current->exists ? 'nullable' : 'required', 'string', Password::default(), 'max:255'],
+                'is_service_account' => ['sometimes', 'boolean'],
                 'role_ids' => ['sometimes', 'array'],
                 'role_ids.*' => ['integer', 'distinct', Rule::exists('roles', 'id')->where('guard_name', 'web')],
                 'job_title_id' => ['nullable', 'integer', 'exists:job_titles,id'],
@@ -49,6 +50,9 @@ final class UserAdministration
                 throw ValidationException::withMessages(['support_approver_id' => __('You cannot assign yourself as the approving manager.')]);
             }
             $current->fill(Arr::only($values, ['name', 'email']));
+            if (array_key_exists('is_service_account', $values)) {
+                $current->is_service_account = (bool) $values['is_service_account'];
+            }
             if (filled($values['password'] ?? null)) {
                 $current->password = $values['password'];
             }
