@@ -4,6 +4,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.17] - 2026-12-08
+
 ### Added
 - **Security monitoring (for maintainers):** a daily GitHub Actions scan checks the images of the current stable release and the Composer and npm dependencies, keeps one issue labelled `security-scan` up to date and closes it when everything is clean. When the only critical findings are system packages that already have a fix, it publishes a patch release with rebuilt images by itself (only while `main` has no other changes since that release). Dependabot opens weekly grouped update pull requests. See RELEASING.md, section 8.
 
@@ -13,6 +15,9 @@ All notable changes to Infravo. Every release needs a section here before it is 
 ### Fixed
 - **Software import from Intune:** reading the installed apps of a device failed with HTTP 400 for every device, so no software was imported. Microsoft Graph only offers a device's installed apps in its beta API; Infravo asked the v1.0 API, which does not know this endpoint. No permission is missing: `DeviceManagementManagedDevices.Read.All` (application permission) stays enough. Devices that failed are read again at the next run.
 - **Settings → Software & vulnerabilities:** the last error now also shows Microsoft's own explanation (error code and message), e.g. "Microsoft says: BadRequest: …".
+
+### Upgrade notes
+- No database, `.env`, Compose or CLI changes. After the update, "Sync software now" under Settings → Software & vulnerabilities reads the installed apps of all Intune devices right away.
 
 ## [1.0.16] - 2026-12-08
 
@@ -257,7 +262,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.16...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.17...HEAD
+[1.0.17]: https://github.com/Infravo/Infravo/compare/v1.0.16...v1.0.17
 [1.0.16]: https://github.com/Infravo/Infravo/compare/v1.0.13...v1.0.16
 [1.0.13]: https://github.com/Infravo/Infravo/compare/v1.0.12...v1.0.13
 [1.0.12]: https://github.com/Infravo/Infravo/compare/v1.0.11...v1.0.12
