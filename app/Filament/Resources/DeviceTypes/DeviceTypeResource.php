@@ -10,6 +10,7 @@ use BackedEnum;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -55,6 +56,10 @@ class DeviceTypeResource extends Resource
             FormLayout::section(__('Device type'))->columns(1)->schema([
                 TextInput::make('name')->label(__('Label'))->required()->maxLength(255)->unique(ignoreRecord: true)
                     ->hintAction(OperationsForms::help(__('Used in devices, subnets and imports. Renaming keeps all existing assignments.'))),
+                Select::make('icon')->label(__('Icon'))->allowHtml()->placeholder(__('Default icon'))
+                    ->options(fn (): array => collect(DeviceType::ICONS)->map(fn (string $label, string $icon): string => '<span class="infravo-user-option">'
+                        .svg($icon, '', ['style' => 'flex: none; width: 1.25rem; height: 1.25rem'])->toHtml().'<span>'.e(__($label)).'</span></span>')->all())
+                    ->helperText(__('Shown next to the device type in the device list and on its tab.')),
             ])->columnSpanFull(),
         ]);
     }
@@ -62,7 +67,7 @@ class DeviceTypeResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->defaultSort('name')->columns([
-            TextColumn::make('name')->label(__('Device type'))->searchable()->sortable(),
+            TextColumn::make('name')->label(__('Device type'))->icon(fn (DeviceType $record): string => $record->iconName())->searchable()->sortable(),
             TextColumn::make('assets_count')->label(__('Devices'))->sortable(),
         ])->recordActions([
             ActionGroup::make([EditAction::make(), DeleteAction::make()->visible(fn (DeviceType $record): bool => static::canDelete($record))])->iconButton()->hiddenLabel()->color('gray'),

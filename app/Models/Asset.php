@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Eur;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Packstub\Flow\Engine\Runner;
@@ -31,8 +33,8 @@ class Asset extends OperationsRecord implements HasMedia
 
     public const array STATUSES = ['in_stock' => 'In stock', 'in_use' => 'In use', 'repair' => 'In repair', 'retired' => 'Retired'];
 
-    public const array CREATION_SOURCES = ['manual' => 'Manual', 'intune' => 'Intune · automatic', 'procurement' => 'Procurement · automatic',
-        'import' => 'File import', 'workflow' => 'Workflow · automatic', 'legacy' => 'Existing stock'];
+    public const array CREATION_SOURCES = ['manual' => 'Manual', 'intune' => 'Intune', 'procurement' => 'Procurement',
+        'import' => 'File import', 'workflow' => 'Workflow', 'legacy' => 'Existing stock'];
 
     public const string PRODUCT_KEY_PATTERN = '/^[A-Z0-9]{5}(?:-[A-Z0-9]{5}){4}$/i';
 
@@ -45,6 +47,20 @@ class Asset extends OperationsRecord implements HasMedia
     public function intuneDevice(): HasOne
     {
         return $this->hasOne(IntuneDevice::class);
+    }
+
+    /** Last check-in of the device with Intune; null without Intune or before its first check-in. */
+    public function lastSeenAt(): ?Carbon
+    {
+        $value = $this->intuneDevice?->data['lastSyncDateTime'] ?? null;
+        if (! is_string($value) || str_starts_with($value, '0001-')) {
+            return null;
+        }
+        try {
+            return Carbon::parse($value);
+        } catch (InvalidFormatException) {
+            return null;
+        }
     }
 
     public function handovers(): BelongsToMany

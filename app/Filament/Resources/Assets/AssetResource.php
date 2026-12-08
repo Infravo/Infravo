@@ -25,6 +25,7 @@ use App\LocalDate;
 use App\Locales;
 use App\Models\Asset;
 use App\Models\DeviceType;
+use App\Models\IntuneDevice;
 use App\Models\IpAddress;
 use App\Models\Supplier;
 use App\Models\User;
@@ -51,6 +52,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
@@ -98,7 +100,7 @@ class AssetResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('assignedUser');
+        return parent::getEloquentQuery()->with(['assignedUser', 'deviceType', 'intuneDevice']);
     }
 
     public static function form(Schema $schema): Schema
@@ -248,15 +250,20 @@ class AssetResource extends Resource
         return $table->defaultSort('asset_tag')->columns([
             TextColumn::make('asset_tag')->label(__('Asset tag'))->searchable()->sortable(),
             TextColumn::make('name')->label(__('Device name'))->searchable()->sortable()->description(fn (Asset $record) => trim(($record->manufacturer ?? '').' '.($record->model ?? ''))),
-            TextColumn::make('deviceType.name')->label(__('Device type'))->sortable(),
-            TextColumn::make('creation_source')->label(__('Origin'))->formatStateUsing(fn (string $state): string => __(Asset::CREATION_SOURCES[$state]))->badge()->sortable()->toggleable()
-                ->color(fn (string $state): string => in_array($state, ['intune', 'procurement', 'workflow'], true) ? 'info' : 'gray')
-                ->tooltip(fn (string $state): ?string => $state === 'legacy' ? __('Older entry without a clearly traceable source.') : null),
-            TextColumn::make('status')->label(__('Status'))->formatStateUsing(fn ($state): string => __(Asset::STATUSES[$state]))->badge()->sortable(),
-            TextColumn::make('location')->label(__('Location'))->searchable()->toggleable(),
             TextColumn::make('assigned_to')->label(__('Responsible'))->state(fn (Asset $record): ?string => $record->assignedUser?->name ?? $record->assigned_to)
                 ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(fn (Builder $names): Builder => $names
                     ->where('assigned_to', 'like', '%'.$search.'%')->orWhereHas('assignedUser', fn (Builder $users): Builder => $users->where('name', 'like', '%'.$search.'%'))))->toggleable(),
+            TextColumn::make('deviceType.name')->label(__('Device type'))->icon(fn (Asset $record): ?string => $record->deviceType?->iconName())->sortable(),
+            TextColumn::make('creation_source')->label(__('Origin'))->formatStateUsing(fn (string $state): string => __(Asset::CREATION_SOURCES[$state]))->badge()->sortable()->toggleable()
+                ->color(fn (string $state): string => in_array($state, ['intune', 'procurement', 'workflow'], true) ? 'info' : 'gray')
+                ->tooltip(fn (string $state): ?string => $state === 'legacy' ? __('Older entry without a clearly traceable source.') : null),
+            TextColumn::make('status')->label(__('Status'))->formatStateUsing(fn ($state): string => __(Asset::STATUSES[$state]))->badge()->sortable()
+                ->color(fn (string $state): string => $state === 'in_use' ? 'success' : 'primary'),
+            TextColumn::make('last_seen')->label(__('Last seen'))->state(fn (Asset $record): ?Carbon => $record->lastSeenAt())->dateTime()->placeholder('—')
+                ->tooltip(__('Last check-in of the device with Intune.'))->toggleable()
+                ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(IntuneDevice::query()->select('data->lastSyncDateTime')
+                    ->whereColumn('intune_devices.asset_id', 'assets.id')->limit(1), $direction === 'desc' ? 'desc' : 'asc')),
+            TextColumn::make('location')->label(__('Location'))->searchable()->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('serial_number')->label(__('Serial number'))->searchable()->toggleable(isToggledHiddenByDefault: true)->extraCellAttributes(['class' => 'ifv-mono']),
             TextColumn::make('department')->label(__('Department'))->searchable()->toggleable(isToggledHiddenByDefault: true),
             TextColumn::make('network_name')->label(__('Network name'))->searchable()->toggleable(isToggledHiddenByDefault: true),
@@ -266,7 +273,7 @@ class AssetResource extends Resource
             TextColumn::make('support_until')->label(__('Support until'))->date()->sortable()->toggleable(isToggledHiddenByDefault: true),
         ])->filters([
             SelectFilter::make('creation_source')->label(__('Origin'))->options(Locales::labels(Asset::CREATION_SOURCES)),
-            SelectFilter::make('status')->label(__('Status'))->options(Locales::labels(Asset::STATUSES)), SelectFilter::make('category')->label(__('Device type'))->options(fn (): array => DeviceType::options()),
+            SelectFilter::make('status')->label(__('Status'))->options(Locales::labels(Asset::STATUSES)),
             SelectFilter::make('intune_state')->label(__('Intune issue'))->options([...Locales::labels(IntuneCompliance::CHECKS), 'no_intune' => __('Client without Intune')])
                 ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null) ? $query->whereIn('assets.id', IntuneCompliance::assetIds($data['value'])) : $query),
             Filter::make('expired_support')->label(__('Support expired'))->query(fn (Builder $query) => $query->where('support_until', '<', LocalDate::today()->toDateString())),

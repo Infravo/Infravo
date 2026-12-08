@@ -5,9 +5,14 @@ All notable changes to Infravo. Every release needs a section here before it is 
 ## [Unreleased]
 
 ### Added
+- **Device list tabs:** above the device table, a tab for every device type that has devices, with its icon and number of devices, plus "All devices". The "Device type" filter is replaced by the tabs.
+- **Device type icons:** device types have an icon (Settings → Device types), chosen from a list (computer, server, storage, network, Wi-Fi, firewall, smartphone, tablet, desk phone, printer, scanner, display, camera, UPS and more). The built-in types have a matching icon until another one is chosen; own types show a cube. The icon appears in the device table and on the tabs.
+- **Device list "Last seen":** new column with the date and time of the device's last check-in with Intune, sortable. Devices without Intune show "—".
 - **Service accounts:** users have a new switch "Service account" (Users → edit). It is meant for accounts of integrations such as the API, MCP or a scanner rather than a person. Service accounts no longer appear in the people dropdowns: assigned employee on devices, user account on handover protocols, responsible person on tasks, person when starting a process from a template, responsible agent on tickets, department approvers, approvers of documents, procurement requests and hardware requests, accounting and approving manager. Where a service account is already selected, it stays shown and can be saved until it is changed. Sign-in, roles and API tokens are unaffected. The user list shows the account type and can be filtered by it; changes to the switch are recorded in the change log.
 
 ### Changed
+- **Device list:** "Responsible" now comes before "Device type"; "Location" is hidden by default and can be shown again in the column selection; the status "In use" is green.
+- **Origin of devices:** "Intune · automatic", "Procurement · automatic" and "Workflow · automatic" are now just "Intune", "Procurement" and "Workflow".
 - **Asset tags of Intune imports:** devices imported from Intune now get a short asset tag of the same length for every device: "INT-" and 8 characters, e.g. `INT-K7Q2M9XD`, instead of "INT-" and a 26-character ID whose first characters were the same on every device. The 8 characters are a hash of the serial number, salted with the installation's app key, so the serial number cannot be read from the tag or used to guess it. They leave out look-alikes (no 0/O, 1/I/L). Without a usable serial number (missing or a placeholder such as "To be filled by O.E.M."), or in the rare case that the tag is already taken, the 8 characters are random.
 
 ### Upgrade notes

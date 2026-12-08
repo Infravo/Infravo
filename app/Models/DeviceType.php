@@ -9,14 +9,34 @@ use Illuminate\Validation\ValidationException;
 
 class DeviceType extends OperationsRecord
 {
-    protected $fillable = ['name'];
+    protected $fillable = ['name', 'icon'];
 
     public const array DEFAULTS = ['client' => 'Client / Notebook', 'server' => 'Server', 'network' => 'Network device', 'phone' => 'Mobile phone', 'peripheral' => 'Peripheral', 'iot' => 'IoT', 'other' => 'Other'];
+
+    /** Icons a device type can show; the labels only help to pick one. */
+    public const array ICONS = [
+        'heroicon-o-computer-desktop' => 'Computer', 'heroicon-o-server-stack' => 'Server', 'heroicon-o-circle-stack' => 'Storage',
+        'heroicon-o-signal' => 'Network', 'heroicon-o-wifi' => 'Wi-Fi', 'heroicon-o-globe-alt' => 'Internet', 'heroicon-o-shield-check' => 'Firewall',
+        'heroicon-o-device-phone-mobile' => 'Smartphone', 'heroicon-o-device-tablet' => 'Tablet', 'heroicon-o-phone' => 'Desk phone',
+        'heroicon-o-printer' => 'Printer', 'heroicon-o-qr-code' => 'Scanner', 'heroicon-o-tv' => 'Display', 'heroicon-o-video-camera' => 'Camera',
+        'heroicon-o-speaker-wave' => 'Audio', 'heroicon-o-battery-100' => 'UPS', 'heroicon-o-key' => 'Security key', 'heroicon-o-cpu-chip' => 'IoT',
+        'heroicon-o-cube' => 'Other',
+    ];
+
+    /** Icons of the built-in device types until one is chosen. */
+    public const array DEFAULT_ICONS = ['client' => 'heroicon-o-computer-desktop', 'server' => 'heroicon-o-server-stack', 'network' => 'heroicon-o-signal',
+        'phone' => 'heroicon-o-device-phone-mobile', 'peripheral' => 'heroicon-o-printer', 'iot' => 'heroicon-o-cpu-chip', 'other' => 'heroicon-o-cube'];
+
+    public function iconName(): string
+    {
+        return $this->icon ?? self::DEFAULT_ICONS[$this->code] ?? 'heroicon-o-cube';
+    }
 
     protected function validationRules(): array
     {
         return [
             'name' => ['required', 'string', 'max:255', Rule::unique('device_types')->ignore($this->id)],
+            'icon' => ['nullable', Rule::in(array_keys(self::ICONS))],
             'code' => ['required', 'string', 'max:40', Rule::unique('device_types')->ignore($this->id)],
         ];
     }
