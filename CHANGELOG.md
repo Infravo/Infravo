@@ -4,11 +4,12 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
-## [1.0.15] - 2026-12-08
+## [1.0.16] - 2026-12-08
 
-1.0.14 was tagged but never published: the vulnerability scan of the release stopped it because of the Filament advisories below. All changes of 1.0.14 are part of this release.
+1.0.14 and 1.0.15 were tagged but never published: the vulnerability scan of the release stopped them because of the Debian package below. All their changes are part of this release.
 
 ### Security
+- **App image:** the Debian packages of the app image are now updated during the build, as the web and updater images already were. This installs `linux-libc-dev` 6.12.121-1 from Debian's security updates (DSA-6688-1), which fixes the critical kernel advisories CVE-2026-139281 and CVE-2026-143150 the release scan found in the base image's 6.12.118-1. The package only contains kernel headers; the container uses the host's kernel, so running installations were not exposed through it.
 - **Filament updated from 5.12.0 to 5.12.5.** This fixes the Filament security advisories of 28 November 2026, among them: mounted action authorization could be bypassed, RichEditor input could allow JavaScript execution and its attachment checks could expose private files, malformed login input could disclose registered e-mail addresses, formula injection protection in exports could be bypassed, hidden pivot attributes could be exposed, and notification payloads could cause resource exhaustion. Only the Filament packages were updated.
 - A consequence of the stricter action checks: an action that is a link can no longer be opened as a dialog by a crafted request. On the task detail page, "Edit" opens the task's edit page, as it did before in the browser; its unused dialog setup was removed.
 - Comments with malformed editor content are still rejected without being saved; the message is now "Please enter a comment." because Filament clears such content before Infravo checks it.
@@ -246,8 +247,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.15...HEAD
-[1.0.15]: https://github.com/Infravo/Infravo/compare/v1.0.13...v1.0.15
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.16...HEAD
+[1.0.16]: https://github.com/Infravo/Infravo/compare/v1.0.13...v1.0.16
 [1.0.13]: https://github.com/Infravo/Infravo/compare/v1.0.12...v1.0.13
 [1.0.12]: https://github.com/Infravo/Infravo/compare/v1.0.11...v1.0.12
 [1.0.11]: https://github.com/Infravo/Infravo/compare/v1.0.10...v1.0.11
