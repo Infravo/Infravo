@@ -2,10 +2,14 @@
 
 namespace App\Services\Software;
 
+use App\ApplicationSettings;
 use App\Models\IntuneDevice;
 use App\Models\SoftwareInstallation;
 use App\Models\SoftwareProduct;
 use App\Services\Intune\GraphClient;
+use App\Services\Intune\GraphRequestFailed;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,31 +23,94 @@ class SoftwareInventory
 
     public function __construct(private GraphClient $graph, private SoftwareNoiseFilter $filter) {}
 
-    /** @return array{devices:int, failed:int, changed:int} */
+    /**
+     * Reads the apps of the next devices that are due. A device Graph no longer knows (404) is skipped; any other error ends
+     * the run, since it hits every device alike (permissions, sign-in, throttling). Records the run, and the last error with
+     * its HTTP status, for the status under Settings.
+     *
+     * @return array{devices:int, failed:int, changed:int}
+     */
     public function sync(int $limit = self::BATCH_SIZE): array
     {
         return Cache::lock('intune:software', 600)->block(1, function () use ($limit): array {
-            $tenant = $this->graph->tenantId();
+            try {
+                $tenant = $this->graph->tenantId();
+            } catch (ValidationException $exception) {
+                $this->record(null, ['devices' => 0, 'failed' => 0, 'changed' => 0], $exception);
+                throw $exception;
+            }
             $this->removeInstallationsOfMissingDevices($tenant);
-            $devices = IntuneDevice::where('tenant_id', $tenant)->where('is_present', true)
-                ->where(fn ($query) => $query->whereNull('software_synced_at')->orWhere('software_synced_at', '<=', now()->subHours(self::STALE_AFTER_HOURS)))
-                ->orderByRaw('software_synced_at IS NOT NULL')->orderBy('software_synced_at')->limit($limit)->get();
+            $devices = $this->due($tenant)->orderByRaw('software_synced_at IS NOT NULL')->orderBy('software_synced_at')->limit($limit)->get();
+            $read = 0;
             $failed = 0;
             $changed = 0;
+            $error = null;
             $products = [];
             foreach ($devices as $device) {
                 try {
                     $apps = $this->graph->detectedApps($device->managed_device_id);
-                } catch (ValidationException) {
+                } catch (ValidationException $exception) {
                     $failed++;
+                    $error = $exception;
+                    if ($exception instanceof GraphRequestFailed && $exception->httpStatus === 404) {
+                        continue;
+                    }
 
-                    continue;
+                    break;
                 }
                 $changed += $this->syncDevice($device, [...$this->operatingSystem($device), ...$this->applications($apps)], $products);
+                $read++;
             }
+            $result = ['devices' => $read, 'failed' => $failed, 'changed' => $changed];
+            $this->record($tenant, $result, $error);
 
-            return ['devices' => $devices->count() - $failed, 'failed' => $failed, 'changed' => $changed];
+            return $result;
         });
+    }
+
+    /** Makes every present device due now instead of after STALE_AFTER_HOURS. */
+    public static function requestFullSync(string $tenant): void
+    {
+        Cache::put('intune:software-requested:'.$tenant, now()->toIso8601String(), now()->addHours(self::STALE_AFTER_HOURS));
+    }
+
+    /** @return array{total:int, waiting:int} */
+    public function progress(string $tenant): array
+    {
+        return ['total' => IntuneDevice::where('tenant_id', $tenant)->where('is_present', true)->count(), 'waiting' => $this->due($tenant)->count()];
+    }
+
+    /** @return array{at:string, devices:int, failed:int, changed:int, error:?array{status:?int, message:string, at:string}}|null */
+    public static function status(string $tenant): ?array
+    {
+        return Cache::get('intune:software:'.$tenant);
+    }
+
+    private function due(string $tenant): Builder
+    {
+        $cutoff = now()->subHours(self::STALE_AFTER_HOURS);
+        $requested = Cache::get('intune:software-requested:'.$tenant);
+        if (is_string($requested) && Carbon::parse($requested)->isAfter($cutoff)) {
+            $cutoff = Carbon::parse($requested);
+        }
+
+        return IntuneDevice::where('tenant_id', $tenant)->where('is_present', true)
+            ->where(fn ($query) => $query->whereNull('software_synced_at')->orWhere('software_synced_at', '<', $cutoff));
+    }
+
+    /** @param  array{devices:int, failed:int, changed:int}  $result */
+    private function record(?string $tenant, array $result, ?ValidationException $error): void
+    {
+        $tenant ??= strtolower((string) (app(ApplicationSettings::class)->values()['intune_tenant_id'] ?? ''));
+        if ($tenant === '') {
+            return;
+        }
+        $previous = self::status($tenant);
+        Cache::forever('intune:software:'.$tenant, [...$result, 'at' => now()->toIso8601String(),
+            'error' => $error === null ? ($result['devices'] > 0 ? null : ($previous['error'] ?? null)) : [
+                'status' => $error instanceof GraphRequestFailed ? $error->httpStatus : null,
+                'message' => (string) collect($error->errors())->flatten()->first(), 'at' => now()->toIso8601String(),
+            ]]);
     }
 
     /**

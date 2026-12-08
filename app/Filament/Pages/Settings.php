@@ -13,6 +13,7 @@ use App\InvoiceMailbox;
 use App\Jobs\SyncDirectory;
 use App\Jobs\SyncEntraPhotos;
 use App\Jobs\SyncIntuneDevices;
+use App\Jobs\SyncIntuneSoftware;
 use App\Locales;
 use App\Mail\MailTemplates;
 use App\Services\Audit\AuditTrail;
@@ -22,6 +23,7 @@ use App\Services\Entra\ProfilePhotos;
 use App\Services\Intune\GraphClient;
 use App\Services\Mail\SmtpConnection;
 use App\Services\Outline\OutlineClient;
+use App\Services\Software\SoftwareInventory;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CodeEditor;
@@ -209,6 +211,8 @@ class Settings extends Page
                 FormLayout::section(__('Software & vulnerabilities'))->description(__('Installed software is imported from Intune and matched against the security advisories of the BSI (CERT-Bund). For matches with high criticality, the IT role is notified by e-mail.'))->schema([
                     Toggle::make('software_sync_enabled')->label(__('Import software from Intune'))->columnSpanFull()
                         ->helperText(__('Requires the Intune integration to be enabled. Software already recorded is kept when this is switched off.')),
+                    Actions::make([Action::make('syncSoftware')->label(__('Sync software now'))->icon('heroicon-o-arrow-path')->color('gray')->action(fn () => $this->syncSoftware())])->columnSpanFull(),
+                    View::make('filament.components.software-sync-status')->columnSpanFull(),
                     Toggle::make('advisory_check_enabled')->label(__('Check for BSI security advisories'))->columnSpanFull()
                         ->helperText(__('Fetches the public WID feed every 15 minutes, matches it and sends notifications. Matches already found are kept.')),
                     Toggle::make('advisory_tasks_enabled')->label(__('Create tasks automatically for urgent matches'))->columnSpanFull()
@@ -456,6 +460,26 @@ class Settings extends Page
         }
         SyncIntuneDevices::dispatch()->afterCommit();
         Notification::make()->title(__('Intune import scheduled'))->body(__('All Intune devices are imported in the background and existing links updated.'))->success()->send();
+    }
+
+    public function syncSoftware(): void
+    {
+        abort_unless(ApplicationSettings::canManage(auth()->user()?->fresh()), 403);
+        try {
+            $tenant = app(GraphClient::class)->tenantId();
+        } catch (ValidationException $exception) {
+            Notification::make()->title(__('Intune not ready yet'))->body(collect($exception->errors())->flatten()->first())->warning()->send();
+
+            return;
+        }
+        if (! SyncIntuneSoftware::isEnabled()) {
+            Notification::make()->title(__('Software import is off'))->body(__('Turn on "Import software from Intune" and save first.'))->warning()->send();
+
+            return;
+        }
+        SoftwareInventory::requestFullSync($tenant);
+        SyncIntuneSoftware::dispatch()->afterCommit();
+        Notification::make()->title(__('Software sync started'))->body(__('The installed apps of all Intune devices are read again in the background. The progress is shown below.'))->success()->send();
     }
 
     private function logoUpload(string $key, string $label): FileUpload

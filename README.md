@@ -39,7 +39,7 @@ Own roles from **Settings → Roles** work exactly as configured: any permission
 | --- | --- | --- |
 | `advisories:sync` | every 15 minutes | Load BSI advisories and match them against the software |
 | `vulnerabilities:sync` | daily at 06:15 | Load CVEs from NVD and CIRCL and match them against the software |
-| `SyncIntuneDevices` / `SyncIntuneSoftware` | per interval / every 5 minutes | Devices and installed software from Intune |
+| `SyncIntuneDevices` / `SyncIntuneSoftware` | per interval / every 5 minutes | Devices and installed software from Intune (each device's apps every 6 hours; status and "Sync software now" under Settings → Software & vulnerabilities) |
 | `deadlines:remind` | weekdays at 07:30 | Send warranty, support and notice deadlines to the IT role |
 | `documents:remind`, `procurement:remind` | weekdays | Reminders about open approvals |
 | `contracts:sync-charges` | hourly | Payment schedules and expected expenses |

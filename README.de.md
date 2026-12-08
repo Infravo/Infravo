@@ -39,7 +39,7 @@ Eigene Rollen aus **Einstellungen → Rollen** wirken genau wie konfiguriert: Je
 | --- | --- | --- |
 | `advisories:sync` | alle 15 Minuten | BSI-Meldungen laden und mit der Software abgleichen |
 | `vulnerabilities:sync` | täglich 6:15 Uhr | CVEs aus NVD und CIRCL laden und mit der Software abgleichen |
-| `SyncIntuneDevices` / `SyncIntuneSoftware` | je nach Intervall / alle 5 Minuten | Geräte und installierte Software aus Intune |
+| `SyncIntuneDevices` / `SyncIntuneSoftware` | je nach Intervall / alle 5 Minuten | Geräte und installierte Software aus Intune (Apps je Gerät alle 6 Stunden; Status und „Software jetzt synchronisieren“ unter Einstellungen → Software & Schwachstellen) |
 | `deadlines:remind` | werktags 7:30 Uhr | Garantie-, Support- und Kündigungsfristen an die IT-Rolle melden |
 | `documents:remind`, `procurement:remind` | werktags | Erinnerungen an offene Freigaben |
 | `contracts:sync-charges` | stündlich | Zahlungspläne und erwartete Ausgaben |

@@ -139,7 +139,7 @@ class GraphClient
             throw ValidationException::withMessages(['intune' => __('Microsoft Intune is currently unreachable.')]);
         }
         if (! $response->successful() || ! is_array($response->json())) {
-            throw ValidationException::withMessages(['intune' => __('Intune request failed (HTTP :status). Check the credentials, admin consent and permissions.', ['status' => $response->status()])]);
+            throw GraphRequestFailed::forStatus($response->status());
         }
 
         return $response->json();

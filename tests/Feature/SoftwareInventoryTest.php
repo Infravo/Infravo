@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\ApplicationSettings;
+use App\Filament\Pages\Settings;
 use App\Filament\Resources\Assets\Pages\ViewAsset;
 use App\Filament\Resources\Assets\RelationManagers\SoftwareRelationManager;
 use App\Filament\Resources\SoftwareProducts\Pages\CreateSoftwareProduct;
 use App\Filament\Resources\SoftwareProducts\Pages\ViewSoftwareProduct;
 use App\Filament\Resources\SoftwareProducts\RelationManagers\InstallationsRelationManager;
+use App\Jobs\SyncIntuneSoftware;
 use App\LicenseBalances;
 use App\Models\Asset;
 use App\Models\IntuneDevice;
@@ -21,7 +23,9 @@ use Database\Seeders\SoftwarePermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -130,6 +134,69 @@ class SoftwareInventoryTest extends TestCase
 
         $this->assertNull($device->fresh()->software_synced_at);
         $this->assertSame(1, SoftwareInstallation::count());
+    }
+
+    public function test_a_refused_request_ends_the_run_and_settings_explain_the_missing_permission(): void
+    {
+        $this->configureIntune();
+        $this->device();
+        $this->device();
+        Http::preventStrayRequests();
+        Http::fake(['https://login.microsoftonline.com/*' => Http::response(['access_token' => 'synthetic-token']),
+            'https://graph.microsoft.com/*' => Http::response([], 401)]);
+
+        $this->assertSame(['devices' => 0, 'failed' => 1, 'changed' => 0], app(SoftwareInventory::class)->sync());
+
+        Http::assertSentCount(2);
+        $this->assertSame(401, SoftwareInventory::status(self::TENANT)['error']['status']);
+        Livewire::withQueryParams(['section' => 'software'])->test(Settings::class)
+            ->assertSee('0 of 2 Intune devices up to date · 2 waiting')
+            ->assertSee('Microsoft refused access (HTTP 401). The app registration needs the application permission DeviceManagementManagedDevices.Read.All');
+    }
+
+    public function test_a_successful_run_clears_the_last_error(): void
+    {
+        $this->configureIntune();
+        $device = $this->device();
+        $this->fakeApps($device, [['id' => 'a1', 'displayName' => 'Firefox', 'version' => '120']]);
+        Cache::forever('intune:software:'.self::TENANT, ['at' => now()->toIso8601String(), 'devices' => 0, 'failed' => 1, 'changed' => 0,
+            'error' => ['status' => 401, 'message' => 'refused', 'at' => now()->toIso8601String()]]);
+
+        app(SoftwareInventory::class)->sync();
+
+        $this->assertNull(SoftwareInventory::status(self::TENANT)['error']);
+        $this->assertSame(1, SoftwareInventory::status(self::TENANT)['devices']);
+    }
+
+    public function test_sync_now_makes_every_device_due_and_starts_the_job(): void
+    {
+        $this->configureIntune();
+        $device = $this->device();
+        $device->forceFill(['software_synced_at' => now()->subHour()])->save();
+        $this->assertSame(['total' => 1, 'waiting' => 0], app(SoftwareInventory::class)->progress(self::TENANT));
+        Queue::fake();
+
+        Livewire::withQueryParams(['section' => 'software'])->test(Settings::class)->call('syncSoftware')->assertNotified(__('Software sync started'));
+
+        Queue::assertPushed(SyncIntuneSoftware::class);
+        $this->assertSame(['total' => 1, 'waiting' => 1], app(SoftwareInventory::class)->progress(self::TENANT));
+        $this->fakeApps($device, [['id' => 'a1', 'displayName' => 'Firefox', 'version' => '120']]);
+        $this->assertSame(1, app(SoftwareInventory::class)->sync()['devices']);
+        $this->assertSame(['total' => 1, 'waiting' => 0], app(SoftwareInventory::class)->progress(self::TENANT));
+    }
+
+    public function test_the_job_reads_several_batches_in_one_run(): void
+    {
+        $this->configureIntune();
+        IntuneDevice::factory()->count(SoftwareInventory::BATCH_SIZE + 5)->create();
+        Http::preventStrayRequests();
+        Http::fake(['https://login.microsoftonline.com/*' => Http::response(['access_token' => 'synthetic-token']),
+            'https://graph.microsoft.com/*' => Http::response(['value' => [['id' => 'a1', 'displayName' => 'Firefox', 'version' => '120']]])]);
+
+        app()->call([new SyncIntuneSoftware, 'handle']);
+
+        $this->assertSame(['total' => SoftwareInventory::BATCH_SIZE + 5, 'waiting' => 0], app(SoftwareInventory::class)->progress(self::TENANT));
+        $this->assertFalse(SyncIntuneSoftware::isRunning(self::TENANT));
     }
 
     public function test_installations_of_devices_missing_in_intune_are_removed(): void
