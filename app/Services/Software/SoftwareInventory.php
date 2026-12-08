@@ -80,7 +80,7 @@ class SoftwareInventory
         return ['total' => IntuneDevice::where('tenant_id', $tenant)->where('is_present', true)->count(), 'waiting' => $this->due($tenant)->count()];
     }
 
-    /** @return array{at:string, devices:int, failed:int, changed:int, error:?array{status:?int, message:string, at:string}}|null */
+    /** @return array{at:string, devices:int, failed:int, changed:int, error:?array{status:?int, message:string, detail?:?string, at:string}}|null */
     public static function status(string $tenant): ?array
     {
         return Cache::get('intune:software:'.$tenant);
@@ -109,7 +109,8 @@ class SoftwareInventory
         Cache::forever('intune:software:'.$tenant, [...$result, 'at' => now()->toIso8601String(),
             'error' => $error === null ? ($result['devices'] > 0 ? null : ($previous['error'] ?? null)) : [
                 'status' => $error instanceof GraphRequestFailed ? $error->httpStatus : null,
-                'message' => (string) collect($error->errors())->flatten()->first(), 'at' => now()->toIso8601String(),
+                'message' => (string) collect($error->errors())->flatten()->first(),
+                'detail' => $error instanceof GraphRequestFailed ? $error->graphError : null, 'at' => now()->toIso8601String(),
             ]]);
     }
 

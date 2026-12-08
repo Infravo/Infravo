@@ -1014,6 +1014,7 @@
     "Microsoft refused access (HTTP :status). The app registration needs the application permission DeviceManagementManagedDevices.Read.All (type \"Application\", not \"Delegated\") with admin consent.": "Microsoft hat den Zugriff verweigert (HTTP :status). Die App-Registrierung braucht die Anwendungsberechtigung DeviceManagementManagedDevices.Read.All (Typ „Anwendung“, nicht „Delegiert“) mit Administratorzustimmung.",
     "Microsoft returned no access token.": "Microsoft lieferte kein Zugriffstoken.",
     "Microsoft returned no continuation state.": "Microsoft lieferte keinen Fortsetzungsstand.",
+    "Microsoft says: :detail": "Antwort von Microsoft: :detail",
     "Microsoft sign-in failed. Check the tenant, app ID and secret.": "Microsoft-Anmeldung fehlgeschlagen. Mandant, App-ID und Secret prüfen.",
     "Microsoft sign-in is currently unreachable.": "Die Anmeldung bei Microsoft ist derzeit nicht erreichbar.",
     "Mobile": "Mobilfunk",

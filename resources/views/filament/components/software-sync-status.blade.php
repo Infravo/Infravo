@@ -33,5 +33,8 @@
                     {{ $error['message'] }}
             @endswitch
         </p>
+        @if (filled($error['detail'] ?? null))
+            <p class="text-danger-600 dark:text-danger-400">{{ __('Microsoft says: :detail', ['detail' => $error['detail']]) }}</p>
+        @endif
     @endif
 </div>

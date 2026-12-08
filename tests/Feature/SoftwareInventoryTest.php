@@ -79,7 +79,7 @@ class SoftwareInventoryTest extends TestCase
             $sequence->push(['value' => $apps]);
         }
         Http::fake(['https://login.microsoftonline.com/*' => Http::response(['access_token' => 'synthetic-token']),
-            'https://graph.microsoft.com/v1.0/deviceManagement/managedDevices/'.$device->managed_device_id.'/detectedApps*' => $sequence]);
+            'https://graph.microsoft.com/beta/deviceManagement/managedDevices/'.$device->managed_device_id.'/detectedApps*' => $sequence]);
     }
 
     public function test_sync_stores_relevant_software_and_the_operating_system_but_not_noise(): void
@@ -152,6 +152,21 @@ class SoftwareInventoryTest extends TestCase
         Livewire::withQueryParams(['section' => 'software'])->test(Settings::class)
             ->assertSee('0 of 2 Intune devices up to date · 2 waiting')
             ->assertSee('Microsoft refused access (HTTP 401). The app registration needs the application permission DeviceManagementManagedDevices.Read.All');
+    }
+
+    public function test_graph_errors_keep_microsofts_explanation_for_the_settings(): void
+    {
+        $this->configureIntune();
+        $this->device();
+        Http::preventStrayRequests();
+        Http::fake(['https://login.microsoftonline.com/*' => Http::response(['access_token' => 'synthetic-token']),
+            'https://graph.microsoft.com/*' => Http::response(['error' => ['code' => 'BadRequest', 'message' => "Resource not found for the segment\n'detectedApps'."]], 400)]);
+
+        app(SoftwareInventory::class)->sync();
+
+        $this->assertSame("BadRequest: Resource not found for the segment 'detectedApps'.", SoftwareInventory::status(self::TENANT)['error']['detail']);
+        Livewire::withQueryParams(['section' => 'software'])->test(Settings::class)
+            ->assertSee('Intune request failed (HTTP 400).')->assertSee("Microsoft says: BadRequest: Resource not found for the segment 'detectedApps'.", escape: true);
     }
 
     public function test_a_successful_run_clears_the_last_error(): void

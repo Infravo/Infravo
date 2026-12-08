@@ -40,7 +40,8 @@ class GraphClient
             throw ValidationException::withMessages(['intune' => __('Invalid Intune device ID.')]);
         }
 
-        return $this->all('/v1.0/deviceManagement/managedDevices/'.strtolower($deviceId).'/detectedApps', [], requireUuidIds: false);
+        // The installed apps of a single device are only available in Graph beta; v1.0 answers HTTP 400.
+        return $this->all('/beta/deviceManagement/managedDevices/'.strtolower($deviceId).'/detectedApps', [], requireUuidIds: false);
     }
 
     /** @return list<array<string, mixed>> */
@@ -139,7 +140,7 @@ class GraphClient
             throw ValidationException::withMessages(['intune' => __('Microsoft Intune is currently unreachable.')]);
         }
         if (! $response->successful() || ! is_array($response->json())) {
-            throw GraphRequestFailed::forStatus($response->status());
+            throw GraphRequestFailed::forResponse($response);
         }
 
         return $response->json();

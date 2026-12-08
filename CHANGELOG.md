@@ -10,6 +10,10 @@ All notable changes to Infravo. Every release needs a section here before it is 
 ### Changed
 - **Images:** the web and OCR images now also install the current security updates of their system packages at every release, like the app and updater images; the OCR image did not update them before.
 
+### Fixed
+- **Software import from Intune:** reading the installed apps of a device failed with HTTP 400 for every device, so no software was imported. Microsoft Graph only offers a device's installed apps in its beta API; Infravo asked the v1.0 API, which does not know this endpoint. No permission is missing: `DeviceManagementManagedDevices.Read.All` (application permission) stays enough. Devices that failed are read again at the next run.
+- **Settings → Software & vulnerabilities:** the last error now also shows Microsoft's own explanation (error code and message), e.g. "Microsoft says: BadRequest: …".
+
 ## [1.0.16] - 2026-12-08
 
 1.0.14 and 1.0.15 were tagged but never published: the vulnerability scan of the release stopped them because of the Debian package below. All their changes are part of this release.
