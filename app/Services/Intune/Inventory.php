@@ -17,6 +17,8 @@ class Inventory
 {
     private const array FIELDS = ['azureADDeviceId', 'deviceName', 'serialNumber', 'manufacturer', 'model', 'operatingSystem', 'osVersion', 'complianceState', 'managementAgent', 'lastSyncDateTime', 'userId', 'userPrincipalName', 'userDisplayName', 'wiFiMacAddress', 'isEncrypted', 'totalStorageSpaceInBytes', 'freeStorageSpaceInBytes'];
 
+    private const string TAG_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
     public function __construct(private GraphClient $graph) {}
 
     /** @return array{devices:int, linked:int, unmatched:int, created:int, updated:int} */
@@ -110,7 +112,7 @@ class Inventory
     {
         $asset = new Asset([
             ...$this->assetValues($row, $row['id']),
-            'asset_tag' => 'INT-'.Str::ulid(),
+            'asset_tag' => self::assetTag($row['serialNumber'] ?? null),
             'category' => $this->category($row['operatingSystem'] ?? null), 'status' => 'in_use',
         ]);
         $asset->forceFill(['creation_source' => 'intune'])->save();
@@ -197,6 +199,39 @@ class Inventory
         }
 
         return $type->code;
+    }
+
+    /**
+     * Asset tag for a device imported from Intune: INT- and 8 characters of a hash of the serial number, salted with the
+     * installation's app key, so every tag has the same length and the serial number cannot be read back or guessed. The
+     * characters leave out look-alikes (0/O, 1/I/L). Without a usable serial number, or when the tag is already taken, the
+     * 8 characters are random.
+     */
+    public static function assetTag(mixed $serial, ?int $ignoreAssetId = null): string
+    {
+        $taken = fn (string $tag): bool => Asset::query()->where('asset_tag', $tag)->when($ignoreAssetId !== null, fn ($query) => $query->whereKeyNot($ignoreAssetId))->exists();
+        $serial = self::serial($serial);
+        if ($serial !== '') {
+            $tag = self::tagCode(hash_hmac('sha256', $serial, 'infravo-asset-tag|'.config('app.key'), true));
+            if (! $taken($tag)) {
+                return $tag;
+            }
+        }
+        do {
+            $tag = self::tagCode(random_bytes(8));
+        } while ($taken($tag));
+
+        return $tag;
+    }
+
+    private static function tagCode(string $bytes): string
+    {
+        $code = '';
+        for ($index = 0; $index < 8; $index++) {
+            $code .= self::TAG_ALPHABET[ord($bytes[$index]) % strlen(self::TAG_ALPHABET)];
+        }
+
+        return 'INT-'.$code;
     }
 
     private static function text(mixed $value): ?string

@@ -20,10 +20,12 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Packstub\Flow\Nodes\Triggers\RecordCreated;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 class IntuneIntegrationTest extends TestCase
@@ -144,6 +146,48 @@ class IntuneIntegrationTest extends TestCase
         $this->assertSame(2, IntuneDevice::whereNotNull('asset_id')->count());
         $this->assertDatabaseCount('assets', 5);
         $this->assertSame(0, Asset::where('asset_tag', 'not like', 'INT-%')->whereHas('intuneDevice')->count());
+    }
+
+    public function test_imported_devices_get_a_short_tag_hashed_from_the_serial_number(): void
+    {
+        $this->configure();
+        $expected = Inventory::assetTag('5CG1234XY');
+        $taken = Inventory::assetTag('SN-TAKEN');
+        Asset::factory()->create(['asset_tag' => $taken, 'serial_number' => 'OTHER']);
+        $this->fakeGraph([
+            $this->device(' 5cg1234xy '),
+            $this->device('UNKNOWN', '44444444-4444-4444-8444-444444444444'),
+            $this->device('sn-taken', '55555555-5555-4555-8555-555555555555'),
+        ]);
+
+        app(Inventory::class)->sync();
+
+        $tags = IntuneDevice::with('asset')->get()->mapWithKeys(fn (IntuneDevice $device): array => [$device->managed_device_id => $device->asset->asset_tag]);
+        $this->assertMatchesRegularExpression('/^INT-[A-HJKMNP-Z2-9]{8}$/', $expected);
+        $this->assertSame($expected, $tags['33333333-3333-4333-8333-333333333333']);
+        $this->assertStringNotContainsString('5CG', $expected);
+        $this->assertNotSame($expected, Inventory::assetTag('5CG1234XZ'));
+        foreach (['44444444-4444-4444-8444-444444444444', '55555555-5555-4555-8555-555555555555'] as $id) {
+            $this->assertMatchesRegularExpression('/^INT-[A-HJKMNP-Z2-9]{8}$/', $tags[$id]);
+            $this->assertNotSame($taken, $tags[$id]);
+        }
+    }
+
+    public function test_the_update_replaces_long_intune_tags_and_keeps_tags_changed_by_hand(): void
+    {
+        $ulid = 'INT-'.Str::ulid();
+        $imported = Asset::factory()->create(['asset_tag' => $ulid, 'serial_number' => 'PF3XK2LM']);
+        $withoutSerial = Asset::factory()->create(['asset_tag' => 'INT-'.Str::ulid(), 'serial_number' => null]);
+        $renamed = Asset::factory()->create(['asset_tag' => 'INT-NOTEBOOK-EMPFANG', 'serial_number' => 'ABC']);
+        $expected = Inventory::assetTag('PF3XK2LM');
+
+        (require database_path('migrations/2026_12_08_100516_shorten_intune_asset_tags.php'))->up();
+
+        $this->assertSame($expected, $imported->fresh()->asset_tag);
+        $this->assertMatchesRegularExpression('/^INT-[A-HJKMNP-Z2-9]{8}$/', $withoutSerial->fresh()->asset_tag);
+        $this->assertSame('INT-NOTEBOOK-EMPFANG', $renamed->fresh()->asset_tag);
+        $activity = Activity::query()->where('subject_type', Asset::class)->where('subject_id', $imported->id)->latest('id')->first();
+        $this->assertSame(['attributes' => ['asset_tag' => $expected], 'old' => ['asset_tag' => $ulid]], $activity->attribute_changes->all());
     }
 
     public function test_duplicate_remote_serials_and_foreign_tenant_bindings_import_as_separate_assets(): void
