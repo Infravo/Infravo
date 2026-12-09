@@ -86,6 +86,15 @@ class SoftwareAdvisoryMatchResource extends Resource
 
     public static function table(Table $table): Table
     {
+        return static::matchTable($table);
+    }
+
+    /**
+     * The match list; on a software product's page (forProduct) without the software column and filter and showing every
+     * status instead of only the open matches.
+     */
+    public static function matchTable(Table $table, bool $forProduct = false): Table
+    {
         return $table->defaultSort(fn (Builder $query) => $query->orderByRaw(self::sourceColumn('kev', 'kev').' desc')->orderByRaw(self::sourceColumn('published_at', 'published_at').' desc'))
             ->columns([
                 TextColumn::make('classification')->label(__('Criticality'))->badge()
@@ -98,7 +107,7 @@ class SoftwareAdvisoryMatchResource extends Resource
                     ->state(fn (SoftwareAdvisoryMatch $record): string => $record->isExploited() ? __('Actively exploited') : ($record->epss() !== null ? Locales::number($record->epss() * 100, 1).' % EPSS' : '—'))
                     ->color(fn (SoftwareAdvisoryMatch $record): string => $record->isExploited() ? 'danger' : (($record->epss() ?? 0) >= SecurityAdvisory::EPSS_ALERT ? 'warning' : 'gray'))
                     ->tooltip(__('CISA KEV: known to be exploited. EPSS: estimated probability of exploitation in the next 30 days.')),
-                TextColumn::make('product.name')->label(__('Software'))->searchable()->sortable(),
+                TextColumn::make('product.name')->label(__('Software'))->searchable()->sortable()->visible(! $forProduct),
                 TextColumn::make('reference')->label(__('Advisory'))->wrap()->extraHeaderAttributes(['style' => 'min-width: 20rem'])->extraCellAttributes(['style' => 'min-width: 20rem'])
                     ->state(fn (SoftwareAdvisoryMatch $record): string => $record->title())
                     ->description(fn (SoftwareAdvisoryMatch $record): string => $record->source() === 'cve' ? $record->reference()
@@ -114,7 +123,7 @@ class SoftwareAdvisoryMatchResource extends Resource
                     ->formatStateUsing(fn (int $state): string => $state >= 100 ? __('Exact') : __('Similar (:score %)', ['score' => $state]))
                     ->color(fn (int $state): string => $state >= 100 ? 'success' : 'warning')
                     ->description(fn (SoftwareAdvisoryMatch $record): ?string => isset(SoftwareAdvisoryMatch::VERSION_STATUSES[$record->version_status]) ? __(SoftwareAdvisoryMatch::VERSION_STATUSES[$record->version_status]) : null),
-                TextColumn::make('installation_count')->label(__('Inst.'))->sortable(),
+                TextColumn::make('installation_count')->label(__('Inst.'))->sortable()->visible(! $forProduct),
                 TextColumn::make('published_at')->label(__('Published'))->state(fn (SoftwareAdvisoryMatch $record): ?Carbon => $record->publishedAt())->dateTime()->placeholder('—')
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(self::sourceColumn('published_at', 'published_at').' '.($direction === 'asc' ? 'asc' : 'desc'))),
                 TextColumn::make('task.title')->label(__('Task'))->placeholder('—')->limit(30)->toggleable(isToggledHiddenByDefault: true)
@@ -125,7 +134,7 @@ class SoftwareAdvisoryMatchResource extends Resource
                         'open' => 'danger', 'affected' => 'warning', 'resolved' => 'success', default => 'gray',
                     }),
             ])->filters([
-                SelectFilter::make('status')->label(__('Status'))->options(Locales::labels(SoftwareAdvisoryMatch::STATUSES))->default('open'),
+                SelectFilter::make('status')->label(__('Status'))->options(Locales::labels(SoftwareAdvisoryMatch::STATUSES))->default($forProduct ? null : 'open'),
                 SelectFilter::make('source')->label(__('Data source'))->options(Locales::labels(SoftwareAdvisoryMatch::SOURCES))
                     ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
                         'bsi' => $query->whereNotNull('security_advisory_id'), 'cve' => $query->whereNotNull('vulnerability_id'), default => $query,
@@ -140,7 +149,7 @@ class SoftwareAdvisoryMatchResource extends Resource
                     false: fn (Builder $query) => $query->whereDoesntHave('advisory', fn (Builder $advisory) => $advisory->where('kev', true))
                         ->whereDoesntHave('vulnerability', fn (Builder $vulnerability) => $vulnerability->where('kev', true)),
                 ),
-                SelectFilter::make('software_product_id')->label(__('Software'))->relationship('product', 'name')->searchable()->preload(),
+                SelectFilter::make('software_product_id')->label(__('Software'))->relationship('product', 'name')->searchable()->preload()->visible(! $forProduct),
             ])->recordActions([
                 Action::make('review')->label(__('Review'))->icon('heroicon-o-clipboard-document-check')->color('gray')
                     ->authorize('update')->modalHeading(__('Review match'))

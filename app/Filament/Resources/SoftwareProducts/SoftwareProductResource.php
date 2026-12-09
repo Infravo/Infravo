@@ -9,6 +9,7 @@ use App\Filament\Resources\SoftwareProducts\Pages\CreateSoftwareProduct;
 use App\Filament\Resources\SoftwareProducts\Pages\EditSoftwareProduct;
 use App\Filament\Resources\SoftwareProducts\Pages\ListSoftwareProducts;
 use App\Filament\Resources\SoftwareProducts\Pages\ViewSoftwareProduct;
+use App\Filament\Resources\SoftwareProducts\RelationManagers\AdvisoryMatchesRelationManager;
 use App\Filament\Resources\SoftwareProducts\RelationManagers\InstallationsRelationManager;
 use App\Filament\Resources\SoftwareProducts\RelationManagers\LicensesRelationManager;
 use App\Filament\Resources\SoftwareProducts\RelationManagers\ServiceProvidersRelationManager;
@@ -132,7 +133,7 @@ class SoftwareProductResource extends Resource
 
     public static function getRelations(): array
     {
-        return [LicensesRelationManager::class, InstallationsRelationManager::class, ServiceProvidersRelationManager::class];
+        return [AdvisoryMatchesRelationManager::class, LicensesRelationManager::class, InstallationsRelationManager::class, ServiceProvidersRelationManager::class];
     }
 
     public static function getPages(): array

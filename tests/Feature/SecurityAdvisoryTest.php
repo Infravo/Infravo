@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\ApplicationSettings;
 use App\Filament\Pages\Settings;
 use App\Filament\Resources\SoftwareAdvisoryMatches\Pages\ManageSoftwareAdvisoryMatches;
+use App\Filament\Resources\SoftwareProducts\Pages\ViewSoftwareProduct;
+use App\Filament\Resources\SoftwareProducts\RelationManagers\AdvisoryMatchesRelationManager;
+use App\Filament\Resources\SoftwareProducts\SoftwareProductResource;
 use App\Filament\Widgets\SoftwareVulnerabilities;
 use App\Jobs\SyncIntuneSoftware;
 use App\Models\Role;
@@ -189,6 +192,24 @@ class SecurityAdvisoryTest extends TestCase
         $match->refresh();
         $this->assertSame(['not_affected', 'Version nicht betroffen', auth()->id()], [$match->status, $match->note, $match->reviewed_by_id]);
         $this->assertSame('Vulnerability match reviewed', Activity::forSubject($match->product)->forEvent('updated')->sole()->description);
+    }
+
+    public function test_the_software_page_lists_its_matches_of_every_status_in_the_first_tab_and_reviews_them(): void
+    {
+        $this->actingAs($this->itUser());
+        $product = SoftwareProduct::factory()->create();
+        $open = SoftwareAdvisoryMatch::factory()->create(['software_product_id' => $product->id]);
+        $resolved = SoftwareAdvisoryMatch::factory()->create(['software_product_id' => $product->id, 'status' => 'resolved']);
+        $other = SoftwareAdvisoryMatch::factory()->create();
+
+        $this->assertSame(AdvisoryMatchesRelationManager::class, SoftwareProductResource::getRelations()[0]);
+        $this->assertSame('1', AdvisoryMatchesRelationManager::getBadge($product, ViewSoftwareProduct::class));
+        $this->get(SoftwareProductResource::getUrl('view', ['record' => $product]))->assertOk()->assertSee('Vulnerability matches');
+        Livewire::test(AdvisoryMatchesRelationManager::class, ['ownerRecord' => $product, 'pageClass' => ViewSoftwareProduct::class])
+            ->assertCanSeeTableRecords([$open, $resolved])->assertCanNotSeeTableRecords([$other])
+            ->callAction(TestAction::make('review')->table($open), ['status' => 'affected', 'note' => ''])->assertHasNoFormErrors();
+
+        $this->assertSame('affected', $open->fresh()->status);
     }
 
     public function test_disabling_the_advisory_check_stops_feed_matching_and_notifications_and_the_widget_needs_both_sources_off(): void
