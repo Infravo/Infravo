@@ -4,6 +4,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.18] - 2026-12-09
+
 ### Added
 - **Software → software page:** a new first tab "Vulnerability matches" lists the BSI advisories and CVEs matched against this software, of every status, with criticality, exploitation, match quality, publication date and status as in the vulnerability list; matches can be reviewed right there. The tab shows the number of open matches.
 - **Device page:** a new tab "Vulnerability matches" lists the matches of all software on the device, whether entered by hand or reported by Intune, with the versions installed on this device and whether each one is affected; matches can be reviewed right there. The tab shows the number of open matches.
@@ -281,7 +283,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.17...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.18...HEAD
+[1.0.18]: https://github.com/Infravo/Infravo/compare/v1.0.17...v1.0.18
 [1.0.17]: https://github.com/Infravo/Infravo/compare/v1.0.16...v1.0.17
 [1.0.16]: https://github.com/Infravo/Infravo/compare/v1.0.13...v1.0.16
 [1.0.13]: https://github.com/Infravo/Infravo/compare/v1.0.12...v1.0.13
