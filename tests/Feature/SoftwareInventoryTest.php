@@ -19,6 +19,7 @@ use App\Models\SoftwareLicense;
 use App\Models\SoftwareProduct;
 use App\Models\User;
 use App\Services\Software\SoftwareInventory;
+use App\Services\Software\SoftwarePublisher;
 use Database\Seeders\SoftwarePermissionsSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -103,6 +105,46 @@ class SoftwareInventoryTest extends TestCase
         $this->assertSame('120.0.1', $chrome->installations()->sole()->version);
         $this->assertSame('10.0.22631.4037', SoftwareProduct::where('name', 'Windows 11')->sole()->installations()->sole()->version);
         $this->assertNotNull($device->fresh()->software_synced_at);
+    }
+
+    /** @return array<string, array{?string, ?string}> */
+    public static function publishers(): array
+    {
+        return [
+            'certificate subject' => ['CN=Adobe Inc., OU=Acrobat DC, O=Adobe Inc., L=San Jose, S=California, C=US', 'Adobe Inc.'],
+            'organisation before common name' => ['CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US', 'Microsoft Corporation'],
+            'Apple developer certificate' => ['CN=Developer ID Application: Google LLC (EQHXZ8M8AV), OU=EQHXZ8M8AV', 'Google LLC'],
+            'quoted value' => ['O="Zoom Video Communications, Inc.", C=US', 'Zoom Video Communications, Inc.'],
+            'escaped comma' => ['CN=Muster\, Beispiel GmbH, C=DE', 'Muster, Beispiel GmbH'],
+            'unescaped comma' => ['CN=Adobe Systems, Incorporated, OU=Acrobat', 'Adobe Systems, Incorporated'],
+            'plus in the name' => ['CN=Notepad++, O=Notepad++, C=FR', 'Notepad++'],
+            'plain name' => ['  Google LLC ', 'Google LLC'],
+            'plain name with equals sign' => ['Company = Example', 'Company = Example'],
+            'subject without a name' => ['C=US', null],
+            'empty' => ['', null],
+        ];
+    }
+
+    #[DataProvider('publishers')]
+    public function test_publishers_reported_as_certificate_subjects_are_reduced_to_the_manufacturer(?string $publisher, ?string $expected): void
+    {
+        $this->assertSame($expected, SoftwarePublisher::name($publisher));
+    }
+
+    public function test_sync_and_the_migration_store_only_the_manufacturer_of_certificate_subjects(): void
+    {
+        $this->configureIntune();
+        $device = $this->device();
+        $this->fakeApps($device, [['id' => 'a1', 'displayName' => 'Adobe Acrobat (64-bit)', 'version' => '25.1', 'publisher' => 'CN=Adobe Inc., OU=Acrobat DC, O=Adobe Inc., L=San Jose, S=California, C=US']]);
+        $stored = SoftwareProduct::factory()->fromIntune()->create(['vendor' => 'CN=Mozilla Corporation, OU=Firefox Engineering Operations, O=Mozilla Corporation, C=US']);
+        $manual = SoftwareProduct::factory()->create(['vendor' => 'DATEV eG']);
+
+        app(SoftwareInventory::class)->sync();
+        (require database_path('migrations/2026_12_09_132214_normalize_software_product_vendors.php'))->up();
+
+        $this->assertSame('Adobe Inc.', SoftwareProduct::where('name', 'Adobe Acrobat (64-bit)')->sole()->vendor);
+        $this->assertSame('Mozilla Corporation', $stored->fresh()->vendor);
+        $this->assertSame('DATEV eG', $manual->fresh()->vendor);
     }
 
     public function test_sync_updates_versions_and_removes_uninstalled_software_after_the_stale_window(): void

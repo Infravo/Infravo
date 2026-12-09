@@ -162,7 +162,7 @@ class SoftwareInventory
             if ($name === null || $this->filter->isNoise($name)) {
                 continue;
             }
-            $entries[] = ['name' => $name, 'vendor' => self::text($app['publisher'] ?? null, 255), 'version' => self::text($app['version'] ?? null, 120) ?? ''];
+            $entries[] = ['name' => $name, 'vendor' => self::text(SoftwarePublisher::name(self::text($app['publisher'] ?? null, 2000)), 255), 'version' => self::text($app['version'] ?? null, 120) ?? ''];
         }
 
         return $entries;
