@@ -18,7 +18,7 @@ class Contract extends OperationsRecord implements HasMedia
 {
     use InteractsWithMedia;
 
-    protected $fillable = ['supplier_id', 'contract_number', 'name', 'provider', 'type', 'status', 'starts_on', 'ends_on', 'notice_months', 'renewal_months', 'billing_interval', 'amount_cents', 'amount_eur', 'asset_id', 'note', 'automatic_expenses', 'billing_anchor_on', 'payment_timing', 'payment_offset_days'];
+    protected $fillable = ['supplier_id', 'contract_number', 'name', 'provider', 'type', 'status', 'starts_on', 'minimum_term_ends_on', 'ends_on', 'notice_months', 'renewal_months', 'billing_interval', 'amount_cents', 'amount_eur', 'asset_id', 'note', 'automatic_expenses', 'billing_anchor_on', 'payment_timing', 'payment_offset_days'];
 
     protected $attributes = ['type' => 'subscription', 'status' => 'active', 'notice_months' => 0, 'renewal_months' => 0, 'billing_interval' => 'monthly', 'amount_cents' => 0, 'automatic_expenses' => false, 'payment_timing' => 'advance', 'payment_offset_days' => 0];
 
@@ -46,7 +46,7 @@ class Contract extends OperationsRecord implements HasMedia
             'contract_number' => ['required', 'string', 'max:120', Rule::unique('contracts')->ignore($this->id)],
             'name' => ['required', 'string', 'max:255'], 'provider' => ['required', 'string', 'max:255'],
             'type' => ['required', Rule::in(array_keys(self::TYPES))], 'status' => ['required', Rule::in(array_keys(self::STATUSES))],
-            'starts_on' => ['required', 'date_format:Y-m-d'], 'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'starts_on' => ['required', 'date_format:Y-m-d'], 'minimum_term_ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'], 'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'notice_months' => ['required', 'integer', 'min:0', 'max:60'], 'renewal_months' => ['required', 'integer', 'min:0', 'max:120'],
             'billing_interval' => ['required', Rule::in(array_keys(self::INTERVALS))],
             'amount_cents' => ['required', 'integer', 'min:0', 'max:'.Eur::MAX_CENTS], 'asset_id' => ['nullable', 'integer', 'exists:assets,id'],
@@ -68,6 +68,9 @@ class Contract extends OperationsRecord implements HasMedia
         $this->authorizeReference($this->asset()->lockForUpdate()->first(), 'asset_id');
         if ($this->ends_on === null && $this->renewal_months > 0) {
             throw ValidationException::withMessages(['renewal_months' => __('A renewal requires a fixed end of term.')]);
+        }
+        if ($this->minimum_term_ends_on !== null && $this->ends_on !== null && $this->minimum_term_ends_on > $this->ends_on) {
+            throw ValidationException::withMessages(['minimum_term_ends_on' => __('The minimum term cannot end after the contract.')]);
         }
         if (in_array($this->status, ['cancelled', 'ended'], true) && $this->ends_on === null) {
             throw ValidationException::withMessages(['ends_on' => __('Please enter the end date for terminated or ended contracts.')]);

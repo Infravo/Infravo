@@ -96,6 +96,8 @@ class ContractResource extends Resource
             ]),
             FormLayout::section(__('Term and cancellation'))->schema([
                 OperationsForms::date('starts_on')->label(__('Start'))->required(),
+                OperationsForms::date('minimum_term_ends_on')->label(__('Minimum term until'))->afterOrEqual('starts_on')
+                    ->helperText(__('Optional. For contracts that run on until cancelled after a minimum term, e.g. mobile contracts.')),
                 OperationsForms::date('ends_on')->label(__('End'))->afterOrEqual('starts_on'),
                 TextInput::make('notice_months')->label(__('Notice period in months'))->integer()->minValue(0)->maxValue(60)->default(0)->required(),
                 TextInput::make('renewal_months')->label(__('Renewal in months'))->integer()->minValue(0)->maxValue(120)->default(0)->required(),
@@ -130,7 +132,11 @@ class ContractResource extends Resource
             DetailLayout::stat(TextEntry::make('amount_cents')->label(__('Cost per interval'))->icon('heroicon-o-banknotes')->formatStateUsing(fn ($state, Contract $record) => Eur::format($record->expectedAmountOn(LocalDate::today()->toDateString())))
                 ->belowContent(fn (Contract $record): string => __(Contract::INTERVALS[$record->billing_interval]))),
             DetailLayout::stat(TextEntry::make('notice_due_on')->label(__('Notice deadline'))->icon('heroicon-o-calendar')->date()->placeholder(__('No fixed end'))
-                ->belowContent(fn (Contract $record): string => filled($record->ends_on) ? __('Ends :date', ['date' => Locales::date(Carbon::parse($record->ends_on))]) : __('Open-ended'))),
+                ->belowContent(fn (Contract $record): string => match (true) {
+                    filled($record->ends_on) => __('Ends :date', ['date' => Locales::date(Carbon::parse($record->ends_on))]),
+                    filled($record->minimum_term_ends_on) => __('Open-ended, minimum term until :date', ['date' => Locales::date(Carbon::parse($record->minimum_term_ends_on))]),
+                    default => __('Open-ended'),
+                })),
             DetailLayout::stat(TextEntry::make('year_plan')->label(fn (): string => __('Payment schedule :year', ['year' => LocalDate::year()]))->icon('heroicon-o-chart-bar')
                 ->state(fn (Contract $record) => Eur::format($record->plannedCostForYear(LocalDate::year())))
                 ->belowContent(__('Forecast, not actual payments'))),
@@ -155,6 +161,7 @@ class ContractResource extends Resource
             ]),
             Section::make(__('Term and cancellation'))->icon('heroicon-o-clock')->schema([
                 TextEntry::make('starts_on')->label(__('Start'))->date(),
+                TextEntry::make('minimum_term_ends_on')->label(__('Minimum term until'))->date()->placeholder('—'),
                 TextEntry::make('ends_on')->label(__('End'))->date()->placeholder(__('Open-ended')),
                 TextEntry::make('notice_months')->label(__('Notice period (months)')),
                 TextEntry::make('notice_due_on')->label(__('Notice deadline'))->date()->placeholder(__('No fixed end')),
@@ -198,6 +205,7 @@ class ContractResource extends Resource
             TextColumn::make('status')->label(__('Status'))->formatStateUsing(fn ($state): string => __(Contract::STATUSES[$state]))->badge(),
             TextColumn::make('amount_cents')->label(__('Costs'))->alignEnd()->formatStateUsing(fn ($state, Contract $record) => Eur::format($record->expectedAmountOn(LocalDate::today()->toDateString()))),
             TextColumn::make('billing_interval')->label(__('Interval'))->formatStateUsing(fn ($state): string => __(Contract::INTERVALS[$state] ?? $state))->sortable(),
+            TextColumn::make('minimum_term_ends_on')->label(__('Minimum term until'))->date()->placeholder('—')->sortable()->toggleable(),
             TextColumn::make('ends_on')->label(__('End'))->date()->placeholder(__('Open-ended'))->sortable(),
             TextColumn::make('notice_due_on')->label(__('Cancel by'))->date()->sortable(),
         ])->filters([

@@ -424,7 +424,7 @@ class AppServiceProvider extends ServiceProvider
         ActivityTimeline::forModel(Contract::class)->resource(ContractResource::class)->label(__('Contract'))->pluralLabel(__('Contracts'))
             ->attributeLabels([
                 'contract_number' => __('Contract reference'), 'name' => __('Designation'), 'provider' => __('Provider'),
-                'starts_on' => __('Start'), 'ends_on' => __('End'), 'notice_months' => __('Notice period (months)'),
+                'starts_on' => __('Start'), 'minimum_term_ends_on' => __('Minimum term until'), 'ends_on' => __('End'), 'notice_months' => __('Notice period (months)'),
                 'renewal_months' => __('Renewal (months)'), 'asset_id' => __('Inventory device (ID)'), 'note' => __('Note'),
             ])->attributes([
                 'type' => AttributePresentation::make(__('Contract type'))->map(Locales::labels(Contract::TYPES)),

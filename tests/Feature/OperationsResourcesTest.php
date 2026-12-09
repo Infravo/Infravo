@@ -10,8 +10,10 @@ use App\Filament\Resources\BudgetLines\Pages\CreateBudgetLine;
 use App\Filament\Resources\BudgetLines\Pages\EditBudgetLine;
 use App\Filament\Resources\Budgets\Pages\CreateBudget;
 use App\Filament\Resources\Budgets\Pages\EditBudget;
+use App\Filament\Resources\Contracts\ContractResource;
 use App\Filament\Resources\Contracts\Pages\CreateContract;
 use App\Filament\Resources\Contracts\Pages\EditContract;
+use App\Locales;
 use App\Models\Asset;
 use App\Models\Budget;
 use App\Models\BudgetExpense;
@@ -23,6 +25,7 @@ use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -164,6 +167,24 @@ class OperationsResourcesTest extends TestCase
         Livewire::test(CreateContract::class)->fillForm(['contract_number' => 'CTR-T', 'name' => 'Test-Abo', 'provider' => 'Testanbieter', 'type' => 'subscription', 'status' => 'active', 'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31', 'notice_months' => 1, 'renewal_months' => 12, 'billing_interval' => 'monthly', 'amount_eur' => '29,99'])->call('create')->assertHasNoFormErrors();
         $this->assertDatabaseHas('contracts', ['contract_number' => 'CTR-T', 'amount_cents' => 2999, 'notice_due_on' => '2026-11-30']);
         $this->assertDatabaseCount('budget_expenses', 0);
+    }
+
+    public function test_open_ended_mobile_contract_stores_and_shows_its_minimum_term(): void
+    {
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('super_admin', 'web'));
+        $this->actingAs($admin);
+        Livewire::test(CreateContract::class)->fillForm(['contract_number' => 'MOB-1', 'name' => 'Diensthandy', 'provider' => 'Mobilfunk AG', 'type' => 'mobile', 'status' => 'active',
+            'starts_on' => '2026-01-15', 'minimum_term_ends_on' => '2028-01-14', 'notice_months' => 1, 'renewal_months' => 0, 'billing_interval' => 'monthly', 'amount_eur' => '19,99'])
+            ->call('create')->assertHasNoFormErrors();
+
+        $contract = Contract::query()->where('contract_number', 'MOB-1')->sole();
+        $this->assertSame(['2028-01-14', null, null], [$contract->minimum_term_ends_on, $contract->ends_on, $contract->notice_due_on]);
+        $this->get(ContractResource::getUrl('view', ['record' => $contract]))->assertOk()
+            ->assertSee(['Minimum term until', 'Open-ended, minimum term until '.Locales::date(Carbon::parse('2028-01-14'))]);
+        Livewire::test(CreateContract::class)->fillForm(['contract_number' => 'MOB-2', 'name' => 'Diensthandy', 'provider' => 'Mobilfunk AG', 'type' => 'mobile', 'status' => 'active',
+            'starts_on' => '2026-01-15', 'minimum_term_ends_on' => '2026-01-14', 'notice_months' => 0, 'renewal_months' => 0, 'billing_interval' => 'monthly', 'amount_eur' => '19,99'])
+            ->call('create')->assertHasFormErrors(['minimum_term_ends_on']);
     }
 
     public function test_revoked_update_right_is_checked_on_the_next_livewire_save(): void

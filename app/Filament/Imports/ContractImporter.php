@@ -18,6 +18,7 @@ class ContractImporter extends OperationsImporter
             ImportColumn::make('name')->label(__('Designation'))->guess(['Bezeichnung'])->requiredMapping()->rules(['required', 'string', 'max:255']),
             ImportColumn::make('provider')->label(__('Provider'))->guess(['Anbieter'])->requiredMapping()->rules(['required', 'string', 'max:255']),
             ImportColumn::make('starts_on')->label(__('Start'))->guess(['Beginn'])->requiredMapping()->rules(['required', 'date_format:Y-m-d'])->example('2026-01-01'),
+            ImportColumn::make('minimum_term_ends_on')->label(__('Minimum term until'))->guess(['Mindestlaufzeit bis', 'Mindestlaufzeit'])->rules(['nullable', 'date_format:Y-m-d']),
             ImportColumn::make('ends_on')->label(__('End'))->guess(['Ende'])->rules(['nullable', 'date_format:Y-m-d']),
             ImportColumn::make('type')->label(__('Contract type'))->guess(['Vertragsart'])->ignoreBlankState()->castStateUsing(fn ($state) => self::option($state, Contract::TYPES)),
             ImportColumn::make('status')->label(__('Status'))->ignoreBlankState()->castStateUsing(fn ($state) => self::option($state, Contract::STATUSES)),

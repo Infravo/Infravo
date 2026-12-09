@@ -206,6 +206,6 @@ class OperationsModelsTest extends TestCase
 
     public static function invalidContractData(): array
     {
-        return [[['starts_on' => '2026-06-01', 'ends_on' => '2026-01-01'], 'ends_on'], [['notice_months' => 61], 'notice_months'], [['renewal_months' => 12, 'ends_on' => null], 'renewal_months'], [['status' => 'cancelled', 'ends_on' => null], 'ends_on'], [['type' => 'invalid'], 'type']];
+        return [[['starts_on' => '2026-06-01', 'ends_on' => '2026-01-01'], 'ends_on'], [['notice_months' => 61], 'notice_months'], [['renewal_months' => 12, 'ends_on' => null], 'renewal_months'], [['status' => 'cancelled', 'ends_on' => null], 'ends_on'], [['type' => 'invalid'], 'type'], [['starts_on' => '2026-06-01', 'minimum_term_ends_on' => '2026-05-31'], 'minimum_term_ends_on'], [['starts_on' => '2026-01-01', 'minimum_term_ends_on' => '2027-01-01', 'ends_on' => '2026-12-31'], 'minimum_term_ends_on']];
     }
 }
