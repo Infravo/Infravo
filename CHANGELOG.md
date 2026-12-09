@@ -10,7 +10,7 @@ All notable changes to Infravo. Every release needs a section here before it is 
 - **Software → Vulnerabilities:** every match now has its own page (click a row) with the advisory or CVE, rating, match details and review, plus a "Devices" tab listing every device with the software: device, responsible person, installed version, origin and last check-in. For CVEs, each installed version is checked against the affected version ranges and marked "Affected", "Not affected" or "Unclear"; BSI advisories name no versions, so their versions are shown without a check. The match can be reviewed on the page.
 
 ### Changed
-- **CVE catalog → CVE page:** the affected products are now shown as a table with the columns manufacturer, product and versions.
+- **CVE catalog → CVE page:** the affected products and the matches in software in use are now tables. Affected products show manufacturer, product and versions; matches show the software (linking to the match's page with its devices), the number of installations, the version check and the status.
 - **Dependencies updated** (minor and patch versions only): Laravel 13.44.1 → 13.46.0, Livewire 4.4.10 → 4.4.12, Guzzle 8.6.0 → 8.6.4, the Symfony components 8.1 → 8.2, Carbon, league/csv, league/uri, league/commonmark, Spatie Media Library, firebase/php-jwt and the Filament plugins Socialite, Right Click and Flow; for the build, Vite 8.4.0 → 8.4.1. Filament and PHP stay unchanged.
 - **For maintainers:** Dependabot no longer proposes new PHP minor or major versions for the images, only patch releases of the current one; PHP 8.6 is adopted by hand once all extensions support it.
 
