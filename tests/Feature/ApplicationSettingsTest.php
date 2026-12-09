@@ -52,6 +52,24 @@ class ApplicationSettingsTest extends TestCase
             'directory_bind_dn' => 'svc@example.test', 'directory_password' => 'synthetic-bind-password'];
     }
 
+    public function test_the_sign_out_after_inactivity_overrides_the_server_default_on_the_next_request(): void
+    {
+        $admin = $this->administrator();
+        $default = config('session.lifetime');
+        $this->get('/app/login');
+        $this->assertSame($default, config('session.lifetime'));
+
+        Livewire::withQueryParams(['section' => 'general'])->test(Settings::class)->fillForm(['session_lifetime_minutes' => 10080])->call('save')->assertHasNoFormErrors();
+        auth()->logout();
+        $response = $this->get('/app/login')->assertOk();
+
+        $this->assertSame(10080, config('session.lifetime'));
+        $cookie = collect($response->headers->getCookies())->first(fn ($cookie): bool => $cookie->getName() === config('session.cookie'));
+        $this->assertEqualsWithDelta(now()->addDays(7)->getTimestamp(), $cookie->getExpiresTime(), 5);
+        $this->expectException(ValidationException::class);
+        app(ApplicationSettings::class)->save($admin, ['session_lifetime_minutes' => 999], 1);
+    }
+
     public function test_guests_are_redirected_to_login(): void
     {
         $this->get('/app/settings')->assertRedirect('/app/login');

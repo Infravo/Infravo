@@ -63,7 +63,7 @@ class Settings extends Page
             'webapp_name', 'webapp_short_name', 'webapp_description', 'webapp_theme_color', 'webapp_background_color', 'webapp_icon', 'remove_webapp_icon',
         ]],
         'general' => ['label' => 'General', 'icon' => 'heroicon-o-adjustments-horizontal', 'fields' => [
-            'default_locale', 'support_email', 'offer_validity_days', 'document_reminder_days', 'procurement_reminder_days', 'deadline_reminders_enabled', 'calendar_feed_enabled', 'handover_extra_text',
+            'default_locale', 'session_lifetime_minutes', 'support_email', 'offer_validity_days', 'document_reminder_days', 'procurement_reminder_days', 'deadline_reminders_enabled', 'calendar_feed_enabled', 'handover_extra_text',
         ]],
         'sso' => ['label' => 'SSO', 'icon' => 'heroicon-o-key', 'fields' => [
             'entra_enabled', 'entra_tenant_id', 'entra_client_id', 'entra_client_secret', 'clear_entra_secret', 'entra_redirect_uri', 'entra_button_label', 'entra_create_users', 'entra_new_user_role',
@@ -354,6 +354,11 @@ class Settings extends Page
             'general' => [
                 FormLayout::section(__('Language'))->description(__('Default language for users who have not chosen one in their profile, and for e-mails to them.'))->schema([
                     Select::make('default_locale')->label(__('Default language'))->options(Locales::SUPPORTED)->required(),
+                ]),
+                FormLayout::section(__('Sign-in'))->schema([
+                    Select::make('session_lifetime_minutes')->label(__('Sign out after inactivity'))->options(Locales::labels(ApplicationSettings::SESSION_LIFETIMES))
+                        ->placeholder(__('Server default (SESSION_LIFETIME)'))
+                        ->helperText(__('Users stay signed in as long as they use Infravo within this time. Applies to both panels from the next page load.')),
                 ]),
                 FormLayout::section(__('Contact'))->schema([
                     TextInput::make('support_email')->label(__('Support contact address'))->email()->maxLength(255)->helperText(__('Shown as the contact in the e-mail footer.')),

@@ -33,6 +33,9 @@ class ApplicationSettings
     /** Default accent colour for documents while the branding has none of its own. */
     public const string DEFAULT_ACCENT = '#2563eb';
 
+    /** Sign-out after inactivity, in minutes; without a selection SESSION_LIFETIME from the server environment applies. */
+    public const array SESSION_LIFETIMES = [120 => '2 hours', 480 => '8 hours', 720 => '12 hours', 1440 => '1 day', 10080 => '7 days', 43200 => '30 days'];
+
     public const array INTUNE_INTERVALS = [5 => 'Every 5 minutes', 15 => 'Every 15 minutes', 30 => 'Every 30 minutes',
         60 => 'Hourly', 180 => 'Every 3 hours', 360 => 'Every 6 hours', 720 => 'Every 12 hours', 1440 => 'Daily'];
 
@@ -66,7 +69,7 @@ class ApplicationSettings
     {
         return [
             'app_name' => config('app.name', 'Infravo'), 'organization_name' => null, 'default_locale' => Locales::isSupported(config('app.locale')) ? config('app.locale') : Locales::FALLBACK,
-            'support_email' => null, 'show_app_name' => true, 'show_app_name_documents' => false, 'menu_icon_and_name' => false,
+            'support_email' => null, 'session_lifetime_minutes' => null, 'show_app_name' => true, 'show_app_name_documents' => false, 'menu_icon_and_name' => false,
             'logo_light' => null, 'logo_dark' => null, 'favicon' => null, 'accent_color' => null,
             'webapp_name' => null, 'webapp_short_name' => null, 'webapp_description' => null,
             'webapp_theme_color' => null, 'webapp_background_color' => null, ...array_fill_keys(self::webAppIconKeys(), null),
@@ -84,7 +87,7 @@ class ApplicationSettings
             'intune_enabled' => false, 'intune_tenant_id' => null, 'intune_client_id' => null,
             'intune_scripts_enabled' => false,
             'intune_sync_interval_minutes' => 60,
-            'software_sync_enabled' => true, 'advisory_check_enabled' => true, 'cve_import_enabled' => true, 'deadline_reminders_enabled' => true, 'calendar_feed_enabled' => true, 'advisory_tasks_enabled' => true, 'handover_extra_text' => null,
+            'software_sync_enabled' => true, 'advisory_check_enabled' => true, 'cve_import_enabled' => true, 'deadline_reminders_enabled' => true, 'calendar_feed_enabled' => true, 'advisory_tasks_enabled' => false, 'handover_extra_text' => null,
             'outline_enabled' => false, 'outline_url' => null, 'outline_public_collection_id' => null,
             'api_enabled' => false,
             'mail_signature_html' => null, 'mail_footer_text' => null,
@@ -262,6 +265,9 @@ class ApplicationSettings
                 'mailbox' => $values['invoice_mailbox'], 'start_on' => $values['invoice_mail_start_on']],
             'documents.first_reminder_business_days' => $values['document_reminder_days'],
             'procurement.approval_reminder_days' => $values['procurement_reminder_days']]);
+        if (filled($values['session_lifetime_minutes'])) {
+            config(['session.lifetime' => (int) $values['session_lifetime_minutes']]);
+        }
         $this->applyMail();
     }
 
@@ -356,6 +362,7 @@ class ApplicationSettings
                     'deadline_reminders_enabled' => ['required', 'boolean'],
                     'calendar_feed_enabled' => ['required', 'boolean'],
                     'default_locale' => ['required', Rule::in(array_keys(Locales::SUPPORTED))],
+                    'session_lifetime_minutes' => ['nullable', 'integer', Rule::in(array_keys(self::SESSION_LIFETIMES))],
                     'advisory_tasks_enabled' => ['required', 'boolean'],
                     'handover_extra_text' => ['nullable', 'string', 'max:2000'],
                     'mail_enabled' => ['required', 'boolean'],
