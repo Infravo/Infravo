@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Assets\RelationManagers;
 
 use App\DomainAccess;
 use App\Filament\Resources\SoftwareProducts\SoftwareProductResource;
-use App\Models\IntuneDevice;
 use App\Models\SoftwareInstallation;
 use App\Models\SoftwareProduct;
 use App\Services\Advisories\AdvisoryMatcher;
@@ -81,8 +80,7 @@ class SoftwareRelationManager extends RelationManager
     {
         $assetId = $this->getOwnerRecord()->getKey();
 
-        return $table->query(fn (): Builder => SoftwareInstallation::query()->with('product')->where(fn (Builder $query) => $query->where('asset_id', $assetId)
-            ->orWhereIn('intune_device_id', IntuneDevice::where('asset_id', $assetId)->select('id'))))
+        return $table->query(fn (): Builder => SoftwareInstallation::query()->with('product')->onAsset($assetId))
             ->defaultSort('product.name')->columns([
                 TextColumn::make('product.name')->label(__('Software'))->searchable()->sortable(),
                 TextColumn::make('version')->label(__('Version'))->placeholder('—'),

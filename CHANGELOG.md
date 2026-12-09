@@ -6,6 +6,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ### Added
 - **Software → software page:** a new first tab "Vulnerability matches" lists the BSI advisories and CVEs matched against this software, of every status, with criticality, exploitation, match quality, publication date and status as in the vulnerability list; matches can be reviewed right there. The tab shows the number of open matches.
+- **Device page:** a new tab "Vulnerability matches" lists the matches of all software on the device, whether entered by hand or reported by Intune, with the versions installed on this device and whether each one is affected; matches can be reviewed right there. The tab shows the number of open matches.
+- **Software → Vulnerabilities:** every match now has its own page (click a row) with the advisory or CVE, rating, match details and review, plus a "Devices" tab listing every device with the software: device, responsible person, installed version, origin and last check-in. For CVEs, each installed version is checked against the affected version ranges and marked "Affected", "Not affected" or "Unclear"; BSI advisories name no versions, so their versions are shown without a check. The match can be reviewed on the page.
 
 ### Changed
 - **Dependencies updated** (minor and patch versions only): Laravel 13.44.1 → 13.46.0, Livewire 4.4.10 → 4.4.12, Guzzle 8.6.0 → 8.6.4, the Symfony components 8.1 → 8.2, Carbon, league/csv, league/uri, league/commonmark, Spatie Media Library, firebase/php-jwt and the Filament plugins Socialite, Right Click and Flow; for the build, Vite 8.4.0 → 8.4.1. Filament and PHP stay unchanged.

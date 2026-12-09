@@ -50,7 +50,7 @@ class InstallationsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table->recordTitleAttribute('version')->defaultSort('version')->columns([
-            TextColumn::make('device')->label(__('Device'))->state(fn (SoftwareInstallation $record): ?string => $record->asset?->name ?? $record->intuneDevice?->asset?->name ?? ($record->intuneDevice?->data['deviceName'] ?? null))->placeholder('—'),
+            TextColumn::make('device')->label(__('Device'))->state(fn (SoftwareInstallation $record): ?string => $record->deviceName())->placeholder('—'),
             TextColumn::make('version')->label(__('Version'))->searchable()->sortable()->placeholder('—'),
             TextColumn::make('source')->label(__('Source'))->formatStateUsing(fn (string $state): string => __(SoftwareProduct::SOURCES[$state] ?? $state))->badge()->color('gray'),
             TextColumn::make('last_seen_at')->label(__('Last seen'))->dateTime()->sortable()->placeholder('—'),

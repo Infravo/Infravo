@@ -17,6 +17,7 @@ use App\Filament\Resources\Assets\RelationManagers\HandoversRelationManager;
 use App\Filament\Resources\Assets\RelationManagers\SoftwareRelationManager;
 use App\Filament\Resources\Assets\RelationManagers\TasksRelationManager;
 use App\Filament\Resources\Assets\RelationManagers\TicketsRelationManager;
+use App\Filament\Resources\Assets\RelationManagers\VulnerabilitiesRelationManager;
 use App\Filament\Resources\IpAddresses\IpAddressResource;
 use App\Filament\Resources\ProcurementRequests\ProcurementRequestResource;
 use App\Filament\Resources\Suppliers\SupplierResource;
@@ -303,6 +304,7 @@ class AssetResource extends Resource
             TicketsRelationManager::class,
             TasksRelationManager::class,
             SoftwareRelationManager::class,
+            VulnerabilitiesRelationManager::class,
             HandoversRelationManager::class,
         ];
     }
