@@ -47,6 +47,15 @@ class SoftwareInstallation extends Model
             ->orWhereIn('intune_device_id', IntuneDevice::where('asset_id', $assetId)->select('id')));
     }
 
+    /** Installations on devices with the status "In use", directly or through the Intune device that reported them. */
+    #[Scope]
+    protected function onDeviceInUse(Builder $query): void
+    {
+        $inUse = Asset::query()->where('status', 'in_use')->select('id');
+        $query->where(fn (Builder $installation) => $installation->whereIn('asset_id', $inUse)
+            ->orWhereIn('intune_device_id', IntuneDevice::whereIn('asset_id', $inUse)->select('id')));
+    }
+
     /** The device in the inventory, directly or through the Intune device that reported the installation. */
     public function device(): ?Asset
     {

@@ -82,7 +82,7 @@ class SoftwareAdvisoryMatchResource extends Resource
     {
         return parent::getEloquentQuery()->with(['product', 'advisory', 'vulnerability', 'reviewedBy', 'task'])->addSelect([
             'software_advisory_matches.*',
-            'installation_count' => SoftwareInstallation::query()->selectRaw('count(*)')->whereColumn('software_product_id', 'software_advisory_matches.software_product_id'),
+            'installation_count' => SoftwareInstallation::query()->onDeviceInUse()->selectRaw('count(*)')->whereColumn('software_product_id', 'software_advisory_matches.software_product_id'),
         ]);
     }
 
@@ -146,7 +146,7 @@ class SoftwareAdvisoryMatchResource extends Resource
                     ->formatStateUsing(fn (int $state): string => $state >= 100 ? __('Exact') : __('Similar (:score %)', ['score' => $state]))
                     ->color(fn (int $state): string => $state >= 100 ? 'success' : 'warning')
                     ->description(fn (SoftwareAdvisoryMatch $record): ?string => isset(SoftwareAdvisoryMatch::VERSION_STATUSES[$record->version_status]) ? __(SoftwareAdvisoryMatch::VERSION_STATUSES[$record->version_status]) : null),
-                TextColumn::make('installation_count')->label(__('Inst.'))->sortable()->visible(! $embedded),
+                TextColumn::make('installation_count')->label(__('Inst.'))->tooltip(__('Installations on devices in use'))->sortable()->visible(! $embedded),
                 TextColumn::make('published_at')->label(__('Published'))->state(fn (SoftwareAdvisoryMatch $record): ?Carbon => $record->publishedAt())->dateTime()->placeholder('—')
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(self::sourceColumn('published_at', 'published_at').' '.($direction === 'asc' ? 'asc' : 'desc'))),
                 TextColumn::make('task.title')->label(__('Task'))->placeholder('—')->limit(30)->toggleable(isToggledHiddenByDefault: true)

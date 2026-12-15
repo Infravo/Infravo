@@ -7,6 +7,9 @@ All notable changes to Infravo. Every release needs a section here before it is 
 ### Added
 - **Devices: new status "Out of sync".** Devices from Intune that are "In use" switch to "Out of sync" when their last check-in with Intune ("Last seen") is more than 30 days ago, and back to "In use" after their next check-in. This is checked at every Intune device sync, also for devices Intune no longer reports. Devices "In stock", "In repair" or "Retired" are left alone, and devices without Intune are never changed. Every change is recorded in the change log. The status is shown in red in the device list and on the dashboard, can be filtered and also set by hand; for an Intune device, the next sync sets it again from the last check-in.
 
+### Changed
+- **Vulnerability matches count only devices in use.** The number of installations of a match counts only devices with the status "In use", so devices that are in stock, in repair, retired or out of sync no longer add to it. This applies to the "Inst." column in Software → Vulnerabilities, the "Installations on devices in use" column on the CVE page and the number on the "Devices" tab of a match page. The "Devices" tab now shows each device's status and by default lists only devices in use; the filter "Device in use" also shows the others.
+
 ## [1.0.18] - 2026-12-09
 
 ### Added
