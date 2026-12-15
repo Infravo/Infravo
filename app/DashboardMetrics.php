@@ -23,7 +23,7 @@ final class DashboardMetrics
         abort_unless(DomainAccess::canRead(Asset::class), 403);
         $rows = Asset::query()->selectRaw('status, COUNT(*) AS total, SUM(CASE WHEN status != ? AND support_until < ? THEN 1 ELSE 0 END) AS expired', ['retired', LocalDate::today()->toDateString()])
             ->groupBy('status')->toBase()->get()->keyBy('status');
-        $colors = ['in_stock' => 'cyan', 'in_use' => 'blue', 'repair' => 'amber', 'retired' => 'slate'];
+        $colors = ['in_stock' => 'cyan', 'in_use' => 'blue', 'out_of_sync' => 'rose', 'repair' => 'amber', 'retired' => 'slate'];
         $slices = [];
         foreach (Asset::STATUSES as $status => $label) {
             $slices[] = ['name' => $label, 'value' => (int) ($rows[$status]->total ?? 0), 'color' => $colors[$status]];

@@ -31,7 +31,7 @@ class Asset extends OperationsRecord implements HasMedia
 
     public const array CATEGORIES = DeviceType::DEFAULTS;
 
-    public const array STATUSES = ['in_stock' => 'In stock', 'in_use' => 'In use', 'repair' => 'In repair', 'retired' => 'Retired'];
+    public const array STATUSES = ['in_stock' => 'In stock', 'in_use' => 'In use', 'out_of_sync' => 'Out of sync', 'repair' => 'In repair', 'retired' => 'Retired'];
 
     public const array CREATION_SOURCES = ['manual' => 'Manual', 'intune' => 'Intune', 'procurement' => 'Procurement',
         'import' => 'File import', 'workflow' => 'Workflow', 'legacy' => 'Existing stock'];

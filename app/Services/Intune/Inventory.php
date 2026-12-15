@@ -2,11 +2,13 @@
 
 namespace App\Services\Intune;
 
+use App\IntuneCompliance;
 use App\Models\Asset;
 use App\Models\DeviceType;
 use App\Models\IntuneDevice;
 use App\Models\SsoIdentity;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -101,10 +103,37 @@ class Inventory
 
                 return ['devices' => $remote->count(), 'linked' => $linked, 'unmatched' => $remote->count() - $linked, 'created' => $created, 'updated' => $updated];
             });
+            $this->updateSyncStatuses($tenant);
             Cache::forever('intune:sync:'.$tenant, [...$result, 'at' => now()->toIso8601String()]);
 
             return $result;
         });
+    }
+
+    /**
+     * Devices in use whose last check-in with Intune is more than IntuneCompliance::STALE_DAYS days ago become "Out of sync",
+     * and return to "In use" after their next check-in. This includes devices Intune no longer reports. The other statuses
+     * (in stock, in repair, retired) are set by hand and are left alone.
+     */
+    private function updateSyncStatuses(string $tenant): void
+    {
+        $cutoff = now()->subDays(IntuneCompliance::STALE_DAYS);
+        Asset::query()->whereIn('status', ['in_use', 'out_of_sync'])
+            ->whereHas('intuneDevice', fn (Builder $query): Builder => $query->where('tenant_id', $tenant))
+            ->with('intuneDevice')->lazyById(200)
+            ->each(function (Asset $asset) use ($cutoff): void {
+                $lastSeen = $asset->lastSeenAt();
+                $status = $lastSeen === null ? null : ($lastSeen->lt($cutoff) ? 'out_of_sync' : 'in_use');
+                if ($status === null || $status === $asset->status) {
+                    return;
+                }
+                Flow::suppress(fn () => DB::transaction(function () use ($asset, $status): void {
+                    $current = Asset::whereKey($asset->id)->lockForUpdate()->first();
+                    if ($current !== null && in_array($current->status, ['in_use', 'out_of_sync'], true)) {
+                        $current->update(['status' => $status]);
+                    }
+                }));
+            });
     }
 
     /** @param array<string, mixed> $row */

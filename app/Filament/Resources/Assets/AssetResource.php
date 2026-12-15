@@ -147,7 +147,8 @@ class AssetResource extends Resource
             ]),
         ], aside: [
             FormLayout::section(__('Assignment'))->schema([
-                Select::make('status')->label(__('Status'))->options(Locales::labels(Asset::STATUSES))->required()->default('in_use'),
+                Select::make('status')->label(__('Status'))->options(Locales::labels(Asset::STATUSES))->required()->default('in_use')
+                    ->helperText(fn (?Asset $record): ?string => $record?->intuneDevice !== null ? __('Set by the Intune sync: “Out of sync” after :days days without a check-in, “In use” again after the next one.', ['days' => IntuneCompliance::STALE_DAYS]) : null),
                 TextInput::make('location')->label(__('Location'))->maxLength(255),
                 OperationsForms::users('assigned_user_id', __('Assigned employee'))->options(fn (?Asset $record): array => OperationsForms::userOptions(User::orderBy('name')->pluck('name', 'id')->all(), $record?->assigned_user_id))
                     ->live()->afterStateUpdated(fn (Set $set) => $set('assigned_to', null)),
@@ -218,7 +219,7 @@ class AssetResource extends Resource
                 TextEntry::make('asset_tag')->label(__('Asset tag'))->copyable(),
                 TextEntry::make('creation_source')->label(__('Origin'))->formatStateUsing(fn (string $state): string => __(Asset::CREATION_SOURCES[$state]))->badge()
                     ->color(fn (string $state): string => in_array($state, ['intune', 'procurement', 'workflow'], true) ? 'info' : 'gray'),
-                TextEntry::make('status')->label(__('Status'))->formatStateUsing(fn ($state): string => __(Asset::STATUSES[$state]))->badge(),
+                TextEntry::make('status')->label(__('Status'))->formatStateUsing(fn ($state): string => __(Asset::STATUSES[$state]))->badge()->color(fn (string $state): string => self::statusColor($state)),
                 TextEntry::make('name')->label(__('Device name')),
                 TextEntry::make('deviceType.name')->label(__('Device type')),
                 TextEntry::make('manufacturer')->label(__('Manufacturer'))->placeholder('—'), TextEntry::make('model')->label(__('Model'))->placeholder('—'),
@@ -246,6 +247,15 @@ class AssetResource extends Resource
         ]);
     }
 
+    public static function statusColor(string $status): string
+    {
+        return match ($status) {
+            'in_use' => 'success',
+            'out_of_sync' => 'danger',
+            default => 'primary',
+        };
+    }
+
     public static function table(Table $table): Table
     {
         return $table->defaultSort('asset_tag')->columns([
@@ -259,7 +269,8 @@ class AssetResource extends Resource
                 ->color(fn (string $state): string => in_array($state, ['intune', 'procurement', 'workflow'], true) ? 'info' : 'gray')
                 ->tooltip(fn (string $state): ?string => $state === 'legacy' ? __('Older entry without a clearly traceable source.') : null),
             TextColumn::make('status')->label(__('Status'))->formatStateUsing(fn ($state): string => __(Asset::STATUSES[$state]))->badge()->sortable()
-                ->color(fn (string $state): string => $state === 'in_use' ? 'success' : 'primary'),
+                ->color(fn (string $state): string => self::statusColor($state))
+                ->tooltip(fn (Asset $record): ?string => $record->status === 'out_of_sync' ? __('No check-in with Intune for more than :days days.', ['days' => IntuneCompliance::STALE_DAYS]) : null),
             TextColumn::make('last_seen')->label(__('Last seen'))->state(fn (Asset $record): ?Carbon => $record->lastSeenAt())->dateTime()->placeholder('—')
                 ->tooltip(__('Last check-in of the device with Intune.'))->toggleable()
                 ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(IntuneDevice::query()->select('data->lastSyncDateTime')

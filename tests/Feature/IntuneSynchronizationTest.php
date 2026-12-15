@@ -30,6 +30,7 @@ use Packstub\Flow\Nodes\Actions\CreateRecord;
 use Packstub\Flow\Nodes\Triggers\Manual;
 use Packstub\Flow\Nodes\Triggers\RecordUpdated;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 class IntuneSynchronizationTest extends TestCase
@@ -231,6 +232,35 @@ class IntuneSynchronizationTest extends TestCase
         $this->assertSame('IT', $asset->fresh()->department);
         $this->assertSame(12345, $asset->fresh()->purchase_cost_cents);
         $this->assertSame('intune', $asset->fresh()->creation_source);
+    }
+
+    public function test_devices_in_use_are_out_of_sync_after_30_days_without_a_check_in_and_in_use_again_after_the_next_one(): void
+    {
+        $this->configure();
+        $stale = now()->subDays(31)->toIso8601ZuluString();
+        $stock = $this->device(['id' => '44444444-4444-4444-8444-444444444444', 'serialNumber' => 'SN-TWO', 'lastSyncDateTime' => $stale]);
+        $this->fakePages([$this->device(['lastSyncDateTime' => $stale]), $stock],
+            [$this->device(['lastSyncDateTime' => now()->subDay()->toIso8601ZuluString()]), $stock], [$stock]);
+
+        app(Inventory::class)->sync();
+
+        $asset = Asset::where('serial_number', 'SN-ONE')->sole();
+        $inStock = Asset::where('serial_number', 'SN-TWO')->sole();
+        $this->assertSame('out_of_sync', $asset->status);
+        $this->assertSame('out_of_sync', $inStock->status);
+        $inStock->update(['status' => 'in_stock']);
+
+        app(Inventory::class)->sync();
+
+        $this->assertSame('in_use', $asset->fresh()->status);
+        $this->assertSame('in_stock', $inStock->fresh()->status);
+        $this->assertTrue(Activity::forSubject($asset)->forEvent('updated')->get()->contains(fn (Activity $activity): bool => ($activity->attribute_changes['attributes']['status'] ?? null) === 'in_use'));
+
+        $this->travel(31)->days();
+        app(Inventory::class)->sync();
+
+        $this->assertFalse($asset->fresh()->intuneDevice->is_present);
+        $this->assertSame('out_of_sync', $asset->fresh()->status);
     }
 
     public function test_manual_overrides_are_preserved_while_other_fields_keep_updating(): void

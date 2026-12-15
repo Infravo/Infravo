@@ -4,6 +4,9 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Added
+- **Devices: new status "Out of sync".** Devices from Intune that are "In use" switch to "Out of sync" when their last check-in with Intune ("Last seen") is more than 30 days ago, and back to "In use" after their next check-in. This is checked at every Intune device sync, also for devices Intune no longer reports. Devices "In stock", "In repair" or "Retired" are left alone, and devices without Intune are never changed. Every change is recorded in the change log. The status is shown in red in the device list and on the dashboard, can be filtered and also set by hand; for an Intune device, the next sync sets it again from the last check-in.
+
 ## [1.0.18] - 2026-12-09
 
 ### Added
