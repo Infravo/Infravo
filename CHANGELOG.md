@@ -4,6 +4,8 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.19] - 2026-12-15
+
 ### Added
 - **Devices: new status "Out of sync".** Devices from Intune that are "In use" switch to "Out of sync" when their last check-in with Intune ("Last seen") is more than 30 days ago, and back to "In use" after their next check-in. This is checked at every Intune device sync, also for devices Intune no longer reports. Devices "In stock", "In repair" or "Retired" are left alone, and devices without Intune are never changed. Every change is recorded in the change log. The status is shown in red in the device list and on the dashboard, can be filtered and also set by hand; for an Intune device, the next sync sets it again from the last check-in.
 
@@ -289,7 +291,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.18...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.19...HEAD
+[1.0.19]: https://github.com/Infravo/Infravo/compare/v1.0.18...v1.0.19
 [1.0.18]: https://github.com/Infravo/Infravo/compare/v1.0.17...v1.0.18
 [1.0.17]: https://github.com/Infravo/Infravo/compare/v1.0.16...v1.0.17
 [1.0.16]: https://github.com/Infravo/Infravo/compare/v1.0.13...v1.0.16
