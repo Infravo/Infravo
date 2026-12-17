@@ -4,6 +4,15 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.20] - 2026-12-17
+
+### Security
+- **Rebuilt images with fixed system packages.** The daily security scan found critical vulnerabilities in system packages of the published images that the distributions have already fixed. This release is the same application as 1.0.19, rebuilt with the fixed packages:
+  - `linux-libc-dev` 6.12.121-1 → 6.12.122-1 in the image `infravo` (CVE-2026-145924, CVE-2026-146213)
+
+### Upgrade notes
+- Only the images were rebuilt: no database, `.env`, Compose or CLI changes.
+
 ## [1.0.19] - 2026-12-15
 
 ### Added
@@ -291,7 +300,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.19...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.20...HEAD
+[1.0.20]: https://github.com/Infravo/Infravo/compare/v1.0.19...v1.0.20
 [1.0.19]: https://github.com/Infravo/Infravo/compare/v1.0.18...v1.0.19
 [1.0.18]: https://github.com/Infravo/Infravo/compare/v1.0.17...v1.0.18
 [1.0.17]: https://github.com/Infravo/Infravo/compare/v1.0.16...v1.0.17
