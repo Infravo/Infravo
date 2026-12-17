@@ -4,6 +4,9 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Changed
+- Dependencies updated (from Dependabot #6 and #8): Laravel 13.46.0 → 13.48.0, Filament 5.12.5 → 5.12.6, `dutchcodingcompany/filament-socialite` 3.3.1 → 3.3.2, `socialiteproviders/microsoft` 4.10.0 → 4.14.1 (Microsoft sign-in), `rmsramos/activitylog` 4.1.1 → 4.1.3 with `spatie/laravel-activitylog` 5.1.8, `leek/filament-right-click` 2.1.2, `monolog/monolog` 3.14.0, `league/commonmark` 2.10.14, `firebase/php-jwt` 7.3.1, and for development `vite` 8.4.3. `composer audit` and `npm audit` report no vulnerabilities.
+
 ## [1.0.21] - 2026-12-17
 
 ### Security
