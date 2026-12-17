@@ -4,11 +4,23 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+## [1.0.21] - 2026-12-17
+
+### Security
+- **PHP dependencies updated to fix all open security advisories** (35 advisories in 9 packages reported by the daily security scan): Symfony 8.2.0 → 8.2.2 (`http-foundation`, `http-kernel`, `mime`, `mailer`, `routing`, `html-sanitizer`, `error-handler` and other components), `guzzlehttp/guzzle` 8.6.4 → 8.8.1 and `nette/php-generator` 4.2.4 → 4.2.5. Among them: multipart requests that could point uploaded files at any server file, signed URLs that crafted parameter names could change, forwarded headers that let clients choose their IP, HttpCache entries that could be poisoned or made public, e-mail headers that could exhaust memory or send mail to another domain, and HTML sanitizing that could exhaust memory. `composer audit` now reports no advisories.
+- **Images rebuilt with the current base images and system packages**, which also picks up the fixes for the high findings of the security scan in `passwd`/`login.defs` (shadow-utils), busybox and `setuptools` in the OCR image as far as the distributions ship them.
+
+### Changed
+- Other dependencies updated (from Dependabot #6 and #7): `laravel/mcp` 1.3.0 → 1.4.0, `packstub/filament-flow` 1.7.1 → 1.7.2 (with its published assets), `relaticle/flowforge` 4.4.2 → 4.4.3, `spatie/laravel-medialibrary` 11.23.15 → 11.25.0, `livewire/livewire` 4.4.12 → 4.4.13, and for development `laravel/sail` 1.72.0, `phpunit/phpunit` 13.5.4 and `vite` 8.4.2.
+
 ### Added
 - **Settings → Modules:** administrators can switch off the parts of Infravo they don't use: Devices, Contracts, Suppliers and service providers, Tasks, Support tickets, Procurement requests, Document approvals, IP Address Management, Software and vulnerabilities, Budgets, Invoice inbox, Calendar, and Workflows and scripts. All modules stay on after the update.
 - A switched-off module is closed for every user, super admins included. Its pages disappear from the navigation, the settings menu, search and the dashboard, and opening them directly is refused. Its entries leave the calendar, its tickets and requests leave the support portal, and its resources are refused by the API and MCP server.
 - A switched-off module also stops its background work: deadline reminders for its records, procurement and document reminders, contract charges, the invoice mailbox, the SAP sync of procurement requests, automatic tasks from the Active Directory sync and, for software, the Intune software sync, the BSI advisory check and the CVE import. Switching off the calendar also switches off the calendar subscription.
 - Data of a switched-off module is kept, and records elsewhere keep pointing at it (a contract keeps its supplier). Switching the module on again brings everything back as before.
+
+### Upgrade notes
+- No database, `.env`, Compose or CLI changes. All modules stay switched on.
 
 ## [1.0.20] - 2026-12-17
 
@@ -306,7 +318,8 @@ First public release.
 - **Interface** in English and German, chosen per user.
 - **Server CLI and installer:** `infravo install`, `update`, `rollback`, `backup`, `restore`, `doctor` and offline bundles; signed multi-arch images (amd64, arm64) and release channels (`stable`, `beta`).
 
-[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.20...HEAD
+[Unreleased]: https://github.com/Infravo/Infravo/compare/v1.0.21...HEAD
+[1.0.21]: https://github.com/Infravo/Infravo/compare/v1.0.20...v1.0.21
 [1.0.20]: https://github.com/Infravo/Infravo/compare/v1.0.19...v1.0.20
 [1.0.19]: https://github.com/Infravo/Infravo/compare/v1.0.18...v1.0.19
 [1.0.18]: https://github.com/Infravo/Infravo/compare/v1.0.17...v1.0.18
