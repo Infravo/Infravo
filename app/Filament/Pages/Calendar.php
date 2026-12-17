@@ -8,6 +8,7 @@ use App\LocalDate;
 use App\Locales;
 use App\Models\CalendarEvent;
 use App\Models\User;
+use App\Modules;
 use App\Services\Calendar\CalendarEntry;
 use App\Services\Calendar\CalendarFeed;
 use App\Services\Calendar\CalendarSources;
@@ -76,7 +77,7 @@ class Calendar extends Page
     {
         $user = auth()->user();
 
-        return $user instanceof User && CalendarSources::available($user) !== [];
+        return $user instanceof User && Modules::enabled('calendar') && CalendarSources::available($user) !== [];
     }
 
     public function mount(): void

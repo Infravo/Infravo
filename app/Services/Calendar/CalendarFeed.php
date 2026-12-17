@@ -4,6 +4,7 @@ namespace App\Services\Calendar;
 
 use App\ApplicationSettings;
 use App\Models\User;
+use App\Modules;
 use App\Services\Audit\AuditTrail;
 use Illuminate\Support\Str;
 
@@ -20,7 +21,7 @@ final class CalendarFeed
 
     public static function enabled(): bool
     {
-        return (bool) app(ApplicationSettings::class)->values()['calendar_feed_enabled'];
+        return (bool) app(ApplicationSettings::class)->values()['calendar_feed_enabled'] && Modules::enabled('calendar');
     }
 
     /** Creates and returns a new link; the previous link becomes invalid. */

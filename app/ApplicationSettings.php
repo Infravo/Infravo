@@ -87,7 +87,7 @@ class ApplicationSettings
             'intune_enabled' => false, 'intune_tenant_id' => null, 'intune_client_id' => null,
             'intune_scripts_enabled' => false,
             'intune_sync_interval_minutes' => 60,
-            'software_sync_enabled' => true, 'advisory_check_enabled' => true, 'cve_import_enabled' => true, 'deadline_reminders_enabled' => true, 'calendar_feed_enabled' => true, 'advisory_tasks_enabled' => false, 'handover_extra_text' => null,
+            'software_sync_enabled' => true, 'advisory_check_enabled' => true, 'cve_import_enabled' => true, 'deadline_reminders_enabled' => true, 'calendar_feed_enabled' => true, 'advisory_tasks_enabled' => false, 'disabled_modules' => [], 'handover_extra_text' => null,
             'outline_enabled' => false, 'outline_url' => null, 'outline_public_collection_id' => null,
             'api_enabled' => false,
             'mail_signature_html' => null, 'mail_footer_text' => null,
@@ -230,6 +230,7 @@ class ApplicationSettings
             'intune_client_secret' => null, 'clear_intune_secret' => false, 'outline_api_token' => null, 'clear_outline_token' => false, 'mail_password' => null, 'clear_mail_password' => false, 'nvd_api_key' => null, 'clear_nvd_api_key' => false,
             'clear_entra_secret' => false, 'clear_directory_password' => false, 'clear_invoice_mail_secret' => false,
             'remove_accent_color' => false,
+            'enabled_modules' => array_values(array_diff(array_keys(Modules::MODULES), Modules::disabled())),
             ...array_fill_keys(self::LOGOS, null),
             ...array_fill_keys(array_map(fn (string $key): string => 'remove_'.$key, self::LOGOS), false)];
     }
@@ -306,6 +307,10 @@ class ApplicationSettings
                 $this->record = $record;
                 $this->loaded = true;
                 $values = $this->values();
+                if (array_key_exists('enabled_modules', $data)) {
+                    $data['disabled_modules'] = is_array($data['enabled_modules'])
+                        ? array_values(array_diff(array_keys(Modules::MODULES), $data['enabled_modules'])) : $data['enabled_modules'];
+                }
                 $editable = Arr::except($values, [...self::brandingFileKeys(), 'entra_redirect_uri']);
                 $values = [...$values, ...Arr::only($data, array_keys($editable))];
                 $values = Validator::make($values, [
@@ -364,6 +369,8 @@ class ApplicationSettings
                     'default_locale' => ['required', Rule::in(array_keys(Locales::SUPPORTED))],
                     'session_lifetime_minutes' => ['nullable', 'integer', Rule::in(array_keys(self::SESSION_LIFETIMES))],
                     'advisory_tasks_enabled' => ['required', 'boolean'],
+                    'disabled_modules' => ['present', 'array'],
+                    'disabled_modules.*' => ['string', 'distinct', Rule::in(array_keys(Modules::MODULES))],
                     'handover_extra_text' => ['nullable', 'string', 'max:2000'],
                     'mail_enabled' => ['required', 'boolean'],
                     'mail_host' => [Rule::requiredIf((bool) $values['mail_enabled']), 'nullable', 'string', 'max:253',

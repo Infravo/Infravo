@@ -74,6 +74,9 @@ final class DeadlineReminders
     {
         $items = [];
         foreach (self::KINDS as $kind => $definition) {
+            if (! Modules::enabled(Modules::of($definition['model']))) {
+                continue;
+            }
             $query = $definition['model']::query()->whereBetween($definition['column'], [$today->subDays(self::OVERDUE_DAYS)->toDateString(), $today->addDays(max(self::STAGES))->toDateString()]);
             $query = match ($definition['model']) {
                 Contract::class => $query->where('status', 'active'),

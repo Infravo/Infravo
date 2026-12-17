@@ -8,6 +8,7 @@ use App\Models\DirectoryUser;
 use App\Models\Task;
 use App\Models\TaskTemplate;
 use App\Models\User;
+use App\Modules;
 use App\Services\Audit\AuditTrail;
 use App\TaskProcesses;
 use Illuminate\Support\Facades\Cache;
@@ -76,7 +77,7 @@ class DirectorySync
         $result = ['users' => count($users), 'created' => 0, 'disabled' => 0, 'removed' => 0, 'tasks' => 0, 'baseline' => $baseline];
         $existing = DirectoryUser::query()->get()->keyBy('guid');
         $emails = User::query()->get(['id', 'email'])->groupBy(fn (User $user): string => mb_strtolower($user->email));
-        $autoTasks = (bool) app(ApplicationSettings::class)->values()['directory_auto_tasks_enabled'];
+        $autoTasks = (bool) app(ApplicationSettings::class)->values()['directory_auto_tasks_enabled'] && Modules::enabled('tasks');
         $onboarding = $autoTasks ? TaskTemplate::where('kind', 'onboarding')->orderBy('id')->first() : null;
         $offboarding = $autoTasks ? TaskTemplate::where('kind', 'offboarding')->orderBy('id')->first() : null;
 

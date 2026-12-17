@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\ApplicationSettings;
+use App\Modules;
 use App\Services\Advisories\AdvisoryMatcher;
 use App\Services\Software\SoftwareInventory;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -28,7 +29,7 @@ class SyncIntuneSoftware implements ShouldBeUnique, ShouldQueue
     {
         $settings = app(ApplicationSettings::class)->values();
 
-        return (bool) $settings['software_sync_enabled'] && (bool) $settings['intune_enabled'] && filled($settings['intune_tenant_id']);
+        return (bool) $settings['software_sync_enabled'] && (bool) $settings['intune_enabled'] && filled($settings['intune_tenant_id']) && Modules::enabled('software');
     }
 
     public static function isRunning(string $tenant): bool

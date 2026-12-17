@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Modules;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -58,7 +59,7 @@ abstract class OperationsRecord extends Model
             throw ValidationException::withMessages([$field => __('Please select an existing entry.')]);
         }
         if ($this->isDirty($field) && $related !== null && auth()->user() !== null) {
-            Gate::authorize('view', $related);
+            Modules::bypass(fn () => Gate::authorize('view', $related));
         }
     }
 

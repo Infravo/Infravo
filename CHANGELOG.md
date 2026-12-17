@@ -4,6 +4,12 @@ All notable changes to Infravo. Every release needs a section here before it is 
 
 ## [Unreleased]
 
+### Added
+- **Settings → Modules:** administrators can switch off the parts of Infravo they don't use: Devices, Contracts, Suppliers and service providers, Tasks, Support tickets, Procurement requests, Document approvals, IP Address Management, Software and vulnerabilities, Budgets, Invoice inbox, Calendar, and Workflows and scripts. All modules stay on after the update.
+- A switched-off module is closed for every user, super admins included. Its pages disappear from the navigation, the settings menu, search and the dashboard, and opening them directly is refused. Its entries leave the calendar, its tickets and requests leave the support portal, and its resources are refused by the API and MCP server.
+- A switched-off module also stops its background work: deadline reminders for its records, procurement and document reminders, contract charges, the invoice mailbox, the SAP sync of procurement requests, automatic tasks from the Active Directory sync and, for software, the Intune software sync, the BSI advisory check and the CVE import. Switching off the calendar also switches off the calendar subscription.
+- Data of a switched-off module is kept, and records elsewhere keep pointing at it (a contract keeps its supplier). Switching the module on again brings everything back as before.
+
 ## [1.0.20] - 2026-12-17
 
 ### Security

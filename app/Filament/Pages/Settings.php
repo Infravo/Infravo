@@ -16,6 +16,7 @@ use App\Jobs\SyncIntuneDevices;
 use App\Jobs\SyncIntuneSoftware;
 use App\Locales;
 use App\Mail\MailTemplates;
+use App\Modules;
 use App\Services\Audit\AuditTrail;
 use App\Services\Audit\SiemForwarder;
 use App\Services\Directory\DirectorySync;
@@ -26,6 +27,7 @@ use App\Services\Outline\OutlineClient;
 use App\Services\Software\SoftwareInventory;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\CodeEditor\Enums\Language;
 use Filament\Forms\Components\ColorPicker;
@@ -65,6 +67,7 @@ class Settings extends Page
         'general' => ['label' => 'General', 'icon' => 'heroicon-o-adjustments-horizontal', 'fields' => [
             'default_locale', 'session_lifetime_minutes', 'support_email', 'offer_validity_days', 'document_reminder_days', 'procurement_reminder_days', 'deadline_reminders_enabled', 'calendar_feed_enabled', 'handover_extra_text',
         ]],
+        'modules' => ['label' => 'Modules', 'icon' => 'heroicon-o-squares-2x2', 'fields' => ['enabled_modules']],
         'sso' => ['label' => 'SSO', 'icon' => 'heroicon-o-key', 'fields' => [
             'entra_enabled', 'entra_tenant_id', 'entra_client_id', 'entra_client_secret', 'clear_entra_secret', 'entra_redirect_uri', 'entra_button_label', 'entra_create_users', 'entra_new_user_role',
             'directory_enabled', 'directory_host', 'directory_port', 'directory_security', 'directory_base_dn',
@@ -378,6 +381,12 @@ class Settings extends Page
                 FormLayout::section(__('E-mail delivery'))->description(fn (): string => config('mail.default') === 'log'
                     ? __('Sending is not set up yet. Notifications are currently only logged locally; an SMTP server can be configured under "E-mail delivery".')
                     : __('Sending uses the e-mail connection set up on the server.')),
+            ],
+            'modules' => [
+                FormLayout::section(__('Modules'))->description(__('Switched-off modules disappear for all users, super admins included: from the navigation, the dashboard, the calendar, search, the support portal, the API and MCP server, and from reminder e-mails. Their data is kept and is back as soon as the module is switched on again.'))->schema([
+                    CheckboxList::make('enabled_modules')->hiddenLabel()->options(Modules::options())->descriptions(Modules::descriptions())
+                        ->columns(['default' => 1, 'lg' => 2])->bulkToggleable(),
+                ]),
             ],
             'sso' => [
                 Tabs::make(__('SSO'))->contained(false)->persistTabInQueryString('tab')

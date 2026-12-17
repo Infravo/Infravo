@@ -66,6 +66,7 @@ use App\Models\Task;
 use App\Models\TaskTemplate;
 use App\Models\User;
 use App\Models\Vulnerability;
+use App\Modules;
 use App\Policies\ActivityPolicy;
 use App\Policies\AssetPolicy;
 use App\Policies\AuditLogPolicy;
@@ -124,6 +125,7 @@ use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Events\LocaleUpdated;
@@ -163,6 +165,8 @@ class AppServiceProvider extends ServiceProvider
         // Own SVG icons as "infravo-<file>", e.g. the Microsoft logo on the Entra sign-in button.
         $this->callAfterResolving(IconFactory::class, fn (IconFactory $icons) => $icons->add('infravo', ['path' => resource_path('svg'), 'prefix' => 'infravo']));
         $this->app->scoped(ApplicationSettings::class);
+        // Registered as the gate is created, so it runs before the permission and super admin checks packages add later.
+        $this->app->extend(GateContract::class, fn (GateContract $gate): GateContract => $gate->before(Modules::gate(...)));
         $this->app->scoped(LicenseBalances::class);
         $this->app->bind(DirectorySource::class, fn (): DirectorySource => new LdapDirectorySource(app(ApplicationSettings::class)->directory(), (string) app(ApplicationSettings::class)->values()['directory_user_filter']));
         $this->app->extend('mail.manager', function (MailManager $manager): MailManager {

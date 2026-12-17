@@ -4,6 +4,7 @@ namespace App\Services\Advisories;
 
 use App\ApplicationSettings;
 use App\Models\SecurityAdvisory;
+use App\Modules;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Carbon;
@@ -27,7 +28,7 @@ class AdvisoryFeed
 
     public static function isEnabled(): bool
     {
-        return (bool) app(ApplicationSettings::class)->values()['advisory_check_enabled'];
+        return (bool) app(ApplicationSettings::class)->values()['advisory_check_enabled'] && Modules::enabled('software');
     }
 
     /** Reads the RSS feed as a trigger and loads new or updated advisories with CVEs and products from the WID API. */
