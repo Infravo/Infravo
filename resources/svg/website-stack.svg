@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 510 360" fill="none">
+  <defs>
+    <pattern id="grid" width="56" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 0l56 32M0 32 56 0" stroke="#90a5bc" stroke-width=".58" opacity=".34"/>
+      <circle cx="28" cy="16" r="1.15" fill="#9ba9c0" opacity=".63"/>
+    </pattern>
+    <linearGradient id="veil">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".35" stop-color="#fff"/>
+      <stop offset=".97" stop-color="#fff" stop-opacity=".85"/>
+    </linearGradient>
+    <mask id="bluefade">
+      <rect width="510" height="360" fill="url(#veil)"/>
+    </mask>
+    <g id="layer" stroke-linejoin="round" stroke-width="1.25">
+      <path d="M-145 0V12L0 95 145 12V0L0-83Z" fill="#0f1829" stroke="currentColor"/>
+      <path d="M-145 0L0 83 145 0 0-83Z" fill="currentColor" fill-opacity=".09" stroke="currentColor"/>
+      <path d="M0 83v12" stroke="currentColor"/>
+      <path d="M-133 0L0 76 133 0 0-76Z" stroke="currentColor" opacity=".45"/>
+    </g>
+  </defs>
+  <g mask="url(#bluefade)">
+    <rect width="510" height="360" fill="url(#grid)"/>
+    <g stroke="#ff802f" stroke-linecap="round" stroke-width="1.7">
+      <path d="M0 207l103-59 155 89M539 88l-101 58-26-14-123 70M515 258l-85-49-91 52M192 272l-85 49"/>
+      <g fill="#ff702f">
+        <circle cx="103" cy="148" r="3"/>
+        <circle cx="438" cy="146" r="3"/>
+        <circle cx="430" cy="209" r="3"/>
+        <circle cx="107" cy="321" r="3"/>
+      </g>
+    </g>
+    <g transform="translate(270 115)">
+      <path d="M-145-33v208M145-33v208M0 64v186M0-120V38" stroke="#d4ddeb" stroke-dasharray="3 5" opacity=".66"/>
+      <use href="#layer" y="106" color="#8390a9"/>
+      <use href="#layer" y="53" color="#ff6f26"/>
+      <use href="#layer" color="#c3cfde"/>
+      <g transform="matrix(1 .572 -1 .572 0 -49)" stroke="#ff702f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M17 25 36 44 17 63M47 64h21"/>
+      </g>
+      <g fill="#ff854d">
+        <circle cx="-145" cy="0" r="3.5"/>
+        <circle cx="145" cy="0" r="3.5"/>
+        <circle cy="83" r="3.5"/>
+        <circle cy="-83" r="3.5"/>
+      </g>
+    </g>
+  </g>
+</svg>

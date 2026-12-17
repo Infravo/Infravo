@@ -1,0 +1,328 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" color="#75859c" viewBox="-22 0 724 532" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="lid" x1=".15" y1=".1" x2=".85" y2=".8">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="28%" stop-color="#e4e8ee"/>
+      <stop offset="61%" stop-color="#edf0f5"/>
+      <stop offset="100%" stop-color="#bec6d2"/>
+    </linearGradient>
+    <linearGradient id="alu">
+      <stop offset="0%" stop-color="#929dab"/>
+      <stop offset="2%" stop-color="#c6ced9"/>
+      <stop offset="7%" stop-color="#d5dce7"/>
+      <stop offset="46%" stop-color="#adb8c8"/>
+      <stop offset="48.5%" stop-color="#b0bac7"/>
+      <stop offset="49.8%" stop-color="#e3e7ed"/>
+      <stop offset="51%" stop-color="#9ca6b7"/>
+      <stop offset="53%" stop-color="#818c9e"/>
+      <stop offset="94%" stop-color="#626f82"/>
+      <stop offset="98%" stop-color="#778496"/>
+      <stop offset="100%" stop-color="#545f70"/>
+    </linearGradient>
+    <linearGradient id="graphite">
+      <stop offset="0%" stop-color="#111825"/>
+      <stop offset="2%" stop-color="#343d4c"/>
+      <stop offset="5%" stop-color="#252d3b"/>
+      <stop offset="46%" stop-color="#151b28"/>
+      <stop offset="48.6%" stop-color="#19202e"/>
+      <stop offset="49.9%" stop-color="#465060"/>
+      <stop offset="51%" stop-color="#151d2b"/>
+      <stop offset="53%" stop-color="#0c101b"/>
+      <stop offset="96%" stop-color="#151b26"/>
+      <stop offset="98%" stop-color="#242b36"/>
+      <stop offset="100%" stop-color="#101621"/>
+    </linearGradient>
+    <linearGradient id="gunmetal" x1=".2" y1="0" x2=".4" y2="1">
+      <stop offset="0%" stop-color="#4c5565"/>
+      <stop offset="52%" stop-color="#242c38"/>
+      <stop offset="100%" stop-color="#3a4454"/>
+    </linearGradient>
+    <linearGradient id="amber">
+      <stop offset="0%" stop-color="#c44000"/>
+      <stop offset="3%" stop-color="#ff8333"/>
+      <stop offset="25%" stop-color="#ff5805"/>
+      <stop offset="47%" stop-color="#ff7021"/>
+      <stop offset="50%" stop-color="#fff6ce"/>
+      <stop offset="52%" stop-color="#ff7c32"/>
+      <stop offset="75%" stop-color="#ff4d00"/>
+      <stop offset="95%" stop-color="#ff7929"/>
+      <stop offset="100%" stop-color="#da3b00"/>
+    </linearGradient>
+    <linearGradient id="ember" x1=".2" y1=".8" x2=".85" y2=".4">
+      <stop offset="0%" stop-color="#ff630c"/>
+      <stop offset="22%" stop-color="#ff8c43"/>
+      <stop offset="40%" stop-color="#ffd294"/>
+      <stop offset="50%" stop-color="#ff6000"/>
+      <stop offset="85%" stop-color="#ff6514"/>
+      <stop offset="100%" stop-color="#ffb051"/>
+    </linearGradient>
+    <linearGradient id="char" x1=".05" y1="0" x2=".9" y2=".7">
+      <stop offset="0%" stop-color="#121b2c"/>
+      <stop offset="60%" stop-color="#232d3c"/>
+      <stop offset="100%" stop-color="#2c3645"/>
+    </linearGradient>
+    <filter id="soft" x="-60%" y="-100%" width="220%" height="300%">
+      <feGaussianBlur stdDeviation="15"/>
+    </filter>
+    <filter id="blur" x="-80%" y="-90%" width="260%" height="280%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <filter id="glint" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="1.7"/>
+    </filter>
+    <radialGradient id="fade">
+      <stop stop-color="white" offset=".55"/>
+      <stop stop-color="white" stop-opacity="0" offset="1"/>
+    </radialGradient>
+    <mask id="halo">
+      <ellipse cx="340" cy="275" rx="379" ry="278" fill="url(#fade)"/>
+    </mask>
+    <pattern id="topogrid" x="0" y="0" width="36" height="19.44" patternUnits="userSpaceOnUse">
+      <path d="M0 0L36 19.44M0 19.44L36 0" stroke="currentColor" stroke-width=".58" opacity=".17"/>
+      <circle cx="18" cy="9.72" r="1.05" fill="currentColor" opacity=".68"/>
+    </pattern>
+    <pattern id="mesh" x="0" y="0" width="5.6" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="2.5" r="1.65" fill="#ffffff" opacity=".21"/>
+      <circle cx="1.5" cy="2.1" r="1.55" fill="#070d16"/>
+      <circle cx="4.3" cy="5" r="1.55" fill="#080d16"/>
+      <circle cx="4.3" cy="0" r="1.55" fill="#080d16"/>
+    </pattern>
+    <g id="slot">
+      <rect y=".7" width="2.8" height="27" rx="1.4" fill="#414b5a"/>
+      <rect width="2.8" height="26.4" rx="1.4" fill="#040813"/>
+    </g>
+    <g id="vents">
+      <use href="#slot" x="0.0"/>
+      <use href="#slot" x="5.1"/>
+      <use href="#slot" x="10.2"/>
+      <use href="#slot" x="15.3"/>
+      <use href="#slot" x="20.4"/>
+      <use href="#slot" x="25.5"/>
+      <use href="#slot" x="30.6"/>
+      <use href="#slot" x="35.7"/>
+      <use href="#slot" x="40.8"/>
+      <use href="#slot" x="45.9"/>
+      <use href="#slot" x="51.0"/>
+      <use href="#slot" x="56.1"/>
+      <use href="#slot" x="61.2"/>
+      <use href="#slot" x="66.3"/>
+      <use href="#slot" x="71.4"/>
+      <use href="#slot" x="76.5"/>
+      <use href="#slot" x="81.6"/>
+      <use href="#slot" x="86.7"/>
+      <use href="#slot" x="91.8"/>
+      <use href="#slot" x="96.9"/>
+      <use href="#slot" x="102.0"/>
+      <use href="#slot" x="107.1"/>
+      <use href="#slot" x="112.2"/>
+      <use href="#slot" x="117.3"/>
+      <use href="#slot" x="122.4"/>
+      <use href="#slot" x="127.5"/>
+      <use href="#slot" x="132.6"/>
+      <use href="#slot" x="137.7"/>
+      <use href="#slot" x="142.8"/>
+    </g>
+    <g id="pin">
+      <circle r="7" stroke="#ff6b25" stroke-width="1" opacity=".4"/>
+      <circle r="3.5" fill="#ff712e"/>
+    </g>
+    <g id="chip">
+      <path d="M 60 -5.429 Q 70 0 60 5.429 L 10 32.571 Q 0 38 -10 32.571 L -60 5.429 Q -70 0 -60 -5.429 L -10 -32.571 Q 0 -38 10 -32.571Z" transform="translate(0 19)" fill="#000818" opacity=".42" filter="url(#blur)"/>
+      <path d="M65 0 v12 Q65 14.714 60 17.429 L10 44.571 Q0 50 -10 44.571 L-60 17.429 Q-65 14.714 -65 12 V0Z" fill="url(#graphite)" stroke="#545e6d" stroke-width=".9"/>
+      <path d="M 60 -5.429 Q 70 0 60 5.429 L 10 32.571 Q 0 38 -10 32.571 L -60 5.429 Q -70 0 -60 -5.429 L -10 -32.571 Q 0 -38 10 -32.571Z" fill="url(#gunmetal)" stroke="#737e91" stroke-width="1.2"/>
+      <path d="M 55 -4.852 Q 64 0 55 4.852 L 9 29.648 Q 0 34.5 -9 29.648 L -55 4.852 Q -64 0 -55 -4.852 L -9 -29.648 Q 0 -34.5 9 -29.648Z" fill="url(#char)" stroke="#131b27" stroke-width=".8"/>
+      <path d="M-48 18.5l13 7" stroke="#ff620a" stroke-width="5" filter="url(#glint)"/>
+      <path d="M-48 18.5l13 7" stroke="#ffa958" stroke-linecap="round" stroke-width="2.1"/>
+    </g>
+    <g id="port">
+      <rect y="0" width="20" height="18" rx="2" fill="#060910" stroke="#5d6879" stroke-width="1"/>
+      <path d="M3 4H17V12H14V14H6V12H3Z" fill="#222b39"/>
+      <path d="M4 5h12" stroke="#948351" stroke-dasharray="1 1"/>
+      <rect x="2" y="-4" width="4.5" height="1.8" rx=".7" fill="#ff792d"/>
+      <rect x="13" y="-4" width="4.5" height="1.8" rx=".7" fill="#8091a6"/>
+    </g>
+    <g id="disk">
+      <rect y=".7" width="48" height="25" rx="4" fill="#505867"/>
+      <rect width="48" height="25" rx="4" fill="#070b13"/>
+      <rect x="2" y="2" width="44" height="21" rx="3" fill="url(#gunmetal)"/>
+      <rect x="4" y="4" width="30" height="17" rx="2" fill="url(#mesh)"/>
+      <circle cx="40" cy="9" r="2" fill="#ff6617"/>
+      <circle cx="40" cy="16" r="2" fill="#0b1019"/>
+    </g>
+  </defs>
+  <g mask="url(#halo)">
+    <rect x="-22" width="724" height="550" fill="url(#topogrid)" opacity=".71"/>
+    <g stroke="currentColor" opacity=".6" stroke-width="1.1" stroke-linejoin="round">
+      <path d="M-50 214L132 116 238 173M-12 223L131 146 248 209M-15 303L142 218V161M70 10L177 67 250 28 458 140M68 35L143 75 193 48M120 522L235 460 310 501 463 418M145 529L234 480 306 519 470 430M92 375L178 422 245 386M49 334L91 357 19 396M696 173L527 82 440 129M664 183L546 119 462 164M710 243L582 174V128M376 242L659 89M284 186L503 68 553 95M396 443L491 495 707 378M470 395L541 433 671 363M601 365L727 297M560 349L629 312 587 289 702 227M294 135L394 81 305 33 422 -30M306 145L430 78 349 34 468 -30"/>
+    </g>
+  </g>
+  <g stroke="#ff7027" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 224l56-30V104l113 61M281 395L208 451 72 377v-50l136-73M405 417l74 40 118-64v-50l-106-57M477 195l80-43V83l-94 51M374 119l85-46"/>
+    <path d="M72 377L23 404M597 365l69-37M557 83l49 26"/>
+  </g>
+  <g>
+    <use href="#pin" x="60" y="224"/>
+    <use href="#pin" x="23" y="404"/>
+    <use href="#pin" x="208" y="451"/>
+    <use href="#pin" x="479" y="457"/>
+    <use href="#pin" x="666" y="328"/>
+    <use href="#pin" x="459" y="73"/>
+    <use href="#pin" x="606" y="109"/>
+  </g>
+  <g transform="translate(338 0)">
+    <path d="M 176 -12.96 Q 200 0 176 12.96 L 24 95.04 Q 0 108 -24 95.04 L -176 12.96 Q -200 0 -176 -12.96 L -24 -95.04 Q 0 -108 24 -95.04Z" transform="translate(4 391)" fill="#000613" opacity=".36" filter="url(#soft)"/>
+    <path d="M 161 -10.829 Q 181 0 161 10.829 L 20 87.171 Q 0 98 -20 87.171 L -161 10.829 Q -181 0 -161 -10.829 L -20 -87.171 Q 0 -98 20 -87.171Z" transform="translate(0 379)" fill="#00030d" opacity=".63" filter="url(#blur)"/>
+    <g transform="translate(0 312)">
+      <path d="M177 0 v49 Q177 53.86 168 58.72 L18 139.72 Q0 149.44 -18 139.72 L-168 58.72 Q-177 53.86 -177 49 V0Z" fill="url(#graphite)" stroke="#454e5c" stroke-width="1.3"/>
+      <path d="M 168 -9.72 Q 186 0 168 9.72 L 18 90.72 Q 0 100.44 -18 90.72 L -168 9.72 Q -186 0 -168 -9.72 L -18 -90.72 Q 0 -100.44 18 -90.72Z" fill="url(#gunmetal)" stroke="#616c7d" stroke-width="1.6"/>
+      <g transform="matrix(1 -.54 0 1 11 94.7)">
+        <use href="#vents" x="7" y="11"/>
+      </g>
+      <g transform="matrix(1 .54 0 1 -166 11)">
+        <g transform="translate(1 11)">
+          <g transform="translate(0 0)">
+            <use href="#disk"/>
+          </g>
+          <g transform="translate(52 0)">
+            <use href="#disk"/>
+          </g>
+          <g transform="translate(104 0)">
+            <use href="#disk"/>
+          </g>
+        </g>
+      </g>
+      <path d="M 160 -8.636 Q 176 0 160 8.636 L 16 86.364 Q 0 95 -16 86.364 L -160 8.636 Q -176 0 -160 -8.636 L -16 -86.364 Q 0 -95 16 -86.364Z" fill="#040812" transform="translate(0 -10)" filter="url(#blur)"/>
+      <path d="M154.5 0 v26 Q154.5 30.589 146 35.178 L17 104.822 Q0 114 -17 104.822 L-146 35.178 Q-154.5 30.589 -154.5 26 V0Z" transform="translate(0 -23)" fill="#090e18"/>
+      <path d="M-133 51L-118 59" stroke="#778495" stroke-width="2.3" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(0 244)">
+      <path d="M177 0 v49 Q177 53.86 168 58.72 L18 139.72 Q0 149.44 -18 139.72 L-168 58.72 Q-177 53.86 -177 49 V0Z" fill="url(#graphite)" stroke="#454e5c" stroke-width="1.3"/>
+      <path d="M 168 -9.72 Q 186 0 168 9.72 L 18 90.72 Q 0 100.44 -18 90.72 L -168 9.72 Q -186 0 -168 -9.72 L -18 -90.72 Q 0 -100.44 18 -90.72Z" fill="url(#gunmetal)" stroke="#616c7d" stroke-width="1.6"/>
+      <g transform="matrix(1 -.54 0 1 11 94.7)">
+        <use href="#vents" x="7" y="11"/>
+      </g>
+      <g transform="matrix(1 .54 0 1 -166 11)">
+        <g transform="translate(2 16)">
+          <g transform="translate(0 0)">
+            <use href="#port"/>
+          </g>
+          <g transform="translate(23 0)">
+            <use href="#port"/>
+          </g>
+          <g transform="translate(46 0)">
+            <use href="#port"/>
+          </g>
+          <g transform="translate(69 0)">
+            <use href="#port"/>
+          </g>
+          <g transform="translate(92 0)">
+            <use href="#port"/>
+          </g>
+        </g>
+        <rect x="130" y="11" width="20" height="24" rx="3" fill="#010612" stroke="#616c7d" stroke-width=".9"/>
+        <path d="M134 17h12m-12 10h12" stroke="#8091a6" stroke-width="3"/>
+      </g>
+      <path d="M 160 -8.057 Q 175 0 160 8.057 L 15 85.943 Q 0 94 -15 85.943 L -160 8.057 Q -175 0 -160 -8.057 L -15 -85.943 Q 0 -94 15 -85.943Z" fill="#ff5c05" opacity=".8" filter="url(#soft)" transform="translate(0 -9)"/>
+      <path d="M 163 -9.161 Q 180 0 163 9.161 L 17 87.839 Q 0 97 -17 87.839 L -163 9.161 Q -180 0 -163 -9.161 L -17 -87.839 Q 0 -97 17 -87.839Z" fill="#ff660b" filter="url(#blur)" transform="translate(0 -8)"/>
+      <path d="M159.5 0 v28 Q159.5 32.05 152 36.1 L15 110.08 Q0 118.18 -15 110.08 L-152 36.1 Q-159.5 32.05 -159.5 28 V0Z" fill="url(#amber)" transform="translate(0 -37)"/>
+      <path d="M 152 -8.1 Q 167 0 152 8.1 L 15 82.08 Q 0 90.18 -15 82.08 L -152 8.1 Q -167 0 -152 -8.1 L -15 -82.08 Q 0 -90.18 15 -82.08Z" fill="url(#ember)" transform="translate(0 -37)"/>
+      <path d="M-158 -24L-7 58Q0 62 7 58L158 -24" stroke="#ffebae" stroke-width="2"/>
+      <path d="M-154 -15L-7 64Q0 68 7 64L154 -15" stroke="#ffcf72" stroke-width="1.3"/>
+      <path d="M 165 -9.18 Q 182 0 165 9.18 L 17 89.1 Q 0 98.28 -17 89.1 L -165 9.18 Q -182 0 -165 -9.18 L -17 -89.1 Q 0 -98.28 17 -89.1Z" transform="translate(0 -39)" fill="#813006" opacity=".9" filter="url(#blur)"/>
+    </g>
+    <g transform="translate(0 154)">
+      <path d="M177 0 v49 Q177 53.86 168 58.72 L18 139.72 Q0 149.44 -18 139.72 L-168 58.72 Q-177 53.86 -177 49 V0Z" fill="url(#alu)" stroke="#929bad" stroke-width="1.3"/>
+      <path d="M 168 -9.72 Q 186 0 168 9.72 L 18 90.72 Q 0 100.44 -18 90.72 L -168 9.72 Q -186 0 -168 -9.72 L -18 -90.72 Q 0 -100.44 18 -90.72Z" fill="url(#lid)" stroke="#fff" stroke-width="1.6"/>
+      <g transform="matrix(1 -.54 0 1 11 94.7)">
+        <rect x="8" y="10" width="145" height="28" rx="5" fill="#535f72"/>
+        <rect x="9" y="11" width="143" height="26" rx="4" fill="url(#mesh)"/>
+        <path d="M10 38h139" stroke="#cdd5de" stroke-width=".8"/>
+      </g>
+      <g transform="matrix(1 .54 0 1 -166 11)">
+        <rect x="0" y="13" width="75" height="21" rx="5" fill="#eef2f7"/>
+        <rect x="0" y="12" width="75" height="21" rx="5" fill="#111825"/>
+        <circle cx="11" cy="22.5" r="3.5" fill="#ff6b26"/>
+        <circle cx="23" cy="22.5" r="3.5" fill="#ffb170"/>
+        <circle cx="35" cy="22.5" r="3.5" fill="#566275"/>
+        <path d="M51 22.5h15" stroke="#a2afbf" stroke-width="3" stroke-linecap="round"/>
+        <g transform="translate(88 14)">
+          <g transform="translate(0 0)">
+            <rect width="2.5" height="17" rx="1.2" fill="#536176"/>
+          </g>
+          <g transform="translate(4.4 0)">
+            <rect width="2.5" height="17" rx="1.2" fill="#536176"/>
+          </g>
+          <g transform="translate(8.8 0)">
+            <rect width="2.5" height="17" rx="1.2" fill="#536176"/>
+          </g>
+          <g transform="translate(13.2 0)">
+            <rect width="2.5" height="17" rx="1.2" fill="#536176"/>
+          </g>
+          <g transform="translate(17.6 0)">
+            <rect width="2.5" height="17" rx="1.2" fill="#536176"/>
+          </g>
+          <g transform="translate(22 0)">
+            <rect width="2.5" height="17" rx="1.2" fill="#536176"/>
+          </g>
+        </g>
+        <circle cx="140" cy="23" r="13" stroke="#e1e6ee" fill="#798596"/>
+        <circle cx="140" cy="23" r="11.5" fill="url(#lid)"/>
+        <path d="M137 18.5a5.6 5.6 0 1 0 6 0M140 16v6" stroke="#313c4b" stroke-width="1.85" stroke-linecap="round"/>
+      </g>
+      <path d="M 158 -8.1 Q 173 0 158 8.1 L 15 85.32 Q 0 93.42 -15 85.32 L -158 8.1 Q -173 0 -158 -8.1 L -15 -85.32 Q 0 -93.42 15 -85.32Z" stroke="#aeb7c5" stroke-width=".9"/>
+      <path d="M 157 -8.1 Q 172 0 157 8.1 L 15 84.78 Q 0 92.88 -15 84.78 L -157 8.1 Q -172 0 -157 -8.1 L -15 -84.78 Q 0 -92.88 15 -84.78Z" stroke="white" stroke-width=".8" transform="translate(0 1)"/>
+      <g transform="matrix(1 .54 -1 .54 0 -41) scale(1.17)">
+        <circle cx="16" cy="13" r="6" fill="#ff6b2c"/>
+        <rect x="11" y="24" width="10" height="30" rx="4" fill="#121d30"/>
+        <polyline points="29,26 40,51 52,26" stroke="#121d30" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g transform="translate(0 77)">
+        <ellipse cy=".7" rx="4.5" ry="2.4" fill="white"/>
+        <ellipse rx="4.5" ry="2.4" fill="#939eac"/>
+        <path d="M-2 -1L2 1m-4 0l4-2" stroke="#576376"/>
+      </g>
+      <g transform="translate(0 -77)">
+        <ellipse cy=".7" rx="4.5" ry="2.4" fill="white"/>
+        <ellipse rx="4.5" ry="2.4" fill="#939eac"/>
+        <path d="M-2 -1L2 1m-4 0l4-2" stroke="#576376"/>
+      </g>
+      <g transform="translate(-143 0)">
+        <ellipse cy=".7" rx="4.5" ry="2.4" fill="white"/>
+        <ellipse rx="4.5" ry="2.4" fill="#939eac"/>
+        <path d="M-2 -1L2 1m-4 0l4-2" stroke="#576376"/>
+      </g>
+      <g transform="translate(143 0)">
+        <ellipse cy=".7" rx="4.5" ry="2.4" fill="white"/>
+        <ellipse rx="4.5" ry="2.4" fill="#939eac"/>
+        <path d="M-2 -1L2 1m-4 0l4-2" stroke="#576376"/>
+      </g>
+    </g>
+  </g>
+  <g transform="translate(116 95)">
+    <use href="#chip"/>
+    <g transform="matrix(1.84 .994 -1.84 .994 0 -23.8)" stroke="#f8fafc" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="3" width="20" height="14" rx="2.5"/>
+      <path d="M12 17v4M8 21h8"/>
+    </g>
+  </g>
+  <g transform="translate(557 78)">
+    <use href="#chip"/>
+    <g transform="matrix(1.84 .994 -1.84 .994 0 -23.8)" stroke="#f8fafc" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2c2.5 2.2 6 3.2 9 3.8v6c0 5-4 8.5-9 10.2-5-1.7-9-5.2-9-10.2v-6C6 5.2 9.5 4.2 12 2Z"/>
+      <path d="m8 12 3 3 5.5-6"/>
+    </g>
+  </g>
+  <g transform="translate(72 364)">
+    <use href="#chip"/>
+    <g transform="matrix(1.84 .994 -1.84 .994 0 -23.8)" stroke="#f8fafc" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 5h16a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6V7a2 2 0 0 1 2-2ZM15 5v2m0 4v2m0 4v2"/>
+    </g>
+  </g>
+  <g transform="translate(597 349)">
+    <use href="#chip"/>
+    <g transform="matrix(1.84 .994 -1.84 .994 0 -23.8)" stroke="#f8fafc" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 2h9l5 5v13c0 1.1-.9 2-2 2H6a2 2 0 0 1-2-2V4c0-1.1.9-2 2-2ZM14 2v6h6M8 12h8m-8 4h6"/>
+    </g>
+  </g>
+</svg>
